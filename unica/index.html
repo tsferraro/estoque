@@ -52,6 +52,7 @@
   a.org .seta{margin-left:auto;color:var(--orange);font-weight:700;font-size:20px}
   .faixa{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
   .pill{font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;background:var(--bg);color:var(--text2)}
+  .pill.beta{background:var(--navy);color:#fff}
   .pill.on{background:var(--ok-bg);color:var(--ok)} .pill.off{background:var(--erro-bg);color:var(--erro)} .pill.laranja{background:var(--orange-bg);color:var(--orange-dark)}
   button{font:inherit;cursor:pointer}
   .grande{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-weight:700;font-size:17px;background:var(--orange);color:#fff}
@@ -348,7 +349,9 @@ var ORGS = [];
 var CFG = { enderecoBase:'', execModelo:'https://script.google.com/a/macros/mandusocial.org/s/{deployment}/exec', administradores:[] };
 var LISTA_ORIGEM = '';                         /* 'arquivo' (veio agora) · 'aparelho' (última cópia guardada) · 'nenhuma' */
 var CHAVE_LISTA = 'lu_organizacoes_v1';
-var AMB_TXT = { producao:'Produção', demonstracao:'Demonstração', teste:'Teste' };
+var AMB_TXT = { producao:'Produção', demonstracao:'Demonstração', teste:'Teste', beta:'Beta' };
+/* C3 · H10-510 (D77): a Beta é a 6ª cópia do MESMO código, num projeto Apps Script próprio (organização fixa `beta`) — a equipe testa por aqui; o selo «Beta» fica sempre à vista e a Beta nunca se mistura com a produção */
+function seloBeta(o){ return (o && o.ambiente === 'beta') ? '<span class="pill beta" id="pill-beta" data-beta="1">Beta · teste da equipe, não é a produção</span>' : ''; }
 function execDe(dep){ dep = String(dep == null ? '' : dep).trim(); if (!dep || /^PREENCHER/i.test(dep)) return ''; return String(CFG.execModelo).replace('{deployment}', dep); }
 /* PROJETO ÚNICO (D35, c9): junta um parâmetro ao endereço com `?` ou `&`, conforme já houver `?` (`…/exec/x` + `modo=sincronizar` → `…/exec/x?modo=sincronizar`) */
 function juntaParam(u, kv){ u = String(u || ''); return u + (u.indexOf('?') < 0 ? '?' : '&') + kv; }
@@ -365,7 +368,7 @@ function montarLista(j){
     var reserva = execDe(r.deployment);
     var exec = unico ? depU + '/' + encodeURIComponent(app) : reserva;      /* …/exec/<org>: a organização no CAMINHO (o servidor lê `pathInfo`; `?org=` continua aceito lá) */
     lista.push({ id:r.id, nomeCoop:r.nome || r.id, nomeAdm:r.nomeAdmin || r.nome || r.id, nome:r.nome || r.id, desc:r.local || '', local:r.local || '',
-      grupo: r.grupo === 'testes' ? 'testes' : 'organizacoes', ambiente:r.ambiente || 'teste', estado:r.estado || 'uso', estadoTxt:r.estadoTxt || '',
+      grupo: r.grupo === 'testes' ? 'testes' : r.grupo === 'beta' ? 'beta' : 'organizacoes', ambiente:r.ambiente || 'teste', estado:r.estado || 'uso', estadoTxt:r.estadoTxt || '',
       apelidos:(r.apelidos || []).map(function(a){ return String(a).toLowerCase(); }), listada: r.listada !== false, historico: !!r.historico,
       pendente: !exec, url:exec, offline:exec, orgApp: unico ? app : '', unico: unico, urlReserva: reserva });
   });
@@ -691,7 +694,7 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
   h += '<button class="sync' + (pend.length ? ' pend' : '') + '" id="btn-enviar">Sincronizar · ' + (pend.length ? pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + ' · ' : '') + 'retrato de ' + esc(hora) + '</button>';
   h += '<div id="slot-auto"></div>';
   if (lista.length > 1) h += '<select class="txt" id="sel-org" style="margin:0 0 10px">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>';
-  h += '<div class="faixa"><span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
+  h += '<div class="faixa">' + seloBeta(org) + '<span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
        '<span class="pill" id="pill-retrato">retrato de ' + esc(ret) + '</span>' +
        ((db.cadVelho || {})[org.id] ? '<span class="pill off" id="pill-velho">cadastros desatualizados · toque em «Sincronizar»</span>' : '') + '</div>';
   h += chipsHtml(cad, proj);
@@ -1684,7 +1687,7 @@ function aplicarNomes(){ var adm = ehAdmin(); ORGS.forEach(function(o){ o.nome =
    e as demonstrações na seção «Demonstrações e testes» do mesmo seletor (H10-316, Tobia 19/10: «tudo deve ser fundido»; supera o R1A-3). */
 function disponiveis(){
   var db = ler(), rec = db.recebidas || [], adm = ehAdmin();
-  return ORGS.filter(function(o){ return rec.indexOf(o.id) >= 0 || o.listada; });   /* H10-316 (19/10): uma lista só para todos — demonstrações na seção «Demonstrações e testes» */
+  return ORGS.filter(function(o){ return rec.indexOf(o.id) >= 0 || o.listada || (adm && o.grupo === 'beta'); });   /* H10-316 (19/10): uma lista só para todos — demonstrações na seção «Demonstrações e testes» */
 }
 function marcarRecebida(o, comoUltima){
   mudar(function(db){
@@ -1754,11 +1757,12 @@ function telaGeral(db, chkOff){
   }
   var ult = achaOrg(ultima), sel = (ult && disp.indexOf(ult) >= 0) ? ult : disp[0];
   var opt = function(o){ return '<option value="' + esc(o.id) + '"' + (o === sel ? ' selected' : '') + '>' + esc(o.nome) + (o.pendente ? ' · aguardando o app' : '') + '</option>'; };
-  var og = disp.filter(function(o){ return o.grupo === 'organizacoes'; }), tg = disp.filter(function(o){ return o.grupo === 'testes'; });
+  var og = disp.filter(function(o){ return o.grupo === 'organizacoes'; }), tg = disp.filter(function(o){ return o.grupo === 'testes'; }), bg = disp.filter(function(o){ return o.grupo === 'beta'; });
   h += '<label class="lbl" for="sel-geral" style="margin-top:6px">Organização</label>' +
        '<select class="lu-sel" id="sel-geral" aria-label="Organização">' +
        (og.length ? '<optgroup label="Organizações">' + og.map(opt).join('') + '</optgroup>' : '') +
-       (tg.length ? '<optgroup label="Demonstrações e testes">' + tg.map(opt).join('') + '</optgroup>' : '') + '</select>';
+       (tg.length ? '<optgroup label="Demonstrações e testes">' + tg.map(opt).join('') + '</optgroup>' : '') +
+       (bg.length ? '<optgroup label="Beta · só para a equipe testar">' + bg.map(opt).join('') + '</optgroup>' : '') + '</select>';
   if (ult && disp.indexOf(ult) >= 0 && db.ultimaEm) h += '<p class="lu-aviso" id="ultima-usada">Última usada: <b>' + esc(ult.nome) + '</b> · ' + esc(quandoTxt(db.ultimaEm, FUSO_PADRAO)) + '</p>';
   h += '<button class="grande lu-gap" id="btn-abrir-geral">Abrir</button>';
   h += '<div class="lu-gap"></div>' + chkOff;
@@ -1799,6 +1803,7 @@ function telaSub(db){
     '<button class="grande sec lu-gap" id="sub-lista">Ver a lista deste aparelho</button>';
   var recebida = (db.recebidas || []).indexOf(o.id) >= 0, direto = recebida || modoIcone();
   var rede = navigator.onLine, offlinePronto = db.modoOffline && o.offline && db.cadastros && db.cadastros[o.id];
+  h += seloBeta(o) ? '<div class="faixa">' + seloBeta(o) + '</div>' : '';
   if (o.pendente) return h + '<p class="lbl" style="margin-top:0">Sua organização</p><p class="lu-nomegrande" id="sub-nome">' + esc(o.nome) + '</p><p class="lu-sub">' + esc(o.local) + '</p>' +
     '<div class="lu-caixa" id="sub-aguardando"><b class="t">Aguardando o app</b>O Estoque desta organização ainda não foi publicado. Quando estiver pronto, este mesmo link passa a abrir. Nada a fazer por enquanto.</div>' +
     '<button class="grande sec lu-gap" id="sub-lista">Ver a lista deste aparelho</button>';
@@ -1808,7 +1813,7 @@ function telaSub(db){
       '<p class="lu-aviso">Quando o sinal voltar, toque em «Tentar de novo». Nada foi perdido.</p><button class="grande sec lu-gap" id="sub-tentar">Tentar de novo</button>' + avisoSemSW();
   }
   if (direto) {
-    return '<div class="lu-abrindo" id="sub-direto"><img alt="Mandū" src="' + GLIFO_URI + '"><p class="q">Abrindo</p><p class="nome" id="sub-nome">' + esc(o.nome) + '</p><p class="cid">' + esc(o.local) + '</p>' +
+    return '<div class="lu-abrindo" id="sub-direto"><img alt="Mandū" src="' + GLIFO_URI + '">' + seloBeta(o) + '<p class="q">Abrindo</p><p class="nome" id="sub-nome">' + esc(o.nome) + '</p><p class="cid">' + esc(o.local) + '</p>' +
       '<div class="lu-barra"><i></i></div>' +
       '<button class="lu-linkpeq" id="sub-outra">Trocar de organização</button>' +
       (modoIcone() ? '' : '<div><button class="lu-linkpeq" id="sub-inst">Instalar na tela de início</button></div>') + '</div>' +
@@ -1872,7 +1877,7 @@ function cartaoOrg(o){
     '<p class="lu-est"><i class="' + est + '"></i>' + esc(o.pendente ? 'aguardando o app · ainda sem o endereço do Estoque' : o.estadoTxt) + '</p>' +
     '<span class="lu-end">' + esc(linkDe(o)) + '</span>' +
     '<div class="lu-bts3"><button class="lu-bt pri" data-a="copiar">Copiar link</button><button class="lu-bt" data-a="qr">QR de instalação</button><button class="lu-bt" data-a="gestor"' + (o.pendente ? ' disabled title="O app desta organização ainda não foi publicado"' : '') + '>Gestor</button></div>' +
-    '<p class="lu-mini">' + (o.historico ? 'Base antiga do galpão (até 18/10): <b>nunca é zerada</b>. O nome curto <b>camtaua</b> fica reservado e continua abrindo-a pelo link; a etiqueta antiga de lote só mostra um aviso.' : (o.apelidos.length ? 'Nomes antigos que continuam valendo: ' + o.apelidos.map(esc).join(', ') + '.' : '')) + '</p>';
+    '<p class="lu-mini">' + (o.ambiente === 'beta' ? 'Ambiente de desenvolvimento da equipe (projeto e planilha próprios): <b>nunca grava na produção</b>; cada onda sobe aqui primeiro.' : '') + (o.historico ? 'Base antiga do galpão (até 18/10): <b>nunca é zerada</b>. O nome curto <b>camtaua</b> fica reservado e continua abrindo-a pelo link; a etiqueta antiga de lote só mostra um aviso.' : (o.apelidos.length ? 'Nomes antigos que continuam valendo: ' + o.apelidos.map(esc).join(', ') + '.' : '')) + '</p>';
   if (GESTOR_ABERTO === o.id) {
     h += '<div class="lu-form-gestor"><label class="lu-mini" for="g-' + esc(o.id) + '">E-mail de quem vai ser Gestor de ' + esc(o.nomeAdm) + '</label>' +
       '<div class="lu-linha-in"><input id="g-' + esc(o.id) + '" type="email" inputmode="email" autocomplete="off" placeholder="nome@exemplo.org"><button class="lu-bt pri" data-a="delegar">Abrir no app</button></div>' +
@@ -2062,7 +2067,7 @@ function classeDaTela(nome){
 
 function telaAbrindo(){
   var o = achaOrg(TELA.org); if (!o) return '';
-  return '<div class="lu-abrindo" id="abrindo"><img alt="Mandū" src="' + GLIFO_URI + '"><p class="q">Abrindo</p><p class="nome">' + esc(o.nome) + '</p><p class="cid">' + esc(o.local) + '</p><div class="lu-barra"><i></i></div>' +
+  return '<div class="lu-abrindo" id="abrindo"><img alt="Mandū" src="' + GLIFO_URI + '">' + seloBeta(o) + '<p class="q">Abrindo</p><p class="nome">' + esc(o.nome) + '</p><p class="cid">' + esc(o.local) + '</p><div class="lu-barra"><i></i></div>' +
          '<button class="lu-linkpeq" id="abrindo-cancelar">‹ voltar à lista</button></div>';
 }
 function ligarAbrindo(){ var c = luEl('abrindo-cancelar'); if (c) c.onclick = function(){ clearTimeout(entrar._t); paraALista(); }; }

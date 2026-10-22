@@ -1,7 +1,7 @@
 {
-  "_leia": "A LISTA DE ORGANIZAÇÕES mora SÓ aqui (array \"organizacoes\" abaixo). Organização nova = uma linha nova no array + ZIP novo (lancadora/scripts/gerar-zip.sh). grupo \"organizacoes\" e listada:true aparecem para todo aparelho na 1ª visita; grupo \"testes\" (as demonstrações) aparece para todo aparelho numa seção própria, «Demonstrações e testes» (H10-316). deployment = código do /exec ANTIGO (o projeto de cada organização, que continua no ar com a org fixa: QR impresso e menu da planilha seguem abrindo) e fica como RESERVA; deploymentUnico = código do /exec do PROJETO ÚNICO (D35, 19/10) e orgApp = o id da organização no REGISTRO desse projeto (o endereço fica …/exec/<orgApp>): é para lá que a lançadora aponta; sem deploymentUnico/orgApp valendo, ela usa o deployment antigo. PREENCHER_... = ainda sem app.",
-  "versao": 1,
-  "atualizadoEm": "2026-10-19",
+  "_leia": "A LISTA DE ORGANIZAÇÕES mora SÓ aqui (array \"organizacoes\" abaixo). Organização nova = uma linha nova no array + ZIP novo (lancadora/scripts/gerar-zip.sh). grupo \"organizacoes\" e listada:true aparecem para todo aparelho na 1ª visita; grupo \"testes\" (as demonstrações) aparece para todo aparelho numa seção própria, «Demonstrações e testes» (H10-316). deployment = código do /exec ANTIGO (o projeto de cada organização, que continua no ar com a org fixa: QR impresso e menu da planilha seguem abrindo) e fica como RESERVA; deploymentUnico = código do /exec do PROJETO ÚNICO (D35, 19/10) e orgApp = o id da organização no REGISTRO desse projeto (o endereço fica …/exec/<orgApp>): é para lá que a lançadora aponta; sem deploymentUnico/orgApp valendo, ela usa o deployment antigo. grupo \"beta\" (C3 · H10-510, D77): a 6ª cópia, o ambiente BETA de desenvolvimento da equipe: projeto Apps Script próprio com a organização FIXA `beta` (por isso SEM deploymentUnico/orgApp: o endereço é o /exec dela, forma longa) e listada:false, então só o modo administrador (Sou da equipe Mandū) e o aparelho que recebeu o link ?org=beta a veem, numa seção própria «Beta»; o selo «Beta» fica sempre à vista e a Beta nunca grava na produção. PREENCHER_... = ainda sem app.",
+  "versao": 2,
+  "atualizadoEm": "2026-10-22",
   "projetoUnico": "UNI-T (c9): cada organização aponta para deploymentUnico + /<orgApp>; o endereço antigo (deployment) fica como reserva.",
   "enderecoBase": "https://mandu-apps.lp.agentesamanda.com/gestao-operacional/",
   "execModelo": "https://script.google.com/a/macros/mandusocial.org/s/{deployment}/exec",
@@ -104,6 +104,20 @@
       "apelidos": [],
       "listada": true,
       "historico": true
+    },
+    {
+      "id": "beta",
+      "nome": "SGO Mandū · Beta",
+      "nomeAdmin": "SGO Mandū · Beta (desenvolvimento da equipe)",
+      "local": "Ambiente de testes da equipe Mandū · nunca é a produção",
+      "grupo": "beta",
+      "ambiente": "beta",
+      "estado": "uso",
+      "estadoTxt": "Beta · cada onda sobe aqui primeiro, em planilha própria",
+      "deployment": "AKfycbxm5Y_bSYHRQoevzOSM9_vF3hTf_rijU6mxKc6Zjdw0XqT8mlYcdQAl7WKcdjZkwoc",
+      "apelidos": [],
+      "listada": false,
+      "historico": false
     }
   ]
 }
