@@ -80,6 +80,25 @@ function roda(indexTxt) {
   ok(!/id="b2"/.test(L.html()) && /id="regua"/.test(L.html()), '4 · girar/encolher para o tamanho de celular tira o B2 e volta à régua');
   opcL.largura = 1280; opcL.altura = 800; L.run('b2Resize_()');
   ok(/id="b2"/.test(L.html()), '4 · e voltar ao tablet deitado traz o B2 de volta (estado da etapa escolhida preservado: ' + L.run('B2.sel') + ')');
+
+  /* 5 · H10-658 · item recusado no tablet: selo, abertura na etapa «Lançamentos», Sincronizar e «descartar» alcançáveis */
+  const filaRec = org => "mudar(function(d){ d.fila = [" +
+    "{ token:'tg1', org:'" + org + "', tipo:'abrir', estado:'guardado', quando:'2026-10-22T12:00:00Z', payload:{ etapa:'SEC', etapaNome:'Secagem', produto:'Fruto de Tucumã', lotes:[{ codigo:'REC-20261016-002', kg:900 }] } }," +
+    "{ token:'tg2', org:'" + org + "', tipo:'abrir', estado:'guardado', quando:'2026-10-22T12:05:00Z', payload:{ etapa:'SEC', etapaNome:'Secagem', produto:'Fruto de Tucumã', lotes:[{ codigo:'REC-20261018-001', kg:500 }] } }," +
+    "{ token:'tr1', org:'" + org + "', tipo:'abrir', estado:'recusado', erro:'lote já fechado na planilha', quando:'2026-10-22T11:00:00Z', payload:{ etapa:'SEC', etapaNome:'Secagem', produto:'Fruto de Tucumã', lotes:[{ codigo:'REC-20261016-002', kg:100 }] } }]; });";
+  const R = novo(opcL, filaRec(L.org)), hR = R.html(), dR = det(hR);
+  const botFila = (hR.match(/<button[^>]*class="b2-et b2-fila[^"]*"[\s\S]*?<\/button>/) || [''])[0];
+  ok(/2 guardados/.test(visivel(botFila)) && /1 recusado/.test(visivel(botFila)) && /class="b2-badge rec"[^>]*>\s*1 recusado/.test(botFila), '5a · o selo de «Lançamentos deste aparelho» mostra «2 guardados» e «1 recusado» (o recusado na cor de erro `.rec`)');
+  ok(/class="b2-et b2-fila on"/.test(hR) && /id="b2-detalhe"/.test(hR) && /class="fila"/.test(dR) && /recusado pela planilha: lote já fechado na planilha/.test(visivel(dR)), '5b · com recusado o tablet ABRE na etapa «Lançamentos» e já mostra o motivo do recusado');
+  ok((hR.match(/aria-pressed="true"/g) || []).length === 1, '5b · só uma etapa fica escolhida (a de Lançamentos)');
+  ok(/id="btn-enviar"/.test(hR) && /Sincronizar/.test(visivel(hR)), '5c · o botão «Sincronizar» (`#btn-enviar`) está na tela do tablet');
+  ok(/data-descartar="tr1"/.test(dR), '5d · «descartar este lançamento» (`data-descartar`) do recusado está no detalhe do tablet');
+  R.run("b2Escolher('lote:REC')");
+  ok(!/class="b2-et b2-fila on"/.test(R.html()), '5b · o operador escolhe outra etapa e ela fica (a abertura em Lançamentos só vale na primeira vez)');
+  const S = novo(opcL, filaRec(L.org).replace("estado:'recusado', erro:'lote já fechado na planilha', ", "estado:'enviado', "));
+  ok(/class="b2-et on"/.test(S.html()) && !/class="b2-et b2-fila on"/.test(S.html()) && !/class="b2-badge rec"/.test(S.html()), '5 · sem recusado nada muda: abre na 1ª etapa e não há selo de recusado');
+  const CR = novo({ largura: 390, altura: 800 }, filaRec(L.org)), hCR = CR.html();
+  ok(!/id="b2"/.test(hCR) && /<ul class="fila">/.test(hCR) && /data-descartar="tr1"/.test(hCR) && /id="btn-enviar"/.test(hCR), '5 · CELULAR com recusado: igual a hoje (lista à vista, «descartar», «Sincronizar»; sem B2)');
   return { falhas, log };
 }
 
@@ -96,7 +115,13 @@ const M = [
   ['a regra de 2 colunas some do CSS', ['@media (min-width:1000px) and (orientation:landscape){', '@media (min-width:99999px) and (orientation:landscape){']],
   ['o alvo de toque da etapa cai para 36 px', ['.b2-et{min-height:64px;', '.b2-et{min-height:36px;']],
   ['o botão do lote cai para 30 px', ['.b2 .lt .mini{min-height:44px;', '.b2 .lt .mini{min-height:30px;']],
-  ['girar o aparelho deixa de re-desenhar', ['function b2Resize_(){', 'function b2Resize_(){ return;']]
+  ['girar o aparelho deixa de re-desenhar', ['function b2Resize_(){', 'function b2Resize_(){ return;']],
+  ['o selo da etapa Lançamentos ignora o recusado', ["(rec.length ? '<span class=\"b2-badge rec\">'", "(false ? '<span class=\"b2-badge rec\">'"]],
+  ['o selo do recusado perde a cor de erro', ['class="b2-badge rec"', 'class="b2-badge"']],
+  ['com recusado o tablet volta a abrir na 1ª etapa', ["B2.sel = rec.length ? 'fila' : chaves[0];", "B2.sel = chaves[0];"]],
+  ['a abertura em Lançamentos vale sempre (prende o operador)', ["if (chaves.indexOf(B2.sel) < 0) {", "if (rec.length || chaves.indexOf(B2.sel) < 0) {"]],
+  ['o Sincronizar some do tablet', ['" id="btn-enviar">Sincronizar', '" id="btn-x">Sincronizar']],
+  ['o «descartar» some da linha da fila', ['<button class="link" data-descartar="', '<button class="link" data-xx="']]
 ];
 let ruim = 0;
 console.log('\n── mutantes ──');

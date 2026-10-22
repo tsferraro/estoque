@@ -318,6 +318,7 @@
     .b2-et.on{border-color:var(--orange);background:var(--orange-bg)}
     .b2-fila{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1 / -1;font-weight:700}
     .b2-badge{font-size:13px;font-weight:700;color:var(--orange-dark);background:var(--orange-bg);border-radius:999px;padding:3px 10px}
+    .b2-selos{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end} .b2-badge.rec{color:var(--erro);background:var(--erro-bg)}
     .b2-detalhe h3{margin:0;font-size:20px;color:var(--navy)} .b2-detalhe .b2-sub{margin:2px 0 10px;font-size:14px;color:var(--text2)}
     .b2 .lt{padding:10px 12px;margin:0 0 8px;min-height:56px} .b2 .lt b{font-size:15px} .b2 .lt small{font-size:13px}
     .b2 .lt.on{background:var(--orange-bg);border-color:var(--orange)}
@@ -782,7 +783,7 @@ function b2FichaHtml(db, org, cad, proj){
     '<button class="bt" id="b2-ficha-abrir" data-ficha="' + esc(l.codigo) + '">Ficha completa ›</button></div>';
 }
 function telaB2_(db, org, cad, proj, fila, fuso){
-  var rows = resumoDoGalpao(cad, proj, FILTRO), pend = fila.filter(function(i){ return i.estado === 'guardado'; }), h = '';
+  var rows = resumoDoGalpao(cad, proj, FILTRO), pend = fila.filter(function(i){ return i.estado === 'guardado'; }), rec = fila.filter(function(i){ return i.estado === 'recusado'; }), h = '';
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
   h += '<div class="sec b2-acoes"><p class="lbl">O que fazer agora</p><div class="ac4" id="acoes-b2">' +
@@ -792,19 +793,20 @@ function telaB2_(db, org, cad, proj, fila, fuso){
          (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button>' +
        '<button class="ac qr" id="btn-lerqr"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="v">Ler QR</span><span class="s">abre a ficha do lote</span></button></div></div>';
   var chaves = rows.map(function(r){ return r.chave; }).concat(['fila']);
-  if (chaves.indexOf(B2.sel) < 0) { B2.sel = chaves[0]; B2.lote = ''; }
+  /* H10-658 · havendo lançamento recusado, a tela abre (e volta do /exec) na etapa «Lançamentos»: o motivo e o «descartar» ficam à vista, sem depender do toast que some. Só na abertura: o que o operador escolher depois fica. */
+  if (chaves.indexOf(B2.sel) < 0) { B2.sel = rec.length ? 'fila' : chaves[0]; B2.lote = ''; }
   var max = Math.max.apply(null, rows.map(function(r){ return r.kg; }).concat([1]));
   h += '<div class="b2" id="b2"><div class="sec b2-mestre"><p class="lbl">No galpão agora</p><div class="b2-lista">' + rows.map(function(r){
     var on = B2.sel === r.chave;
     return '<button class="b2-et' + (on ? ' on' : '') + '" data-b2="' + esc(r.chave) + '" data-linha="' + esc(r.chave) + '" data-kg="' + r.kg + '" data-n="' + r.n + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="et">' + esc(r.nome) + '<small>' + esc(r.sub) + '</small></span><span class="kg">' + kgTxt(Math.round(r.kg)) + ' kg</span>' +
            '<span class="bar"><i class="' + (r.tipo === 'op' ? 'proc' : r.tipo === 'sub' ? 'sub' : '') + '" style="width:' + Math.max(2, r.kg / max * 100).toFixed(1) + '%"></i></span></button>'; }).join('') +
-    '<button class="b2-et b2-fila' + (B2.sel === 'fila' ? ' on' : '') + '" data-b2="fila" data-linha="fila" aria-pressed="' + (B2.sel === 'fila' ? 'true' : 'false') + '"><span>Lançamentos deste aparelho</span>' + (pend.length ? '<span class="b2-badge">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>' : '') + '</button></div>' +
+    '<button class="b2-et b2-fila' + (B2.sel === 'fila' ? ' on' : '') + '" data-b2="fila" data-linha="fila" aria-pressed="' + (B2.sel === 'fila' ? 'true' : 'false') + '"><span>Lançamentos deste aparelho</span><span class="b2-selos">' + (pend.length ? '<span class="b2-badge">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>' : '') + (rec.length ? '<span class="b2-badge rec">' + rec.length + (rec.length === 1 ? ' recusado' : ' recusados') + '</span>' : '') + '</span></button></div>' +
     (rows.length ? '' : '<p class="aviso" id="regua-vazia" style="margin:0">Nada no galpão' + (FILTRO ? ' desta cadeia' : '') + ' segundo o retrato deste aparelho.</p>') + '</div>';
   var r = rows.filter(function(x){ return x.chave === B2.sel; })[0], gs = gruposDoEstoque(cad, proj, FILTRO), lotes = [];
   gs.forEach(function(g){ g.lotes.forEach(function(l){ lotes.push(l); }); });
   h += '<div class="sec b2-detalhe" id="b2-detalhe">';
   if (B2.sel === 'fila') {
-    h += '<h3>Lançamentos deste aparelho</h3><p class="b2-sub">' + (fila.length ? fila.length + ' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') : 'nenhum ainda') + '</p>' +
+    h += '<h3>Lançamentos deste aparelho</h3><p class="b2-sub">' + (fila.length ? fila.length + ' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + (rec.length ? ' · ' + rec.length + (rec.length === 1 ? ' recusado' : ' recusados') : '') : 'nenhum ainda') + '</p>' +
          (fila.length ? '<ul class="fila">' + fila.slice().reverse().map(function(i){ return linhaFila(i, fila, fuso); }).join('') + '</ul>' : '<p class="aviso" style="margin:0 0 12px">Nada lançado neste aparelho ainda.</p>');
   } else if (r && r.tipo === 'op') {
     var id = r.chave.slice(3);
