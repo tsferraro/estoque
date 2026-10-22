@@ -299,6 +299,43 @@
   }
   .lu-box a{color:var(--navy)}
   .lu-end{overflow-wrap:anywhere}
+  /* ═══ C3 · H10-510 (D75 = S «Aprovo B2 pro Tablet Paisagem!») · B2 mestre-detalhe no tablet ═══
+     Tablet deitado (≥ 1000 px): etapas à esquerda, detalhe da etapa à direita. Em pé (768–999 px): a mesma tela empilhada (etapas em 3 colunas). Celular (< 768 px) não muda.
+     Alvos de toque ≥ 44 px (id-visual §5; o desenho usa 48 nas peças de ação). */
+  @media (min-width:768px){
+    .ac4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .ac4 .ac{min-height:88px;padding:14px 12px;align-items:flex-start;text-align:left;justify-content:flex-start}
+    .ac4 .ac.qr{border-color:var(--navy);color:var(--navy)}
+    .ac4 .ac.qr svg{display:block;margin:0 0 2px}
+    .b2{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px;align-items:start}
+    .b2-mestre,.b2-detalhe{margin:0;min-width:0}
+    .b2-mestre .b2-lista{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .b2-et{min-height:64px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;text-align:left;font:inherit;color:inherit;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+    .b2-et .et{font-weight:700;min-width:0} .b2-et .et small{display:block;font-weight:400;color:var(--text2);font-size:13px;line-height:1.3}
+    .b2-et .kg{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .b2-et .bar{grid-column:1 / -1;height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+    .b2-et .bar i{display:block;height:100%;background:var(--orange);border-radius:4px} .b2-et .bar i.proc{background:repeating-linear-gradient(135deg,var(--orange) 0 4px,#FFB27A 4px 8px)} .b2-et .bar i.sub{background:#8E5FB0}
+    .b2-et.on{border-color:var(--orange);background:var(--orange-bg)}
+    .b2-fila{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1 / -1;font-weight:700}
+    .b2-badge{font-size:13px;font-weight:700;color:var(--orange-dark);background:var(--orange-bg);border-radius:999px;padding:3px 10px}
+    .b2-detalhe h3{margin:0;font-size:20px;color:var(--navy)} .b2-detalhe .b2-sub{margin:2px 0 10px;font-size:14px;color:var(--text2)}
+    .b2 .lt{padding:10px 12px;margin:0 0 8px;min-height:56px} .b2 .lt b{font-size:15px} .b2 .lt small{font-size:13px}
+    .b2 .lt.on{background:var(--orange-bg);border-color:var(--orange)}
+    .b2 .lt .mini{min-height:44px;padding:0 14px;display:inline-flex;align-items:center;font-size:14px;cursor:pointer}
+    .b2 .card{min-height:56px;margin:0 0 8px}
+    .b2-ficha{border-top:1.5px solid var(--line);margin-top:14px;padding-top:12px}
+    .b2-ficha .cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:16px;color:var(--navy);overflow-wrap:anywhere}
+    .b2-ficha dl{margin:8px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px} .b2-ficha dt{color:var(--text2)} .b2-ficha dd{margin:0;font-weight:700}
+    .b2-ficha .bt{min-height:44px;display:inline-block;padding:0 18px;line-height:44px}
+    .chip{min-height:44px;padding:0 16px;font-size:14px;display:inline-flex;align-items:center}
+    .bt,.tudo,.faixa-auto button{min-height:44px}
+    .link{min-height:44px;display:inline-flex;align-items:center}
+    .opc,.sug button{min-height:48px}
+  }
+  @media (min-width:1000px) and (orientation:landscape){
+    .b2{grid-template-columns:minmax(300px,2fr) 3fr}
+    .b2-mestre .b2-lista{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
@@ -698,6 +735,9 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
        '<span class="pill" id="pill-retrato">retrato de ' + esc(ret) + '</span>' +
        ((db.cadVelho || {})[org.id] ? '<span class="pill off" id="pill-velho">cadastros desatualizados · toque em «Sincronizar»</span>' : '') + '</div>';
   h += chipsHtml(cad, proj);
+  B2_ULTIMO = b2Ativo();
+  if (B2_ULTIMO) h += telaB2_(db, org, cad, proj, fila, fuso);        /* C3 · tablet: o B2 mestre-detalhe no lugar da régua + ações + lista */
+  else {
   h += '<div class="sec"><p class="lbl">No galpão agora</p>' + reguaHtml(resumoDoGalpao(cad, proj, FILTRO)) + '</div>';
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
@@ -710,8 +750,71 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
   h += '<p class="lbl">Lançamentos deste aparelho</p>';
   h += fila.length ? '<ul class="fila">' + fila.slice().reverse().map(function(i){ return linhaFila(i, fila, fuso); }).join('') + '</ul>'
                    : '<p class="aviso" style="margin:0 0 12px">Nada lançado neste aparelho ainda.</p>';
+  }
   h += '<p class="aviso">Quem assina o envio é a conta Google aberta no celular na hora de enviar. Enviar de novo é seguro: o que já entrou não entra duas vezes. O botão «Sincronizar» no topo envia o que está guardado e atualiza os cadastros numa ida só.</p>';
   return h;
+}
+
+/* ══ C3 · H10-510 · B2 MESTRE-DETALHE (D75 = S, tablet) ═══════════════════════════════════════════
+   Mesmo dado e mesmas funções do Início de hoje (`resumoDoGalpao`, `gruposDoEstoque`, `linhaFila`); muda a DISPOSIÇÃO: etapas à esquerda (cada barra é tocável), detalhe à direita
+   (lotes com «Abrir <próxima etapa> ›», operações com «Fechar ›», os lançamentos do aparelho) e a ficha curta do lote tocado. Nenhuma função nova para quem lança. */
+var B2 = { sel:'', lote:'' }, B2_ULTIMO = null;
+function b2Ativo(){ try { return !!(window.matchMedia && window.matchMedia('(min-width:768px)').matches); } catch(e){ return false; } }
+function b2Resize_(){ if (TELA.nome === 'inicio' && B2_ULTIMO !== null && b2Ativo() !== B2_ULTIMO) render(); }
+window.addEventListener('resize', function(){ clearTimeout(b2Resize_._t); b2Resize_._t = setTimeout(b2Resize_, 150); });
+function b2Escolher(chave){ B2.sel = chave; B2.lote = ''; render(); }
+function b2EscolherLote(chave){ B2.lote = chave; render(); }
+function b2LoteHtml(l, cad){
+  var venda = acabaVendaDe(cad, l), on = B2.lote === l.chave;
+  return '<div role="button" tabindex="0" class="lt b2-lote' + (l.sub ? ' sub' : '') + (l.local ? ' local' : '') + (on ? ' on' : '') + '"' + bordaSub(l.sub) + ' data-b2lote="' + esc(l.chave) + '" data-lote="' + esc(l.chave) + '">' +
+    '<b class="b2-prod">' + esc(l.produto) + chipSub(l.sub) + '</b><span class="b2-kg kg">' + kgTxt(l.saldo) + ' kg</span>' +
+    '<small' + (l.local ? ' class="local"' : '') + '>' + esc(l.codigo ? l.codigo + ' · ' + (l.sub ? 'subproduto' : diasTxt(l.dias)) : LOCAL_TXT) + (venda ? ' · acaba na venda ' + esc(venda) : '') + '</small>' +
+    (l.proximo && !venda ? '<button class="mini" data-abrir="' + esc(l.chave) + '" data-etapa-abrir="' + esc(l.proximo.id) + '">' + esc(acaoDaEtapa(l.proximo)) + ' ›</button>' : '<span></span>') + '</div>';
+}
+function b2FichaHtml(db, org, cad, proj){
+  var l = B2.lote ? proj.lotes[B2.lote] : null; if (!l || !l.codigo) return '';
+  var fi = cad.fichas ? cad.fichas[l.codigo] : null, sub = ehSubFicha(l.codigo, fi, l), com = fi && fi[6] ? fi[6].slice(0, 3) : [];
+  return '<div class="b2-ficha" id="b2-ficha"' + bordaSub(sub) + '><p class="lbl" style="margin:0 0 4px">Ficha do lote · o que o QR abre</p>' +
+    '<div><b class="cod">' + esc(codigoExibicao(l.codigo)) + '</b>' + chipSub(sub) + '</div>' +
+    '<dl><dt>Produto</dt><dd>' + esc(l.produto) + '</dd><dt>Disponível</dt><dd>' + kgTxt(l.saldo) + ' kg</dd>' +
+    (fi && fi[3] ? '<dt>Entrou em</dt><dd>' + esc(dataBR(fi[3])) + '</dd>' : '') +
+    (com.length ? '<dt>Origem</dt><dd>' + com.map(function(x){ return esc(x[0]) + ' · ' + kgTxt(x[1]) + ' kg'; }).join('; ') + '</dd>' : '') + '</dl>' +
+    '<button class="bt" id="b2-ficha-abrir" data-ficha="' + esc(l.codigo) + '">Ficha completa ›</button></div>';
+}
+function telaB2_(db, org, cad, proj, fila, fuso){
+  var rows = resumoDoGalpao(cad, proj, FILTRO), pend = fila.filter(function(i){ return i.estado === 'guardado'; }), h = '';
+  var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
+  ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
+  h += '<div class="sec b2-acoes"><p class="lbl">O que fazer agora</p><div class="ac4" id="acoes-b2">' +
+       '<button class="ac" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
+       '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
+       '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
+         (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button>' +
+       '<button class="ac qr" id="btn-lerqr"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="v">Ler QR</span><span class="s">abre a ficha do lote</span></button></div></div>';
+  var chaves = rows.map(function(r){ return r.chave; }).concat(['fila']);
+  if (chaves.indexOf(B2.sel) < 0) { B2.sel = chaves[0]; B2.lote = ''; }
+  var max = Math.max.apply(null, rows.map(function(r){ return r.kg; }).concat([1]));
+  h += '<div class="b2" id="b2"><div class="sec b2-mestre"><p class="lbl">No galpão agora</p><div class="b2-lista">' + rows.map(function(r){
+    var on = B2.sel === r.chave;
+    return '<button class="b2-et' + (on ? ' on' : '') + '" data-b2="' + esc(r.chave) + '" data-linha="' + esc(r.chave) + '" data-kg="' + r.kg + '" data-n="' + r.n + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="et">' + esc(r.nome) + '<small>' + esc(r.sub) + '</small></span><span class="kg">' + kgTxt(Math.round(r.kg)) + ' kg</span>' +
+           '<span class="bar"><i class="' + (r.tipo === 'op' ? 'proc' : r.tipo === 'sub' ? 'sub' : '') + '" style="width:' + Math.max(2, r.kg / max * 100).toFixed(1) + '%"></i></span></button>'; }).join('') +
+    '<button class="b2-et b2-fila' + (B2.sel === 'fila' ? ' on' : '') + '" data-b2="fila" data-linha="fila" aria-pressed="' + (B2.sel === 'fila' ? 'true' : 'false') + '"><span>Lançamentos deste aparelho</span>' + (pend.length ? '<span class="b2-badge">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>' : '') + '</button></div>' +
+    (rows.length ? '' : '<p class="aviso" id="regua-vazia" style="margin:0">Nada no galpão' + (FILTRO ? ' desta cadeia' : '') + ' segundo o retrato deste aparelho.</p>') + '</div>';
+  var r = rows.filter(function(x){ return x.chave === B2.sel; })[0], gs = gruposDoEstoque(cad, proj, FILTRO), lotes = [];
+  gs.forEach(function(g){ g.lotes.forEach(function(l){ lotes.push(l); }); });
+  h += '<div class="sec b2-detalhe" id="b2-detalhe">';
+  if (B2.sel === 'fila') {
+    h += '<h3>Lançamentos deste aparelho</h3><p class="b2-sub">' + (fila.length ? fila.length + ' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') : 'nenhum ainda') + '</p>' +
+         (fila.length ? '<ul class="fila">' + fila.slice().reverse().map(function(i){ return linhaFila(i, fila, fuso); }).join('') + '</ul>' : '<p class="aviso" style="margin:0 0 12px">Nada lançado neste aparelho ainda.</p>');
+  } else if (r && r.tipo === 'op') {
+    var id = r.chave.slice(3);
+    h += '<h3>' + esc(r.nome) + '</h3><p class="b2-sub">' + esc(r.sub) + ' · ' + kgTxt(Math.round(r.kg)) + ' kg</p>' + ops.filter(function(o){ return o.etapa === id && (!FILTRO || o.cadeia === FILTRO); }).map(function(o){
+      return '<button class="card" data-b2op="' + esc(o.chave) + '"><span class="m"><b>' + esc(nomeDaEtapa(cad, o.etapa)) + ' · ' + esc(o.produto) + '</b><small' + (o.local ? ' class="local"' : '') + '>' + esc(rotuloOp(o)) + '</small></span><span class="kg">' + kgTxt(o.kg) + ' kg</span><span class="mais">Fechar ›</span></button>'; }).join('');
+  } else if (r) {
+    var da = r.tipo === 'sub' ? lotes.filter(function(l){ return l.sub; }) : lotes.filter(function(l){ return !l.sub && l.etapa === r.chave.slice(5); });
+    h += '<h3>' + esc(r.nome) + '</h3><p class="b2-sub">' + kgTxt(Math.round(r.kg)) + ' kg · ' + esc(r.sub) + '</p>' + da.map(function(l){ return b2LoteHtml(l, cad); }).join('') + b2FichaHtml(db, org, cad, proj);
+  } else h += '<p class="aviso" style="margin:0">Escolha uma etapa à esquerda.</p>';
+  return h + '</div></div>';
 }
 
 function ligarInicio(){
@@ -730,6 +833,14 @@ function ligarInicio(){
   var bs = document.getElementById('btn-estoque'); if (bs) bs.onclick = function(){ TELA = { nome:'estoque' }; render(); };
   document.querySelectorAll('[data-cadeia]').forEach(function(b){ b.onclick = function(){ FILTRO = b.dataset.cadeia; render(); }; });
   var bq = document.getElementById('btn-lerqr'); if (bq) bq.onclick = function(){ abrirLeitor(); };
+  /* C3 · B2: tocar numa etapa escolhe o detalhe; num lote, a ficha curta; no «Abrir …» o Abrir já com o lote; no «Fechar ›» o Fechar daquela operação */
+  document.querySelectorAll('[data-b2]').forEach(function(b){ b.onclick = function(){ b2Escolher(b.dataset.b2); }; });
+  document.querySelectorAll('[data-b2lote]').forEach(function(c){ c.onclick = function(){ b2EscolherLote(c.dataset.b2lote); }; });
+  document.querySelectorAll('[data-b2op]').forEach(function(b){ b.onclick = function(){ TELA = { nome:'fechar', form:{ op:b.dataset.b2op, pesoSaida:'', principal:'', subs:['','',''], obs:'' } }; render(); }; });
+  document.querySelectorAll('[data-abrir]').forEach(function(b){ b.onclick = function(ev){
+    ev.stopPropagation(); var o = orgAtual(), c = ler().cadastros[o.id], pj = projecao(ler(), o), f = { etapa: b.dataset.etapaAbrir, lotes:{}, obs:'', pre: b.dataset.abrir };
+    puxarLotePre(f, c, pj); TELA = { nome:'abrir', form: f }; render(); }; });
+  var bfc = document.getElementById('b2-ficha-abrir'); if (bfc) bfc.onclick = function(){ abrirFicha(orgAtual().id, bfc.dataset.ficha, 'inicio'); };
   document.querySelectorAll('[data-descartar]').forEach(function(b){ b.onclick = function(){
     var dep = dependentesDe(ler().fila || [], b.dataset.descartar);
     if (!confirm('Descartar este lançamento? Ele sai do aparelho e não vai para a planilha.' +
@@ -2061,7 +2172,7 @@ function classeDaTela(nome){
   if (nome === 'painel') return 'cartao lu-largo';
   if (nome === 'sonda') return 'cartao lu-medio';
   if (nome === 'sub' || nome === 'abrindo') return 'cartao lu-estreito';
-  if (nome === 'inicio') { var db = ler(); return (db.modoOffline && orgAtual()) ? 'cartao' : 'cartao lu-estreito'; }
+  if (nome === 'inicio') { var db = ler(); return (db.modoOffline && orgAtual()) ? ((db.cadastros && db.cadastros[orgAtual().id] && b2Ativo()) ? 'cartao lu-largo' : 'cartao') : 'cartao lu-estreito'; }
   return 'cartao';
 }
 
