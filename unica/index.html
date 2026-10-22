@@ -480,12 +480,12 @@ function lerRetorno(){
   history.replaceState(null, '', location.pathname + location.search);
   sess('estoque_auto', 'tentou');                                  /* OFF5 · B6 · voltou do envio: o automático não tenta de novo nesta volta da rede */
   var r; try { r = JSON.parse(deB64url(h.slice(3))); } catch(e){ toast('O retorno do envio veio ilegível — nada foi marcado; envie de novo.'); return; }
-  var ok = 0, rec = 0, espera = 0;
+  var ok = 0, rec = 0, espera = 0, esperaConta = 0;
   var gravou = mudar(function(db){
     (r.resultados || []).forEach(function(res){
       var it = db.fila.find(function(i){ return i.token === res.token; }); if (!it) return;
       it.mensagem = res.mensagem || '';
-      if (res.pendente) { it.estado = 'guardado'; it.aviso = res.mensagem || ''; espera++; }                 /* fica na fila: NÃO é recusa */
+      if (res.pendente) { it.estado = 'guardado'; it.aviso = res.mensagem || ''; if (res.identidade) esperaConta++; else espera++; }                 /* fica na fila: NÃO é recusa · C4-P3 H10-215: a pendência de IDENTIDADE espera a CONTA certa, não a origem */
       else if (res.ok) { it.estado = 'enviado'; it.codigos = res.codigos || []; it.codigo = res.codigo || (res.codigos||[])[0] || ''; it.filhos = res.filhos || [];
                          it.repetido = !!res.repetido; it.alerta = !!res.jaFechada; it.enviadoEm = r.quando; it.erro = ''; it.aviso = ''; ok++; }
       else { it.estado = 'recusado'; it.erro = res.erro || 'recusado'; it.aviso = ''; rec++; }
@@ -499,7 +499,7 @@ function lerRetorno(){
     db.fila = db.fila.filter(function(i){ return i.estado !== 'enviado' || Date.now() - Date.parse(i.enviadoEm || i.quando) < 30 * 864e5; });
   });
   toast(!gravou ? 'O aparelho recusou guardar o retorno — confira o espaço livre.' :
-        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Atualizar cadastros»')) :
+        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Atualizar cadastros»')) :
         'Galpão/Campo preparado · cadastros guardados no aparelho');
 }
 
@@ -1020,6 +1020,9 @@ function linhaFila(i, fila, fuso){
       /* C12-CON · menor 4 · «na planilha · <códigos>»: o código da casca que o Fechar acabou de gravar leva o chip «Subproduto» (o par do «Gravado: …» do app); o `Fechar` grava o filho com o próprio código `QUE-…` */
       st = (i.repetido ? 'já estava na planilha · ' : 'na planilha · ') + (i.codigos || []).join(', ');
       stH = esc(i.repetido ? 'já estava na planilha · ' : 'na planilha · ') + (i.codigos || []).map(function(c){ return esc(c) + chipSub(infoLoteDaFila_(cad, c, '').sub); }).join(', ');
+      /* C4-P3 · H10-214 · O2A-3 «nunca em silêncio»: o servidor gravou com a data de HOJE (a do aparelho não valia) e disse isso na mensagem — a linha da lista repete a frase */
+      var dh = /( · com a data de hoje[^·]*)$/.exec(i.mensagem || '');
+      if (dh) { st += dh[1]; stH += esc(dh[1]); }
     }
   }
   else if (i.estado === 'recusado') {
