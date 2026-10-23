@@ -390,6 +390,15 @@ var CHAVE_LISTA = 'lu_organizacoes_v1';
 var AMB_TXT = { producao:'Produção', demonstracao:'Demonstração', teste:'Teste', beta:'Beta' };
 /* C3 · H10-510 (D77): a Beta é a 6ª cópia do MESMO código, num projeto Apps Script próprio (organização fixa `beta`) — a equipe testa por aqui; o selo «Beta» fica sempre à vista e a Beta nunca se mistura com a produção */
 function seloBeta(o){ return (o && o.ambiente === 'beta') ? '<span class="pill beta" id="pill-beta" data-beta="1">Beta · teste da equipe, não é a produção</span>' : ''; }
+/* H10-612 (Tobia 22/10: «botão pra voltar ao Hub em todas as páginas») · «Hub Mandū» no Galpão/Campo. Espelha o SGO (`hubDestino_`): a EQUIPE (o mesmo critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre a visão da equipe,
+   `<hub>?equipe=1&hub=1`; quem é da organização abre a dela, `<hub>?org=<orgApp>&hub=1` (sem o id do app, `?hub=1`: nunca a Camtauá de quem não é dela). `<hub>` é fixo, com a barra final. */
+var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/hub/';
+function linkHub(org){
+  if (ehAdmin()) return HUB_MANDU + '?equipe=1&hub=1';
+  var id = org && org.orgApp ? String(org.orgApp) : '';
+  return HUB_MANDU + (id ? '?org=' + encodeURIComponent(id) + '&hub=1' : '?hub=1');
+}
+function hubHtml(org){ return '<p class="lu-aviso lu-centro"><a class="lu-linkpeq" id="link-hub" href="' + esc(linkHub(org)) + '">Hub Mandū ›</a></p>'; }
 function execDe(dep){ dep = String(dep == null ? '' : dep).trim(); if (!dep || /^PREENCHER/i.test(dep)) return ''; return String(CFG.execModelo).replace('{deployment}', dep); }
 /* PROJETO ÚNICO (D35, c9): junta um parâmetro ao endereço com `?` ou `&`, conforme já houver `?` (`…/exec/x` + `modo=sincronizar` → `…/exec/x?modo=sincronizar`) */
 function juntaParam(u, kv){ u = String(u || ''); return u + (u.indexOf('?') < 0 ? '?' : '&') + kv; }
@@ -753,6 +762,7 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
                    : '<p class="aviso" style="margin:0 0 12px">Nada lançado neste aparelho ainda.</p>';
   }
   h += '<p class="aviso">Quem assina o envio é a conta Google aberta no celular na hora de enviar. Enviar de novo é seguro: o que já entrou não entra duas vezes. O botão «Sincronizar» no topo envia o que está guardado e atualiza os cadastros numa ida só.</p>';
+  h += hubHtml(org);
   return h;
 }
 
