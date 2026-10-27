@@ -23,12 +23,14 @@ function pagina(js, opc) {
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute: () => null,
     removeAttribute() {}, appendChild() {}, focus() {}, blur() {}, click() {}, querySelector: () => null, querySelectorAll: () => [], closest: () => null, scrollIntoView() {} });
   const el = id => els[id] || (els[id] = mk(id));
-  const loja = {};
+  const loja = Object.assign({}, opc.loja || {}), nav = [], hist = [];   /* `opc.loja` = o que o aparelho já tinha guardado antes de abrir a página */
   const stor = { getItem: k => (k in loja ? loja[k] : null), setItem: (k, v) => { loja[k] = String(v); }, removeItem: k => { delete loja[k]; } };
   const doc = { getElementById: el, querySelector: () => null, querySelectorAll: () => [], createElement: () => mk('c'), addEventListener() {}, body: mk('body'), documentElement: mk('html'), head: mk('head'), referrer: '', title: '' };
   const ctx = { console: { log() {}, error() {}, warn() {} }, document: doc, localStorage: stor, sessionStorage: stor,
-    navigator: { onLine: false, userAgent: 'node' }, location: { href: 'https://x/gestao-operacional/', search: '', pathname: '/gestao-operacional/', hash: '', origin: 'https://x' },
-    history: { replaceState() {}, pushState() {} }, matchMedia: q => ({ matches: consulta(q, opc), media: q, addEventListener() {}, removeEventListener() {} }), innerWidth: opc.largura || 390, innerHeight: opc.altura || 800, fetch: () => Promise.reject(new Error('sem rede')),
+    navigator: { onLine: opc.onLine === true, userAgent: 'node' },
+    location: { get href() { return 'https://x/gestao-operacional/' + (opc.search || '') + (opc.hash || ''); }, set href(v) { nav.push(String(v)); }, assign(v) { nav.push(String(v)); }, replace(v) { nav.push(String(v)); },
+      search: opc.search || '', pathname: '/gestao-operacional/', hash: opc.hash || '', origin: 'https://x' },
+    history: { replaceState(a, b, u) { hist.push(String(u)); }, pushState() {} }, matchMedia: q => ({ matches: consulta(q, opc), media: q, addEventListener() {}, removeEventListener() {} }), innerWidth: opc.largura || 390, innerHeight: opc.altura || 800, fetch: opc.fetch || (() => Promise.reject(new Error('sem rede'))),
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 0,
     Promise, JSON, Math, Date, Number, String, Array, Object, RegExp, Error, parseInt, parseFloat, isFinite, isNaN, encodeURIComponent, decodeURIComponent, escape, unescape,
     btoa: s => Buffer.from(s, 'binary').toString('base64'), atob: s => Buffer.from(s, 'base64').toString('binary'), URL, URLSearchParams, Intl, Uint8Array, Map, Set, crypto: { randomUUID: () => 'tok-' + Math.random() }, print() {} };
@@ -36,10 +38,14 @@ function pagina(js, opc) {
   vm.createContext(ctx);
   vm.runInContext(js, ctx, { filename: 'unica/index.html' });
   const run = e => { try { return vm.runInContext(e, ctx); } catch (er) { return 'ESTOUROU: ' + er.message; } };
-  ctx.__orgs = JSON.parse(fs.readFileSync(path.join(REPO, 'unica/organizacoes.json'), 'utf8'));
-  run('montarLista(__orgs)');
-  const org = run('orgAtual().id');
-  return { run, el, ctx, org, loja };
+  if (opc.semLista !== true) {                                  /* a página NÃO lê arquivo de lista: os testes entregam a lista de teste a ela */
+    ctx.__orgs = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/fixtures/orgs-teste.json'), 'utf8'));
+    run('montarLista(__orgs)');
+  }
+  const org = run('orgAtual() && orgAtual().id');
+  /* `pronto()` espera a abertura da página (promessas do carregamento) terminar */
+  const pronto = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
+  return { run, el, ctx, org, loja, nav, hist, pronto };
 }
 
 

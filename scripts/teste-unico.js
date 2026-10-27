@@ -2,8 +2,8 @@
  *
  *   node scripts/teste-unico.js            (de dentro do repositório da lançadora; sai 0 se verde)
  *
- * Executa o texto de `unica/index.html` e de `unica/organizacoes.json`:
- * O «arquivo antigo» é o `organizacoes.json` de ANTES do projeto único (commit `e13b2fb^`, fixo): quando ele era lido do `main`, o teste ficou vermelho assim que o `main` ganhou o projeto único (C3, 22/10).
+ * Executa o texto de `unica/index.html` e de `scripts/fixtures/orgs-teste.json`:
+ * O «arquivo antigo» é a MESMA fixture sem `deploymentUnico`/`orgApp` (a forma de ANTES do projeto único, que um aparelho com cópia velha ainda guarda).
  *   · cada uma das 5 organizações aponta para o /exec do PROJETO ÚNICO em `/<orgApp>` (o id do registro do projeto único), e o endereço ANTIGO
  *     fica como reserva (`urlReserva`) — igual ao `deployment` que já estava no arquivo no `main`;
  *   · o arquivo ANTIGO (sem deploymentUnico/orgApp, como um aparelho que guardou a cópia velha) continua dando o endereço antigo, sem `?org=`;
@@ -73,9 +73,8 @@ function roda(indexTxt, jsonTxt, jsonAntigoTxt) {
   return { falhas, log };
 }
 
-const indexTxt = fs.readFileSync(path.join(REPO, 'unica/index.html'), 'utf8'), jsonTxt = fs.readFileSync(path.join(REPO, 'unica/organizacoes.json'), 'utf8');
-let antigo = null;
-try { antigo = cp.execFileSync('git', ['-C', REPO, 'show', 'e13b2fb^:unica/organizacoes.json'], { encoding: 'utf8' }); } catch (e) { console.log('🔴 não li o organizacoes.json de antes do projeto único, commit e13b2fb^ (git show): ' + e.message); process.exit(1); }
+const indexTxt = fs.readFileSync(path.join(REPO, 'unica/index.html'), 'utf8'), jsonTxt = fs.readFileSync(path.join(REPO, 'scripts/fixtures/orgs-teste.json'), 'utf8');
+const antigo = JSON.stringify((() => { const j = JSON.parse(jsonTxt); j.organizacoes.forEach(o => { delete o.deploymentUnico; delete o.orgApp; }); return j; })());
 const base = roda(indexTxt, jsonTxt, antigo);
 console.log(base.log.join('\n'));
 const M = [

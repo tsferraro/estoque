@@ -371,21 +371,17 @@
  * google.script.run e devolve os resultados no fragmento desta (#r=…).
  * Reenviar é seguro: o servidor deduplica pelo token do gesto (R-411). */
 
-/* ═══ LU · A LISTA DE ORGANIZAÇÕES (19/10/2026) ═══════════════════════════════════════════════════════
- * ► ONDE EDITAR A LISTA: no arquivo `organizacoes.json`, ao lado desta página (um único bloco de dado: o array `"organizacoes"` no topo do arquivo).
- *   Hoje: Camtauá (grupo «organizacoes», a real), Demo Camtauá e Teste Felipe (grupo «testes»), mais a base antiga de produção (`listada:false`,
- *   histórico, nunca é zerada). Para acrescentar as 5 versões do H10-279: uma linha nova no array (id, nome, nomeAdmin, local, grupo, ambiente,
- *   estado, estadoTxt, deployment = código do /exec, apelidos, listada, historico) e gerar o ZIP de novo (`lancadora/scripts/gerar-zip.sh`).
- *   Quem aparece para quem: grupo «organizacoes» + `listada:true` aparece para QUALQUER aparelho na 1ª visita; grupo «testes» só no modo administrador
- *   (ou no aparelho que recebeu o link daquela organização).
- * Na Oficial a lista estava escrita aqui dentro (`ORGS`). Na lançadora ÚNICA ela mora no arquivo `organizacoes.json`, ao lado desta
- * página, dentro do ZIP (opção (a), decidida 18/10): organização nova = linha nova no arquivo + ZIP novo; nenhum link nem QR muda.
- * O arquivo é lido a cada abertura com sinal e a última cópia boa fica guardada no aparelho — a lista abre sem rede.
+/* ═══ LU · A LISTA DE ORGANIZAÇÕES (19/10/2026 · reescrita na onda S, 27/10/2026) ═══════════════════════════════════════════════════
+ * ► ESTA PÁGINA NÃO GUARDA LISTA DE ORGANIZAÇÕES. O repositório é público (GitHub Pages) e o arquivo que listava as organizações — com a linha da Beta —
+ *   saiu dele (H10-759). Organização nova NÃO exige ZIP novo: entra no Registro do SGO e o Porteiro a entrega a quem é dela.
+ * Aqui ficam só CONSTANTES de endereço que não identificam organização nenhuma (o `/exec` do projeto único, o modelo do endereço, o endereço da plataforma).
+ * `montarLista(j)` recebe uma lista no feitio {organizacoes:[{id,nome,grupo,ambiente,orgApp,deploymentUnico,deployment,apelidos,listada,historico…}]}
+ *   e monta `ORGS`; quem a entrega é o Porteiro (ver `LU · O PORTEIRO` mais abaixo) ou a cópia que o aparelho guardou.
  * `deployment` é o código do /exec; a forma longa do endereço (…/a/macros/mandusocial.org/s/<código>/exec) é montada aqui
  * (a curta abre a conta errada). Código `PREENCHER_…` = organização que ainda não tem app: aparece, mas diz «aguardando o app». */
 var ORGS = [];
-var CFG = { enderecoBase:'', execModelo:'https://script.google.com/a/macros/mandusocial.org/s/{deployment}/exec', administradores:[] };
-var LISTA_ORIGEM = '';                         /* 'arquivo' (veio agora) · 'aparelho' (última cópia guardada) · 'nenhuma' */
+var CFG = { enderecoBase:'https://mandu-apps.lp.agentesamanda.com/gestao-operacional/', execModelo:'https://script.google.com/a/macros/mandusocial.org/s/{deployment}/exec', administradores:[] };
+var LISTA_ORIGEM = '';                         /* 'aparelho' (a cópia que este aparelho guardou) · 'nenhuma' */
 var CHAVE_LISTA = 'lu_organizacoes_v1';
 var AMB_TXT = { producao:'Produção', demonstracao:'Demonstração', teste:'Teste', beta:'Beta' };
 /* C3 · H10-510 (D77): a Beta é a 6ª cópia do MESMO código, num projeto Apps Script próprio (organização fixa `beta`) — a equipe testa por aqui; o selo «Beta» fica sempre à vista e a Beta nunca se mistura com a produção */
@@ -404,7 +400,6 @@ function execDe(dep){ dep = String(dep == null ? '' : dep).trim(); if (!dep || /
 function juntaParam(u, kv){ u = String(u || ''); return u + (u.indexOf('?') < 0 ? '?' : '&') + kv; }
 function montarLista(j){
   if (!j || !Array.isArray(j.organizacoes) || !j.organizacoes.length) return false;
-  if (j.execModelo) CFG.execModelo = String(j.execModelo);
   var lista = [];
   j.organizacoes.forEach(function(r){
     if (!r || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(r.id || ''))) return;
@@ -420,18 +415,13 @@ function montarLista(j){
       pendente: !exec, url:exec, offline:exec, orgApp: unico ? app : '', unico: unico, urlReserva: reserva });
   });
   if (!lista.length) return false;
-  CFG.enderecoBase = String(j.enderecoBase || '');
-  CFG.administradores = Array.isArray(j.administradores) ? j.administradores : [];
   ORGS = lista; return true;
 }
 function carregarOrgs(){
-  return fetch('organizacoes.json', { cache:'no-store' })
-    .then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
-    .then(function(t){ if (!montarLista(JSON.parse(t))) throw new Error('lista vazia'); try { localStorage.setItem(CHAVE_LISTA, t); } catch(e){} LISTA_ORIGEM = 'arquivo'; })
-    .catch(function(){
-      var t = null; try { t = localStorage.getItem(CHAVE_LISTA); } catch(e){}
-      try { LISTA_ORIGEM = (t && montarLista(JSON.parse(t))) ? 'aparelho' : 'nenhuma'; } catch(e){ LISTA_ORIGEM = 'nenhuma'; }
-    });
+  return Promise.resolve().then(function(){
+    var t = null; try { t = localStorage.getItem(CHAVE_LISTA); } catch(e){}
+    try { LISTA_ORIGEM = (t && montarLista(JSON.parse(t))) ? 'aparelho' : 'nenhuma'; } catch(e){ LISTA_ORIGEM = 'nenhuma'; }
+  });
 }
 /* o id, ou um nome antigo que continua valendo para sempre (`demo`, `felipe`, `teste-limpo`): QR impresso não quebra */
 function achaOrg(id){
@@ -1871,7 +1861,7 @@ function telaGeral(db, chkOff){
        (adm ? '<span class="pill laranja" id="pill-admin">administrador</span>' : '') +
        (LISTA_ORIGEM === 'aparelho' ? '<span class="pill" id="pill-lista-guardada">lista guardada no aparelho</span>' : '') + '</div>';
   if (!ORGS.length) {
-    return h + '<div class="lu-caixa erro" id="lista-falhou"><b class="t">A lista de organizações não abriu</b>Falta o arquivo da lista e este aparelho ainda não guardou uma cópia. Com sinal, toque em «Tentar de novo»; se continuar, avise a Mandū.</div>' +
+    return h + '<div class="lu-caixa erro" id="lista-falhou"><b class="t">A lista de organizações não abriu</b>Este aparelho ainda não tem a lista das suas organizações. Com sinal, toque em «Tentar de novo»; se continuar, avise a Mandū.</div>' +
       '<button class="grande sec lu-gap" id="btn-tentar">Tentar de novo</button>';
   }
   if (!disp.length) {
@@ -2009,8 +1999,8 @@ function cartaoOrg(o){
   return h + '</article>';
 }
 function administradoresHtml(){
-  var l = CFG.administradores || [];
-  return '<ul class="lu-adms" id="adms">' + (l.length ? l.map(function(a){ return '<li><b>' + esc(a.nome || '—') + '</b><small>' + (a.email ? esc(a.email) : 'e-mail a preencher (peça à sessão)') + '</small></li>'; }).join('') : '<li>Nenhum administrador na lista.</li>') + '</ul>';
+  var l = CFG.administradores || [];       /* a página não guarda nomes de administradores: quem é administrador mora no índice do SGO (aba Administradores) */
+  return '<ul class="lu-adms" id="adms">' + (l.length ? l.map(function(a){ return '<li><b>' + esc(a.nome || '—') + '</b><small>' + (a.email ? esc(a.email) : 'e-mail a preencher (peça à sessão)') + '</small></li>'; }).join('') : '<li>A lista de administradores fica no índice do SGO (aba Administradores), não nesta página.</li>') + '</ul>';
 }
 function slugDe(t){ return String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
 function idOcupado(id){ return ORGS.some(function(o){ return o.id === id || o.apelidos.indexOf(id) >= 0; }); }
@@ -2019,8 +2009,8 @@ function pedidoDe(w){
     'Nome: ' + w.nome + '\nCidade: ' + (w.local || '—') + '\nTipo: ' + (AMB_TXT[w.amb] || w.amb) + '\nNome curto (vai no link e no QR): ' + w.id + '\n' +
     'Cópia da planilha-modelo: ' + w.copia + '\n\n' +
     'A fazer (sessão): 1) conferir a cópia zerada e os administradores; 2) publicar o app próprio dela e anotar o /exec; ' +
-    '3) incluir a linha no organizacoes.json (id ' + w.id + ', deployment = código do /exec); 4) reempacotar o ZIP (lancadora/scripts/gerar-zip.sh); 5) subir o ZIP na plataforma. ' +
-    'O link ' + baseDaLancadora() + '?org=' + w.id + ' passa a abrir quando o ZIP subir.';
+    '3) incluir a organização no Registro do SGO (id ' + w.id + ', projeto único) e conferir que o Porteiro a entrega a quem é dela. ' +
+    'Não precisa de ZIP novo: esta página não guarda lista de organizações. O link ' + baseDaLancadora() + '?org=' + w.id + ' passa a abrir quando ela estiver no Registro.';
 }
 function criarHtml(){
   if (!WIZ) return '<h3>Criar organização nova</h3><p class="lu-mini">Nome → cópia da planilha-modelo → nome curto (vai no link) → pedido pronto para a sessão. <b>Não cria planilha nem app</b>: só prepara o texto e mostra o link e o QR que vão existir.</p><button class="grande lu-gap" id="criar-btn">+ Criar organização nova</button>';
@@ -2142,8 +2132,8 @@ function ligarSonda(){
   var h = location.href.split('#')[0];
   linha('Endereço aberto', h, location.protocol === 'https:' ? (!location.port && /\/$/.test(location.pathname)) : /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
   tipo('sw.js').then(function(a){ linha('sw.js (código do modo sem rede)', a.s + ' · ' + a.t, a.s === 200 && /javascript/.test(a.t)); return tipo('manifest.webmanifest'); })
-  .then(function(b){ linha('manifest.webmanifest (ícone na tela de início)', b.s + ' · ' + b.t, b.s === 200 && /(manifest|json)/.test(b.t)); return tipo('organizacoes.json'); })
-  .then(function(c){ linha('organizacoes.json (a lista de organizações)', c.s + ' · ' + c.t + ' · lida de: ' + (LISTA_ORIGEM || '—'), c.s === 200 && /json/.test(c.t) && LISTA_ORIGEM === 'arquivo'); return tipo('vendor/qrcode.js'); })
+  .then(function(b){ linha('manifest.webmanifest (ícone na tela de início)', b.s + ' · ' + b.t, b.s === 200 && /(manifest|json)/.test(b.t));
+    linha('lista de organizações (vem da conta Google, não de arquivo)', 'guardada neste aparelho: ' + (LISTA_ORIGEM || '—'), LISTA_ORIGEM === 'aparelho' || LISTA_ORIGEM === 'porteiro'); return tipo('vendor/qrcode.js'); })
   .then(function(d){ linha('subpasta vendor/qrcode.js (leitor e desenho de QR)', d.s + ' · ' + d.t, d.s === 200 && /javascript/.test(d.t)); return tipo('u-mandu-180.png'); })
   .then(function(e){ linha('ícone u-mandu-180.png (solto na raiz)', e.s + ' · ' + e.t, e.s === 200 && /image\/png/.test(e.t)); return tipo('vendor/zxing_reader.wasm'); })
   .then(function(f){ linha('vendor/zxing_reader.wasm (leitor de QR do iPhone)', f.s + ' · ' + f.t, f.s === 200); 

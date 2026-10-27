@@ -3,10 +3,10 @@
  *   node scripts/teste-beta.js            (de dentro do repositório da lançadora; sai 0 se verde) · `node scripts/teste-beta.js <outro-index.html>` roda sobre outro arquivo
  *
  * A Beta é a 6ª cópia do MESMO código (projeto Apps Script próprio, planilha própria, organização fixa `beta`). Quem é da equipe testa pela lançadora; produção nunca se mistura.
- * Este portão EXECUTA a `unica/index.html` e lê a `unica/organizacoes.json` reais:
+ * Este portão EXECUTA a `unica/index.html` e lê a `scripts/fixtures/orgs-teste.json` reais:
  *   1 · a lista tem a Beta: id `beta`, nome com «Beta», ambiente `beta`, grupo `beta`, NÃO listada para todo mundo (`listada:false`);
  *   2 · o endereço é o /exec da Beta em forma LONGA (`/a/macros/mandusocial.org/s/<id>/exec`), sem `/<org>` (a Beta tem organização fixa) e SEM `deploymentUnico`/`orgApp`
- *       (nada a ver com o projeto único); o id é o de `copias/beta/DEPLOYMENT_ID` (quando a pasta está ao lado) e DIFERENTE de todo id de produção do arquivo e do `PRODUCAO_IDS.txt`;
+ *       (nada a ver com o projeto único); o id é DIFERENTE de todo id de produção da lista (o id REAL da Beta, em `BETA_DEP` do index.html, é conferido em `teste-porteiro.js` contra `copias/beta/DEPLOYMENT_ID`);
  *   3 · `achaOrg('beta')` resolve (H10-567: «Organização não encontrada (beta)») e a sub-lançadora `?org=beta` abre a Beta com o selo «Beta» visível;
  *   4 · a Beta NÃO aparece para um aparelho comum; aparece para o administrador (modo equipe) e para o aparelho que recebeu o link; no Painel tem cartão com a etiqueta «Beta»;
  *   5 · o Início do Galpão/Campo da Beta leva o selo «Beta» e o da produção não;
@@ -15,7 +15,7 @@
  * Os mutantes no fim provam que o portão fica vermelho quando o defeito volta. */
 const fs = require('fs'), path = require('path');
 const { pagina, jsDe, REPO } = require('./lib-pagina.js');
-const BETA_ID = 'AKfycbxm5Y_bSYHRQoevzOSM9_vF3hTf_rijU6mxKc6Zjdw0XqT8mlYcdQAl7WKcdjZkwoc';   /* copias/beta/DEPLOYMENT_ID (VERSOES.md · c17-beta-retorno) */
+const BETA_ID = 'AKfycbTESTEbeta';   /* o código de /exec da Beta NA FIXTURE (sintético); o código real mora só em `BETA_DEP` do index.html e é conferido em `teste-porteiro.js` */
 const UNICO = 'AKfycbyw9syhEIyuaMaYT-ej95koauzv4hXlLJEyAXY6OMwL4Ba6socaChpIapRx9ekWcVve';
 const exec = dep => 'https://script.google.com/a/macros/mandusocial.org/s/' + dep + '/exec';
 const visivel = h => String(h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
@@ -29,7 +29,7 @@ function roda(indexTxt, jsonTxt) {
   const b = J.organizacoes.find(o => o.id === 'beta');
 
   /* 1 · a linha da Beta no arquivo */
-  ok(!!b, '1 · `organizacoes.json` tem a organização `beta`');
+  ok(!!b, '1 · a lista de teste tem a organização `beta`');
   if (!b) return { falhas, log };
   ok(/beta/i.test(b.nome) && /beta/i.test(b.nomeAdmin), '1 · o nome (e o nome do administrador) diz «Beta»: «' + b.nome + '» / «' + b.nomeAdmin + '»');
   eq('1 · ambiente e grupo', [b.ambiente, b.grupo], ['beta', 'beta']);
@@ -38,12 +38,8 @@ function roda(indexTxt, jsonTxt) {
   /* 2 · o endereço */
   eq('2 · `deployment` é o /exec da Beta', b.deployment, BETA_ID);
   ok(b.deploymentUnico === undefined && b.orgApp === undefined, '2 · a Beta NÃO tem `deploymentUnico` nem `orgApp` (organização fixa no projeto dela, fora do projeto único)');
-  const doDisco = path.join(REPO, '..', 'copias', 'beta', 'DEPLOYMENT_ID');
-  if (fs.existsSync(doDisco)) eq('2 · o id é o de `copias/beta/DEPLOYMENT_ID`', fs.readFileSync(doDisco, 'utf8').trim(), b.deployment);
   const prods = []; J.organizacoes.filter(o => o.id !== 'beta').forEach(o => { prods.push(o.deployment, o.deploymentUnico); });
   ok(prods.filter(Boolean).length >= 5 && prods.filter(Boolean).indexOf(b.deployment) < 0, '2 · o id da Beta é diferente de todo `deployment`/`deploymentUnico` das outras organizações');
-  const lista = path.join(REPO, '..', 'copias', 'beta', 'PRODUCAO_IDS.txt');
-  if (fs.existsSync(lista)) ok(fs.readFileSync(lista, 'utf8').indexOf(b.deployment) < 0, '2 · o id da Beta não está em `copias/beta/PRODUCAO_IDS.txt`');
 
   const novo = (opc, prep) => { const P = pagina(js, opc); P.ctx.__orgs = JSON.parse(jsonTxt); P.run('montarLista(__orgs)'); if (prep) P.run(prep); return P; };
   const P0 = novo();
@@ -105,7 +101,7 @@ function roda(indexTxt, jsonTxt) {
 }
 
 const arg = process.argv[2];
-const indexTxt = fs.readFileSync(arg ? path.resolve(arg) : path.join(REPO, 'unica/index.html'), 'utf8'), jsonTxt = fs.readFileSync(path.join(REPO, 'unica/organizacoes.json'), 'utf8');
+const indexTxt = fs.readFileSync(arg ? path.resolve(arg) : path.join(REPO, 'unica/index.html'), 'utf8'), jsonTxt = fs.readFileSync(path.join(REPO, 'scripts/fixtures/orgs-teste.json'), 'utf8');
 const base = roda(indexTxt, jsonTxt);
 console.log(base.log.join('\n'));
 const jb = JSON.parse(jsonTxt), prod0 = jb.organizacoes.find(o => o.id === 'camtaua-oficial');

@@ -34,7 +34,7 @@ function pagina(js) {
   vm.createContext(ctx);
   vm.runInContext(js, ctx, { filename: 'unica/index.html' });
   const run = e => { try { return vm.runInContext(e, ctx); } catch (er) { return 'ESTOUROU: ' + er.message; } };
-  ctx.__orgs = JSON.parse(fs.readFileSync(path.join(REPO, 'unica/organizacoes.json'), 'utf8'));
+  ctx.__orgs = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/fixtures/orgs-teste.json'), 'utf8'));
   run('montarLista(__orgs)');
   const org = run('orgAtual().id');
   return { run, el, ctx, org, loja };
