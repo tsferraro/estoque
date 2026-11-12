@@ -698,15 +698,20 @@ function lerRetorno(){
   history.replaceState(null, '', location.pathname + location.search);
   sess('estoque_auto', 'tentou');                                  /* OFF5 · B6 · voltou do envio: o automático não tenta de novo nesta volta da rede */
   var r; try { r = JSON.parse(deB64url(h.slice(3))); } catch(e){ toast('O retorno do envio veio ilegível — nada foi marcado; envie de novo.'); return; }
-  var ok = 0, rec = 0, espera = 0, esperaConta = 0;
+  var ok = 0, rec = 0, espera = 0, esperaConta = 0, deNovo = 0;
   var gravou = mudar(function(db){
     (r.resultados || []).forEach(function(res){
       var it = db.fila.find(function(i){ return i.token === res.token; }); if (!it) return;
       it.mensagem = res.mensagem || '';
-      if (res.pendente) { it.estado = 'guardado'; it.aviso = res.mensagem || ''; if (res.identidade) esperaConta++; else espera++; }                 /* fica na fila: NÃO é recusa · C4-P3 H10-215: a pendência de IDENTIDADE espera a CONTA certa, não a origem */
-      else if (res.ok) { it.estado = 'enviado'; it.codigos = res.codigos || []; it.codigo = res.codigo || (res.codigos||[])[0] || ''; it.filhos = res.filhos || [];
+      /* H10-896 (B-02) · ERRO PASSAGEIRO do servidor (`transitorio: true`: cadeado ocupado, o Google demorou — talvez DEPOIS de gravar): NÃO é recusa. O item VOLTA
+         PARA A FILA (`guardado`) com o MESMO token e ganha «tentar de novo»; o servidor reconhece o token e não grava duas vezes. Vale também para a resposta que
+         traz a marca sem `pendente`. Recusa de verdade (sem a marca) segue «recusado», que só se descarta. */
+      var trans = res.transitorio === true && !res.ok;
+      if (trans) { it.estado = 'guardado'; it.aviso = res.mensagem || 'não deu para gravar agora — fica guardado; envie de novo'; it.transitorio = true; it.erro = ''; deNovo++; }
+      else if (res.pendente) { delete it.transitorio; it.estado = 'guardado'; it.aviso = res.mensagem || ''; if (res.identidade) esperaConta++; else espera++; }                 /* fica na fila: NÃO é recusa · C4-P3 H10-215: a pendência de IDENTIDADE espera a CONTA certa, não a origem */
+      else if (res.ok) { delete it.transitorio; it.estado = 'enviado'; it.codigos = res.codigos || []; it.codigo = res.codigo || (res.codigos||[])[0] || ''; it.filhos = res.filhos || [];
                          it.repetido = !!res.repetido; it.alerta = !!res.jaFechada; it.enviadoEm = r.quando; it.erro = ''; it.aviso = ''; ok++; }
-      else { it.estado = 'recusado'; it.erro = res.erro || 'recusado'; it.aviso = ''; rec++; }
+      else { delete it.transitorio; it.estado = 'recusado'; it.erro = res.erro || 'recusado'; it.aviso = ''; rec++; }
     });
     trocarRefs(db);
     db.cadVelho = db.cadVelho || {};
@@ -717,7 +722,7 @@ function lerRetorno(){
     db.fila = db.fila.filter(function(i){ return i.estado !== 'enviado' || Date.now() - Date.parse(i.enviadoEm || i.quando) < 30 * 864e5; });
   });
   toast(!gravou ? 'O aparelho recusou guardar o retorno — confira o espaço livre.' :
-        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Atualizar cadastros»')) :
+        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (deNovo ? ' · ' + deNovo + ' para tentar de novo (continuam guardados)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Atualizar cadastros»')) :
         'Galpão/Campo preparado · cadastros guardados no aparelho');
 }
 
@@ -754,6 +759,16 @@ function dependentesDe(fila, token){
     fila.forEach(function(i){ if (vistos[i.token] || i.estado === 'enviado') return;
       if (refsDe(i).some(function(r){ return vistos[r]; })) { vistos[i.token] = true; out.push(i); mudou = true; } }); }
   return out;
+}
+
+/* H10-896 (B-02) · «TENTAR DE NOVO» do lançamento que voltou com erro passageiro do servidor: o item NÃO é refeito (formulário novo = token novo = pode duplicar);
+   ele segue na fila com o MESMO token e a fila da organização dele vai de novo ao /exec, pelo caminho de sempre (`enviarFila_` → `enviar`): quem já entrou volta
+   «já estava na planilha». Devolve true se achou o item esperando e pediu o envio (sem rede, o `enviar` avisa e nada sai da fila). */
+function tentarDeNovo_(token){
+  var it = (ler().fila || []).filter(function(i){ return i.token === token; })[0];
+  if (!it || it.estado !== 'guardado') return false;
+  enviarFila_(it.org);
+  return true;
 }
 
 /* ── ENVIO: navegação para o /exec da organização ─────────────────────────── */
@@ -1023,6 +1038,7 @@ function ligarInicio(){
     ev.stopPropagation(); var o = orgAtual(), c = ler().cadastros[o.id], pj = projecao(ler(), o), f = { etapa: b.dataset.etapaAbrir, lotes:{}, obs:'', pre: b.dataset.abrir };
     puxarLotePre(f, c, pj); TELA = { nome:'abrir', form: f }; render(); }; });
   var bfc = document.getElementById('b2-ficha-abrir'); if (bfc) bfc.onclick = function(){ abrirFicha(orgAtual().id, bfc.dataset.ficha, 'inicio'); };
+  document.querySelectorAll('[data-denovo]').forEach(function(b){ b.onclick = function(){ tentarDeNovo_(b.dataset.denovo); }; });     /* H10-896 (B-02) */
   document.querySelectorAll('[data-descartar]').forEach(function(b){ b.onclick = function(){
     var dep = dependentesDe(ler().fila || [], b.dataset.descartar);
     if (!confirm('Descartar este lançamento? Ele sai do aparelho e não vai para a planilha.' +
@@ -1323,12 +1339,15 @@ function linhaFila(i, fila, fuso){
   }
   else if (i.estado === 'recusado') {
     st = 'recusado pela planilha: ' + i.erro;
-  } else if (i.aviso) st = 'esperando: ' + i.aviso;
+  } else if (i.transitorio === true && i.aviso) st = 'ainda não está na planilha: ' + i.aviso;     /* H10-896 (B-02) · erro passageiro: nem «recusado», nem «esperando a origem» */
+  else if (i.aviso) st = 'esperando: ' + i.aviso;
   else st = 'guardado no aparelho · ainda não está na planilha';
   var depRecusado = i.estado === 'guardado' && refsDe(i).some(function(r){ var o = fila.find(function(x){ return x.token === r; }); return o && o.estado === 'recusado'; });
   if (depRecusado) st = 'depende de um lançamento recusado — descarte o recusado e este sai junto';
   return '<li class="' + i.estado + (i.alerta ? ' alerta' : '') + (i.aviso && i.estado === 'guardado' ? ' espera' : '') + '"><b>' + esc(titulo) + '</b>' +
          (detH != null ? detH + esc(' · ' + quandoTxt(i.quando, fuso)) : esc(det + ' · ' + quandoTxt(i.quando, fuso))) + '<div class="st">' + (stH != null ? stH : esc(st)) + '</div>' +
+         /* H10-896 (B-02) · «tentar de novo» só no que voltou com a marca de erro passageiro: reenvia a fila com o MESMO token (`tentarDeNovo_`). O recusado de verdade não ganha o botão. */
+         ((i.estado === 'guardado' && i.transitorio === true && !depRecusado) ? '<button class="link" data-denovo="' + esc(i.token) + '">tentar de novo</button> · ' : '') +
          ((i.estado === 'recusado' || (i.estado === 'guardado' && i.aviso)) ? '<button class="link" data-descartar="' + esc(i.token) + '">descartar este lançamento</button>' : '') + '</li>';
 }
 
