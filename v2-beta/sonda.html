@@ -97,6 +97,11 @@
   }
   function mediana(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[Math.floor((b.length - 1) / 2)] : NaN; }
   function p90(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[Math.min(b.length - 1, Math.ceil(b.length * 0.9) - 1)] : NaN; }
+  function descInicio(r) {
+    if (!(r.j && r.j.ok && r.j.data)) return 'falhou: ' + ((r.j && (r.j.motivo + ' ' + (r.j.erro || ''))) || ('http ' + r.http + ' ' + r.txt.slice(0, 80)));
+    var m = r.j.data.meta || {};
+    return r.ms + ' ms no aparelho · porta ' + r.j.ms + ' ms · ' + (m.doCache1 ? 'do cache' : 'montado') + ' ' + m.ms1 + ' ms · ' + Math.round(r.txt.length / 1024) + ' KB';
+  }
   function post(obj) {
     var t0 = performance.now();
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj), redirect: 'follow' })
@@ -153,10 +158,12 @@
           var oks = rs.filter(function (x) { return x.j && x.j.ok && x.j.data && x.j.data.email; }).length, ms = rs.map(function (x) { return x.ms; });
           var erros = {}; rs.forEach(function (x) { if (!(x.j && x.j.ok)) { var m = x.http === 429 ? '429' : ((x.j && (x.j.motivo + (x.j.erro ? ':' + x.j.erro.slice(0, 40) : ''))) || ('http ' + x.http)); erros[m] = (erros[m] || 0) + 1; } });
           marca('P4', oks === 30 ? 'ok' : 'ruim', oks + '/30 · mediana ' + mediana(ms) + ' ms · máx ' + Math.max.apply(null, ms) + ' ms · total ' + Math.round(performance.now() - t0) + ' ms' + (Object.keys(erros).length ? ' · falhas ' + JSON.stringify(erros) : ''));
-          return post({ v: 1, idToken: token, org: ORG, fn: 'getSnapshotInicio', args: [] });
-        }).then(function (r) {
-          var ok = r.j && r.j.ok && r.j.data;
-          marca('P4b', ok ? 'ok' : 'ruim', ok ? 'Início em ' + r.ms + ' ms · ' + Math.round(r.txt.length / 1024) + ' KB' : 'falhou: ' + ((r.j && (r.j.motivo + ' ' + (r.j.erro || ''))) || r.txt.slice(0, 120)));
+          /* P4b · o Início 2 vezes seguidas (frio × quente): total no aparelho · tempo na porta · cache do app e tempo da montagem (meta do app) */
+          var inicio = function () { return post({ v: 1, idToken: token, org: ORG, fn: 'getSnapshotInicio', args: [] }); };
+          return inicio().then(function (r1) { return inicio().then(function (r2) { return [r1, r2]; }); });
+        }).then(function (rs) {
+          var ok = rs.every(function (r) { return r.j && r.j.ok && r.j.data; });
+          marca('P4b', ok ? 'ok' : 'ruim', '1ª: ' + descInicio(rs[0]) + ' || 2ª: ' + descInicio(rs[1]));
         });
       });
     }).then(function () { b.disabled = false; document.getElementById('copiar').disabled = false; }, function (e) { b.disabled = false; alert('A sonda parou: ' + e); });
