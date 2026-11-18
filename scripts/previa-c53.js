@@ -1,4 +1,4 @@
-/* PRÉVIA PARA PRINT · c53 (B1 · B2 · B3) — gera uma página por ESTADO de tela, com a `unica/index.html` REAL e fixture SINTÉTICA.
+/* PRÉVIA PARA PRINT · c53 (B1 · B2 · B3 · consertos r1) — gera uma página por ESTADO de tela, com a `unica/index.html` REAL e fixture SINTÉTICA.
  *
  *   node scripts/previa-c53.js <pasta-de-saída>        (a pasta fica FORA do repositório; nada aqui é dado real)
  *
@@ -35,6 +35,9 @@ const db = (comCad, extra) => ({ estoque_offline_v1: JSON.stringify(Object.assig
 const PRONTO = Object.assign({}, lista([ORGS[0]]), db(true)), NOVO = Object.assign({}, lista([ORGS[0]]), db(false, { fila: [FILA[0]] }));
 const MARCA = { lu_prep_v1: JSON.stringify({ org: ORG, fase: 'pediu', em: hoje }) };
 const VOLTA = '#r=' + b64url(JSON.stringify({ org: ORG, quando: hoje, resultados: [], cadastros: CAD }));
+const VOLTA_VAZIA = '#r=' + b64url(JSON.stringify({ org: ORG, quando: hoje, resultados: [], cadastros: Object.assign({}, CAD, { familias: [] }) }));
+/* a preparação parada no estado pedido (a foto não pode pegar a contagem andando nem a tela trocando sozinha) */
+const PARA_PREP = "prepPararConta_(); prepContar_ = function(){}; PREP_LENTO_MS = 1e9; clearTimeout(ligarPreparo_._t);";
 const TRAVA = "enviar = function(){}; irAoPorteiro = function(){}; abrirAppCompleto_ = function(){ toast('Prévia: aqui abriria o app completo.'); };";
 const CAMERA_OK = "navigator.mediaDevices.getUserMedia = function(){ var c = document.createElement('canvas'); c.width = 720; c.height = 960; var x = c.getContext('2d'); x.fillStyle = '#6B5B45'; x.fillRect(0, 0, 720, 960); x.fillStyle = '#F4F1EA'; x.fillRect(150, 300, 420, 420); x.fillStyle = '#111'; for (var i = 0; i < 12; i++) for (var j = 0; j < 12; j++) if ((i * 7 + j * 5 + i * j) % 3 === 0 || (i < 3 && j < 3) || (i < 3 && j > 8) || (i > 8 && j < 3)) x.fillRect(180 + i * 30, 330 + j * 30, 30, 30); return Promise.resolve(c.captureStream(1)); }; window.BarcodeDetector = function(){ this.detect = function(){ return Promise.resolve([]); }; }; window.BarcodeDetector.getSupportedFormats = function(){ return Promise.resolve(['qr_code']); };";
 const CAMERA_NEGADA = "navigator.mediaDevices.getUserMedia = function(){ var e = new Error('negada'); e.name = 'NotAllowedError'; return Promise.reject(e); };";
@@ -48,12 +51,15 @@ const ESTADOS = {
   'qr-ficha':        { loja: PRONTO, sinal: false, antes: CAMERA_OK, depois: "abrirLeitor(); abrirFicha('" + ORG + "', '" + LOTE + "', 'leitor');", espera: 'Ler outro' },
   'qr-sem-camera':   { loja: PRONTO, sinal: false, antes: CAMERA_NEGADA, depois: 'abrirLeitor();', espera: 'A câmera está bloqueada' },
   'qr-digitar-erro': { loja: PRONTO, sinal: false, antes: CAMERA_OK, depois: "abrirLeitor(); setTimeout(function(){ TELA.digitar = true; TELA.cod = 'REC-2026'; TELA.codErro = true; render(); }, 400);", espera: 'Isso não parece um código de lote' },
-  'preparando':      { loja: NOVO, sinal: true, depois: 'prepararAgora_ = function(){ return false; };', espera: 'Preparando este aparelho' },
-  'conferindo':      { loja: Object.assign({}, NOVO, MARCA), sinal: true, hash: VOLTA, depois: "prepPasso_(); ligarPreparo_ = function(){}; TELA = { nome:'inicio', form:null }; render();", espera: 'conferindo o que chegou' },
-  'pronto':          { loja: Object.assign({}, NOVO, MARCA), sinal: true, hash: VOLTA, depois: "while (prepPasso_()) {} ligarPreparo_ = function(){}; TELA = { nome:'inicio', form:null }; render();", espera: 'Aparelho pronto' },
+  /* r1 · a preparação: a contagem de 5 s com «Agora não» · «abrindo a página da planilha…» · a mesma espera depois de 10 s · pronto · cadastros incompletos */
+  'preparando':      { loja: NOVO, sinal: true, depois: PARA_PREP, espera: 'Buscando na planilha em' },
+  'saindo':          { loja: NOVO, sinal: true, depois: PARA_PREP + ' prepararAgora_(orgAtual());', espera: 'abrindo a página da planilha' },
+  'saindo-lento':    { loja: NOVO, sinal: true, depois: PARA_PREP + ' prepararAgora_(orgAtual()); PREP_LENTO = true; render();', espera: 'Está demorando' },
+  'pronto':          { loja: Object.assign({}, NOVO, MARCA), sinal: true, hash: VOLTA, depois: PARA_PREP + " ligarPreparo_ = function(){}; TELA = { nome:'inicio', form:null }; render();", espera: 'Aparelho pronto' },
+  'vazio':           { loja: Object.assign({}, NOVO, MARCA), sinal: true, hash: VOLTA_VAZIA, depois: PARA_PREP + " ligarPreparo_ = function(){}; TELA = { nome:'inicio', form:null }; render();", espera: 'Os cadastros chegaram incompletos' },
   'sem-sinal':       { loja: NOVO, sinal: false, espera: 'Falta sinal para preparar este aparelho' },
   'nao-deu':         { loja: Object.assign({}, NOVO, MARCA), sinal: true, espera: 'Não deu para preparar agora' },
-  'lista':           { loja: Object.assign({}, lista(ORGS), { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: {}, operador: {} }) }), sinal: true, espera: 'Abrir o app completo' },
+  'lista':           { loja: Object.assign({}, lista(ORGS), { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: {}, operador: {} }) }), sinal: true, espera: 'Abrir o Galpão/Campo' },
   'entrar':          { loja: {}, sinal: true, espera: 'Entre com a sua conta Google' }
 };
 fs.mkdirSync(saida, { recursive: true });
