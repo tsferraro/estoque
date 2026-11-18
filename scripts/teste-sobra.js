@@ -34,7 +34,7 @@ function pagina(js) {
   const run = e => { try { return vm.runInContext(e, ctx); } catch (er) { return 'ESTOUROU: ' + er.message; } };
   ctx.__orgs = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/fixtures/orgs-teste.json'), 'utf8'));
   run('montarLista(__orgs)');
-  const org = run('orgAtual().id');
+  const org = run('(orgAtual() || orgsOffline()[0]).id');      /* c53 r1 (G1): com várias organizações e nenhuma escolhida não há «organização do aparelho»; o teste escolhe a 1ª da fixture */
   run(`mudar(function(d){ d.cadastros['${org}'] = { etapas:[{id:'SEC', nome:'Secagem', tipo:'Transformação', cad:[]}], ord:{REC:1,SEC:2}, operadores:[['OP-1','Gilson']],
     lotes:[['REC-20261019-001','Tucumã','Tucumã',10000,'REC',false,3], ['REC-20261019-002','Tucumã','Tucumã',4000,'REC',false,2], ['1SUB-20261019-003','Casca','Tucumã',2000,'SEC',true,1]] }; d.orgOffline = '${org}'; })`);
   el('sel-op').value = 'OP-1';

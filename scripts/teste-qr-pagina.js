@@ -122,13 +122,17 @@ async function roda(indexTxt) {
     P.run("FILTRO = 'Cadeia Teste'; TELA = { nome:'estoque' }; render();"); await entra(P);
     P.el('btn-cancelar').onclick();
     eq('6 · «voltar» na câmera: volta ao Estoque por etapa, com o filtro que estava, e a câmera para', [P.tela(), P.run('FILTRO'), P.paradas], ['estoque', 'Cadeia Teste', 1]);
+    await P.pronto();                                                 /* r1 · P2-2 · o navegador avisa do `history.back()` DEPOIS (o `popstate`): o dublê agora entrega esse aviso */
+    eq('6 · e CONTINUA no Estoque depois do aviso do histórico (o `popstate` do próprio «voltar» não recalcula a rota), sem marca presa', [P.tela(), P.run('FILTRO'), P.run('LEITOR.meuPop')], ['estoque', 'Cadeia Teste', false]);
     await entra(P); P.lido = LOTE; await P.dispara();
-    P.el('btn-voltar').onclick();
-    eq('6 · «voltar» na ficha lida: também volta para de onde se veio (não para o Início)', [P.tela(), P.run('FILTRO')], ['estoque', 'Cadeia Teste']);
+    P.el('btn-voltar').onclick(); await P.pronto();
+    eq('6 · «voltar» na ficha lida: também volta para de onde se veio (não para o Início), mesmo depois do aviso do histórico', [P.tela(), P.run('FILTRO')], ['estoque', 'Cadeia Teste']);
     eq('6 · a fila e os cadastros do aparelho ficam byte a byte iguais', P.loja['estoque_offline_v1'] === antes, true);
-    await entra(P); P.run('voltarDoLeitor_(true)');
-    eq('6 · o Voltar do aparelho fecha a página do QR do mesmo jeito', P.tela(), 'estoque'); }
-  { const P = await abre('ok'); P.run("TELA = { nome:'inicio', form:null }; render();"); await entra(P); P.el('btn-cancelar').onclick();
+    await entra(P); const paradas = P.paradas; P.voltarDoAparelho();
+    eq('6 · o Voltar do APARELHO (o `popstate` de verdade) fecha a página do QR, devolve a origem e para a câmera', [P.tela(), P.run('FILTRO'), P.paradas - paradas], ['estoque', 'Cadeia Teste', 1]);
+    await entra(P); P.lido = LOTE; await P.dispara(); P.voltarDoAparelho();
+    eq('6 · o Voltar do aparelho na ficha lida também devolve a origem', P.tela(), 'estoque'); }
+  { const P = await abre('ok'); P.run("TELA = { nome:'inicio', form:null }; render();"); await entra(P); P.el('btn-cancelar').onclick(); await P.pronto();
     eq('6 · vindo do Início, volta ao Início', P.tela(), 'inicio'); }
   return { falhas, log };
 }
@@ -147,6 +151,9 @@ async function roda(indexTxt) {
     ['sem câmera, o campo de digitar não aparece', "'<button class=\"grande sec lu-gap\" id=\"btn-cam-denovo\">Tentar de novo</button>' + campo :", "'<button class=\"grande sec lu-gap\" id=\"btn-cam-denovo\">Tentar de novo</button>' :"],
     ['câmera bloqueada sem dizer o que fazer', "p:'Nas configurações do navegador, em «Permissões do site», libere a câmera para esta página e toque em «Tentar de novo». Ou digite o código que está na etiqueta do lote.'", "p:''"],
     ['«voltar» sempre cai no Início (perde de onde veio)', "  LEITOR.hist = false;\n  TELA = de; render();", "  LEITOR.hist = false;\n  TELA = { nome:'inicio', form:null }; render();"],
+    ['o aviso do histórico do próprio «voltar» recalcula a rota (o Estoque vira Início)', "  if (LEITOR.meuPop) { LEITOR.meuPop = false; clearTimeout(LEITOR.popT); return; } ", "  "],
+    ['a marca do «voltar» fica presa e engole o próximo Voltar do aparelho', "  if (LEITOR.meuPop) { LEITOR.meuPop = false; clearTimeout(LEITOR.popT); return; } ", "  if (LEITOR.meuPop) { return; } "],
+    ['o Voltar do aparelho não fecha a página do QR', "{ voltarDoLeitor_(true); return; }   /* B2 · o Voltar do aparelho fecha a página do QR */", "{ }"],
     ['abrir o campo de digitar pede a câmera de novo', "  if (LEITOR.stream && LEITOR.ativo) {", "  if (false) {"],
     ['qualquer texto digitado abre ficha', "  if (/^[A-Za-z0-9]+-\\d{8}-\\d+$/.test(t)) return { org: '', lote: t.toUpperCase() };", "  if (t) return { org: '', lote: t.toUpperCase() };"],
     ['o código torto apaga o que foi digitado', "      if (!abrirLeitura(t)) { TELA.cod = t; TELA.codErro = true;", "      if (!abrirLeitura(t)) { TELA.cod = ''; TELA.codErro = true;"]

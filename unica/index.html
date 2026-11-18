@@ -43,17 +43,26 @@
   h1{margin:0;font-size:19px;line-height:1.2} header small{display:block;color:var(--text2);font-size:13px}
   h2{margin:0 0 12px;font-size:18px}
   .lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin:18px 0 8px}
-  /* B3 · a preparação do aparelho: barra MEDIDA (largura = percentual real; sem animação de enfeite) e os 4 passos */
+  /* B3 · a preparação do aparelho. r1 (crítica de 18/11 · P2-3): a barra são os 4 PASSOS REAIS — cada pedaço só enche quando o passo ACONTECEU. Sem percentual:
+     a espera de verdade é na página do Google, fora desta, e ninguém a mede daqui; o passo em curso pulsa (parado, para quem pediu menos movimento). */
   .prep{padding:6px 0 4px}
   .prep h2{margin:0 0 6px;font-size:21px;line-height:1.25;color:var(--navy);text-wrap:balance}
   .prep-txt{margin:0 0 10px;font-size:15px;line-height:1.5;max-width:60ch}
   .prep-nota{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--text2)}
-  .prep-barra{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:16px 0 6px}
-  .prep-barra i{display:block;height:100%;background:var(--navy);border-radius:7px;transition:width .25s cubic-bezier(.22,1,.36,1)}
-  @media (prefers-reduced-motion:reduce){.prep-barra i{transition:none}}
-  .prep-pct{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;font-size:14px;color:var(--text2)}
-  .prep-pct b{font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
-  ol.prep-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px}
+  .prep-barra{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;height:12px;margin:16px 0 6px}
+  .prep-barra i{display:block;border-radius:6px;background:var(--line)}
+  .prep-barra i.feito{background:var(--navy)}
+  .prep-barra i.agora{background:#fff;box-shadow:inset 0 0 0 2px var(--navy)}
+  .prep-barra i.curso{background:var(--navy);animation:prep-curso 1.1s ease-in-out infinite alternate}
+  @keyframes prep-curso{from{opacity:.3}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.prep-barra i.curso{animation:none;opacity:.55}}
+  .prep-pct{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 12px;font-size:14px;color:var(--text2)}
+  .prep-pct b{font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
+  /* r1 · P2-3 · a contagem antes de ir à página do Google: à vista, com «Agora não» do tamanho de um botão (antes era um link que sumia em 1,2 s) */
+  .prep-conta{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:12px;margin:14px 0 0}
+  .prep-conta p{margin:0 0 10px;font-size:15px;font-weight:700;color:var(--navy);text-align:center}
+  .prep-conta b{font-variant-numeric:tabular-nums}
+  ol.prep-passos{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px}
   ol.prep-passos li{display:grid;grid-template-columns:22px 1fr;column-gap:8px;align-items:baseline;color:var(--text2)}
   ol.prep-passos li::before{content:"○";font-weight:700;text-align:center}
   ol.prep-passos li.feito{color:var(--text)} ol.prep-passos li.feito::before{content:"✓";color:var(--ok)}
@@ -162,7 +171,7 @@
   .qr-grande .s{font-size:14px;line-height:1.3;color:#D7DEE8;align-self:start}
   .qr-grande:active,.grande.qr:active{background:#0A1F36}
   .botoes.um{grid-template-columns:1fr}
-  @media (min-width:768px){ .qr-pag{max-width:560px;margin:0 auto} .qr-topo{max-width:560px;margin-left:auto;margin-right:auto} }
+  @media (min-width:768px){ .qr-pag{max-width:560px;width:100%;margin:0 auto} .qr-topo{max-width:560px;width:100%;margin-left:auto;margin-right:auto} }   /* r1 · P3-4 · `width:100%`: com margem automática o item da grade encolhia e o «‹ voltar» saía da coluna */
   .erro-txt{color:var(--erro);font-weight:700}
   .col-acoes{display:flex;flex-direction:column;gap:10px;margin:12px 0 0}
   /* OFF5 · a Básica no aparelho (mockup 07/10) */
@@ -248,6 +257,7 @@
   .lu-caixa ol{margin:6px 0 0;padding-left:20px}
   .lu-caixa.erro{border-color:var(--erro);background:var(--erro-bg)}
   .lu-caixa.erro b.t{color:var(--erro)}
+  .lu-caixa.neutra{border-color:var(--line);background:var(--bg)} .lu-caixa.neutra b.t{color:var(--navy)}   /* r1 · P3-3 · instrução não é alerta */
   .lu-linkpeq{background:none;border:0;color:var(--navy);text-decoration:underline;padding:8px 0;font-size:14px;cursor:pointer}
   .lu-centro{text-align:center}
   .lu-gap{margin-top:12px}
@@ -597,7 +607,12 @@ function filaHtml_(){
   });
   return h + '</div>';
 }
-function enviarFila_(id){ var o = achaOrg(id); if (!o) { toast('Não achei essa organização neste aparelho. Entre com o Google.'); return; } mudar(function(d){ d.orgOffline = o.id; }); enviar(false); }
+/* G1 · a fila que vai é a da organização PEDIDA (`enviar(false, o)`), não a «do aparelho»: a base antiga envia a fila dela sem virar a organização do aparelho */
+function enviarFila_(id){
+  var o = achaOrg(id); if (!o) { toast('Não achei essa organização neste aparelho. Entre com o Google.'); return; }
+  if (!o.historico && o.offline) mudar(function(d){ d.orgOffline = o.id; });
+  enviar(false, o);
+}
 function algoNoAparelho_(){
   var db = ler(); return !!(lsGet_(CH_LISTA) || lsGet_(CH_FILA_ORGS) || (db.fila || []).length || (db.recebidas || []).length || (db.cadastros && Object.keys(db.cadastros).length) || ultima || orgsDoLegado_().length);
 }
@@ -725,9 +740,22 @@ function avisoIcone(){
 function avisoDoIcone(){ return (ehIOS() && !modoIcone()) ? avisoInstalarIOS() : avisoIcone(); }
 /* LU · as organizações com offline que ESTE aparelho pode usar (recebidas por link ou QR; no aparelho do administrador, todas as listadas) */
 function orgsOffline(){ return disponiveis().filter(function(o){ return o.offline; }); }
+/* ══ A ORGANIZAÇÃO DESTE APARELHO · UMA REGRA SÓ (c53 r1 · G1 da crítica de 18/11/2026) ═══════════════════════════════════════════════
+   `orgAtual()` é a ÚNICA função que responde «qual é a organização deste aparelho». O cabeçalho do Início, os formulários (Receber, Abrir, Fechar), o Estoque,
+   o leitor, o envio (`enviar`), o envio automático (`autoPrecisa`) e o envio do gesto (`enviarAgora_`) leem todos daqui. Antes havia duas regras (`orgDoInicio_`
+   para o cabeçalho e esta para o resto) e elas discordavam no aparelho com a base antiga gravada: a tela dizia uma organização e o Receber gravava na outra.
+   A regra: a escolhida (`db.orgOffline`) → a última usada → (aparelho de antes da c53 com a caixa marcada: a 1ª) → a única conhecida. Várias e nenhuma
+   escolhida → `null` (o Início mostra a lista). A BASE ANTIGA (histórica) nunca é a organização do aparelho, mesmo que esteja gravada em `db.orgOffline`:
+   ela só abre o app completo e só envia a própria fila, por `enviarFila_` (que diz ao `enviar` de quem é a fila, sem trocar a organização do aparelho). */
+function ehHistorica_(id){ return HISTORICO_IDS.indexOf(String(id == null ? '' : id).trim().toLowerCase()) >= 0; }
+function orgsDoAparelho_(){ return orgsOffline().filter(function(o){ return !o.historico; }); }
 function orgAtual(){
-  var db = ler(), lista = orgsOffline(), a = achaOrg(db.orgOffline), b = achaOrg(ultima);
-  return lista.find(function(o){ return a && o.id === a.id; }) || lista.find(function(o){ return b && o.id === b.id; }) || lista[0];
+  var lista = orgsDoAparelho_(); if (!lista.length) return null;
+  var db = ler(), a = achaOrg(db.orgOffline), b = achaOrg(ultima);
+  var o = lista.find(function(x){ return a && x.id === a.id; }) || lista.find(function(x){ return b && x.id === b.id; });
+  if (o) return o;
+  if (db.modoOffline === true) return lista[0];                    /* aparelho de antes da c53 com a caixa marcada: a mesma organização que ele já abria */
+  return lista.length === 1 ? lista[0] : null;
 }
 
 /* ── RETORNO do /exec?modo=sincronizar (#r=…) ─────────────────────────────── */
@@ -755,11 +783,12 @@ function lerRetorno(){
     db.cadVelho = db.cadVelho || {};
     if (r.cadastros) { db.cadastros[r.org] = r.cadastros; db.cadVelho[r.org] = false; chegouCad = true; }
     else if (ok) db.cadVelho[r.org] = true;                   /* OFF3 · entrou item e os cadastros não vieram: o retrato do aparelho ficou velho */
-    db.orgOffline = r.org;
+    if (!ehHistorica_(r.org)) db.orgOffline = r.org;        /* G1 · a volta do envio da base antiga marca os itens dela, mas NÃO troca a organização do aparelho */
     /* poda: só o JÁ ENVIADO sai, e só depois de 30 dias. Pendente nunca sai sozinho. */
     db.fila = db.fila.filter(function(i){ return i.estado !== 'enviado' || Date.now() - Date.parse(i.enviadoEm || i.quando) < 30 * 864e5; });
   });
-  prepVolta_(r.org, chegouCad && gravou, !gravou);                  /* B3 · a volta da 1ª preparação: a barra continua de onde parou (75 % → 100 %) */
+  var daPrep = prepVolta_(r.org, chegouCad && gravou, !gravou);     /* B3 · a volta da 1ª preparação: confere o que ficou guardado e a tela da preparação diz o resultado */
+  if (daPrep && !(r.resultados || []).length) return;               /* r1 · P3-1 · sem aviso flutuante por cima da preparação (ele dizia «preparado» antes de a tela dizer) */
   toast(!gravou ? 'O aparelho recusou guardar o retorno — confira o espaço livre.' :
         (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (deNovo ? ' · ' + deNovo + ' para tentar de novo (continuam guardados)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Atualizar cadastros»')) :
         chegouCad ? 'Galpão/Campo preparado · cadastros guardados no aparelho' : 'Os cadastros não vieram desta vez. Tente de novo, com sinal.');
@@ -811,9 +840,10 @@ function tentarDeNovo_(token){
 }
 
 /* ── ENVIO: navegação para o /exec da organização ─────────────────────────── */
-function enviar(soCadastros){
-  var org = orgAtual(), db = ler();
+function enviar(soCadastros, orgEnvio){                              /* `orgEnvio` (opcional): a organização dona da fila pedida; sem ele, a organização do aparelho (`orgAtual`) */
+  var org = orgEnvio || orgAtual(), db = ler();
   if (!org) { toast('Entre com o Google para ver as organizações antes de enviar.'); return; }     /* sem lista nem organização com envio esperando: nada a enviar daqui */
+  if (!org.offline) { toast(org.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
   var pend = soCadastros ? [] : (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; });
   if (!navigator.onLine) { toast('Sem rede agora. Está tudo guardado no aparelho — envie quando o sinal voltar.'); return; }
   var pacote = { volta: location.origin + location.pathname + voltaDaFicha(), org: org.id, orgApp: org.orgApp || '', fuso: (db.cadastros && db.cadastros[org.id] && db.cadastros[org.id].fuso) || FUSO_PADRAO,
@@ -837,6 +867,7 @@ function enviarAgora_(){
 /* ── TELAS ────────────────────────────────────────────────────────────────── */
 function render(){
   var db = ler(), app = document.getElementById('app');
+  PINTURA++;
   app.className = classeDaTela(TELA.nome);                         /* LU · estreita na lista, larga no painel, esticada nas telas do offline (tablet) */
   clearTimeout(entrar._t);
   if (TELA.nome === 'sub')     { app.innerHTML = textoVisivel_(telaSub(db));     ligarSub();     return; }
@@ -853,18 +884,18 @@ function render(){
   if (TELA.nome === 'fechar')  { app.innerHTML = textoVisivel_(telaFechar(db));  ligarFechar();  return; }
   /* B3 (c53 · 18/11/2026 · Mesa r4 `r4-galpao-caixa` = S) · SEM A CAIXA «Galpão/Campo» E SEM O «Preparar»: o aparelho que conhece a organização abre o Galpão/Campo;
      se ainda não guardou os cadastros, guarda sozinho na 1ª abertura com sinal (com barra) e, sem sinal, diz o que falta. `?lista=1` mostra a lista («Trocar de organização»). */
-  var org0 = paramDaUrl(location.search, 'lista') ? null : orgDoInicio_(db), cad0 = org0 && db.cadastros && db.cadastros[org0.id];
+  var org0 = paramDaUrl(location.search, 'lista') ? null : orgAtual(), cad0 = org0 && db.cadastros && db.cadastros[org0.id];
   var basica = !!cad0 && !prepConferindo_(org0);                /* OFF5 · com os cadastros no aparelho o Início é a Básica (mockup 07/10) */
   var h = '<header><img class="marca-u" alt="Mandū" width="62" height="84" src="data:image/png;base64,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"><div><h1>' + (org0 ? esc(org0.nome) : 'SGO Mandū') + '</h1><small>' + (org0 ? 'Galpão/Campo · neste aparelho' : 'Sistema de Gestão Operacional') + '</small></div></header>' + avisoDoIcone();
   if (!org0) {                                                     /* LU · a lista de seleção no lugar da lista de links (D18 = S) */
     pararAuto(true);
-    h += telaGeral(db) + '<p class="aviso" id="nota-conta">Entre com uma conta Google (Gmail serve), a mesma que a cooperativa cadastrou no app.</p>';
+    h += telaGeral(db) + (semLista_() ? '' : '<p class="aviso" id="nota-conta">Entre com uma conta Google (Gmail serve), a mesma que a cooperativa cadastrou no app.</p>');   /* r1 · P3-3 · sem lista, a caixa «Entre com a sua conta Google» já diz isto */
     app.innerHTML = textoVisivel_(h); ligarInicio(); ligarGeral(); return;
   }
   var org = org0, cad = cad0;
   var fila = (db.fila || []).filter(function(i){ return i.org === org.id; });
   var pend = fila.filter(function(i){ return i.estado === 'guardado'; });
-  var lista = orgsOffline();
+  var lista = orgsDoAparelho_();                                   /* o seletor só oferece o que pode ser a organização do aparelho (a base antiga não) */
   if (!basica) {                                                   /* sem os cadastros (ou acabando de conferi-los): a preparação, que anda sozinha */
     pararAuto(true);
     h += (lista.length > 1 && !cad ? '<select class="txt" id="sel-org" aria-label="Organização" style="margin:0 0 12px">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>' : '') +
@@ -877,85 +908,90 @@ function render(){
   agendarAuto();
 }
 
-/* ══ B3 · A ENTRADA SEM A CAIXA (c53 · 18/11/2026 · H10-980) ═══════════════════════════════════════════════════════
+/* ══ B3 · A ENTRADA SEM A CAIXA (c53 · 18/11/2026 · H10-980 · consertos da crítica r1 no mesmo dia) ═══════════════════════════
    ANTES: a caixa «Galpão/Campo» (`db.modoOffline`) + o botão «Preparar o Galpão/Campo» + uma espera sem barra — 3 passos que ninguém entendia.
    AGORA: o aparelho decide sozinho. Quem conhece a organização abre o Galpão/Campo; o app inteiro (online) fica a um toque («Abrir o app completo»).
    · `db.modoOffline` NÃO é mais escrito nem pedido. Aparelho de antes que tinha `true` continua igual (mesma organização de antes); `false`/ausente passa
      a abrir o Galpão/Campo da organização que ele já usava. A fila, os cadastros e o operador não são tocados por esta troca (teste-entrada-sem-caixa).
-   · A organização do Início: a escolhida (`db.orgOffline`), senão a última usada, senão a única que o aparelho conhece. Mais de uma e nenhuma escolhida → a lista.
-   · A preparação (guardar comunidades, famílias e produtos) é a MESMA ida ao /exec de antes (`enviar(true)`), só que começa sozinha — uma tentativa por
-     abertura da página (marca `lu_prep_v1` no sessionStorage: se a volta não trouxer os cadastros, a tela oferece «Tentar de novo», nunca um laço).
-   · A barra é MEDIDA, não animada: 4 passos reais (sinal · pedido à planilha · cadastros recebidos · guardados e conferidos item a item, lidos de volta do aparelho). */
-function orgDoInicio_(db){
-  var lista = orgsOffline().filter(function(o){ return !o.historico; }); if (!lista.length) return null;
-  var a = achaOrg(db.orgOffline), b = achaOrg(ultima);
-  var o = lista.find(function(x){ return a && x.id === a.id; }) || lista.find(function(x){ return b && x.id === b.id; });
-  if (o) return o;
-  if (db.modoOffline === true) return lista[0];                    /* aparelho de antes da c53 com a caixa marcada: a mesma organização que ele já abria */
-  return lista.length === 1 ? lista[0] : null;
-}
-var CH_PREP = 'lu_prep_v1', PREP = null;                           /* PREP = a conferência em curso depois da volta: { org, grupos:[{id, nome, total, ok}], fim, falhou } */
+   · A organização do Início é a de `orgAtual()` — a mesma dos formulários e do envio (uma regra só, ver lá).
+   · A preparação (guardar comunidades, famílias e produtos) é a MESMA ida ao /exec de antes (`enviar(true)`), só que começa sozinha: uma CONTAGEM de 5 s à vista,
+     com «Agora não» do tamanho de um botão (r1 · P2-3: antes era 1,2 s e um link pequeno). Uma tentativa por abertura da página (marca `lu_prep_v1` no
+     sessionStorage: se a volta não trouxer os cadastros, a tela oferece «Tentar de novo», nunca um laço).
+   · A barra são os 4 PASSOS REAIS (sinal · ida à planilha · cadastros recebidos · guardados e conferidos): cada pedaço só enche quando o passo ACONTECEU.
+     NÃO há percentual (r1 · P2-3): a espera de verdade acontece na página do Google, fora desta, e ninguém a mede daqui. Enquanto esta página ainda está na
+     tela depois de pedir a ida, o estado é «abrindo a página da planilha…» (`saindo`); se demorar, a tela diz e oferece «Tentar de novo».
+   · A conferência lê DE VOLTA do aparelho, numa passada só (sem ritmo de enfeite): o que a tela conta é o que está guardado, inteiro e com identificação. */
+var CH_PREP = 'lu_prep_v1', PREP = null;                           /* PREP = a conferência depois da volta: { org, visto, vazio, grupos:[{id, nome, um, total, ok}] } */
 var PREP_GRUPOS = [['comunidades', 'comunidades', 'comunidade'], ['familias', 'famílias', 'família'], ['materias', 'produtos', 'produto']];
-var PREP_FATIA = 25;                                                /* itens conferidos por passo da conferência */
+var PREP_PASSOS = ['Conferir o sinal', 'Buscar na planilha', 'Receber as comunidades, as famílias e os produtos', 'Guardar e conferir neste aparelho'];
+var PREP_SAINDO = '', PREP_LENTO = false, PREP_LENTO_MS = 10000;    /* PREP_SAINDO = a organização cuja ida ESTA página (em memória) pediu e que ainda está na tela */
+var PREP_CONT = { timer:null, org:'', falta:0, pintura:-1 };        /* a contagem de 5 s antes da ida */
+var PINTURA = 0;                                                    /* quantas vezes `render()` desenhou: a contagem só segue se a ÚLTIMA pintura desenhou a preparação */
 function prepMarca_(v){ if (v === undefined) { try { return JSON.parse(sess(CH_PREP)) || null; } catch(e){ return null; } } sess(CH_PREP, v === null ? null : JSON.stringify(v)); return v; }
-/* o percentual: 25 % por passo concluído; o 4º passo anda com os itens conferidos de verdade (lidos de volta do aparelho) */
-function prepPct_(e){
-  var p = 0; if (!e || !e.sinal) return 0; p = 25;
-  if (!e.pediu) return p; p = 50;
-  if (!e.chegou) return p; p = 75;
-  return Math.min(100, p + Math.floor(25 * (e.total > 0 ? Math.min(e.conferidos, e.total) / e.total : (e.fim ? 1 : 0))));
-}
+/* o estado da preparação: a fase e QUANTOS dos 4 passos já aconteceram (0, 1 ou 4 — os passos 2 a 4 se completam juntos, na volta) */
 function prepEstado_(org){
-  var m = prepMarca_(), meu = m && m.org === org.id, c = PREP && PREP.org === org.id ? PREP : null, total = 0, okk = 0;
-  if (c) c.grupos.forEach(function(g){ total += g.total; okk += g.i; });
-  return { sinal: !!navigator.onLine || !!c, pediu: !!c || !!(meu && m.fase === 'pediu'), chegou: !!c, total: total, conferidos: okk, fim: !!(c && c.fim),
-           fase: c ? (c.fim ? 'pronto' : 'conferindo') : (meu && m.fase === 'falhou') ? 'falhou' : (meu && m.fase === 'parou') ? 'parou' : (meu && m.fase === 'cheio') ? 'cheio' : !navigator.onLine ? 'sem-sinal' : (meu && m.fase === 'pediu') ? 'falhou' : 'indo' };
+  var m = prepMarca_(), meu = m && m.org === org.id, c = PREP && PREP.org === org.id ? PREP : null;
+  var fase = c ? (c.vazio ? 'vazio' : 'pronto') : (meu && m.fase === 'falhou') ? 'falhou' : (meu && m.fase === 'parou') ? 'parou' : (meu && m.fase === 'cheio') ? 'cheio' :
+             !navigator.onLine ? 'sem-sinal' : (meu && m.fase === 'pediu') ? (PREP_SAINDO === org.id ? 'saindo' : 'falhou') : 'indo';
+  return { fase: fase, feitos: c ? 4 : (fase === 'indo' || fase === 'saindo') ? 1 : 0 };
 }
 function prepConferindo_(org){ return !!(PREP && org && PREP.org === org.id && !PREP.visto); }
-/* a volta do /exec: chegaram os cadastros → monta a conferência (os totais vêm do que FOI LIDO DE VOLTA do aparelho, não do pacote) */
-function prepVolta_(orgId, chegou, cheio){
-  var m = prepMarca_(); if (!m || m.org !== orgId || m.fase !== 'pediu') return;      /* só a volta de uma preparação que ESTA aba pediu */
-  if (cheio) { prepMarca_({ org:orgId, fase:'cheio' }); return; }
-  if (!chegou) { prepMarca_({ org:orgId, fase:'falhou' }); return; }
+/* a conferência: lê DE VOLTA do aparelho e conta, por grupo, o que está lá inteiro e com identificação (`ok`); `total` é o que o aparelho tem, nunca o que o pacote dizia.
+   `vazio` = algum grupo sem nenhum item bom (sem família ou sem produto não dá para receber): a tela diz isso em vez de «pronto» (r1 · P3-5). */
+function prepConfere_(orgId){
   var cad = (ler().cadastros || {})[orgId] || {};
-  PREP = { org:orgId, fim:false, visto:false, grupos: PREP_GRUPOS.map(function(g){ return { id:g[0], nome:g[1], um:g[2], total: Array.isArray(cad[g[0]]) ? cad[g[0]].length : 0, i:0, ok:0 }; }) };
-  prepMarca_(null);
-  if (!PREP.grupos.some(function(g){ return g.total > 0; })) PREP.fim = true;
-}
-/* um passo da conferência: lê de volta do aparelho e passa pelos próximos PREP_FATIA itens (`i` = conferidos, `ok` = os que estão lá, inteiros, com identificação).
-   O que o aparelho não tem não é contado: se a leitura de volta traz menos do que chegou, o total encolhe. Devolve true enquanto falta. */
-function prepPasso_(){
-  if (!PREP || PREP.fim) return false;
-  var cad = (ler().cadastros || {})[PREP.org] || {}, resta = PREP_FATIA;
-  PREP.grupos.forEach(function(g){
-    var arr = Array.isArray(cad[g.id]) ? cad[g.id] : [];
-    if (arr.length < g.total) g.total = Math.max(arr.length, g.i);
-    while (resta > 0 && g.i < g.total) { var x = arr[g.i]; if (Array.isArray(x) && String(x[0] == null ? '' : x[0]).trim()) g.ok++; g.i++; resta--; }
+  var grupos = PREP_GRUPOS.map(function(g){
+    var arr = Array.isArray(cad[g[0]]) ? cad[g[0]] : [], ok = 0;
+    arr.forEach(function(x){ if (Array.isArray(x) && String(x[0] == null ? '' : x[0]).trim()) ok++; });
+    return { id:g[0], nome:g[1], um:g[2], total:arr.length, ok:ok };
   });
-  if (PREP.grupos.every(function(g){ return g.i >= g.total; })) PREP.fim = true;
-  return !PREP.fim;
+  return { org:orgId, visto:false, grupos:grupos, vazio: grupos.some(function(g){ return g.ok === 0; }) };
+}
+/* a volta do /exec. Devolve true se era a volta de uma preparação que ESTA aba pediu (aí a tela da preparação diz o resultado e o aviso flutuante não aparece). */
+function prepVolta_(orgId, chegou, cheio){
+  var m = prepMarca_(); if (!m || m.org !== orgId || m.fase !== 'pediu') return false;
+  if (cheio) { prepMarca_({ org:orgId, fase:'cheio' }); return true; }
+  if (!chegou) { prepMarca_({ org:orgId, fase:'falhou' }); return true; }
+  PREP = prepConfere_(orgId);
+  prepMarca_(null);
+  return true;
 }
 function prepContagem_(){ return PREP ? PREP.grupos.map(function(g){ return g.ok + ' ' + (g.ok === 1 ? g.um : g.nome); }).join(' · ') : ''; }
-function prepBarraHtml_(pct, rot){
-  return '<div class="prep-barra" id="prep-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(rot) + '"><i style="width:' + pct + '%"></i></div>' +
-         '<p class="prep-pct"><b id="prep-pct">' + pct + ' %</b><span id="prep-rot">' + esc(rot) + '</span></p>';
+function prepBarraHtml_(e, rot){
+  var n = e.feitos, txt = n >= 4 ? 'Os 4 passos feitos' : 'Passo ' + (n + 1) + ' de 4';
+  return '<div class="prep-barra" id="prep-barra" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="' + n + '" aria-valuetext="' + esc(txt + ': ' + rot) + '">' +
+         PREP_PASSOS.map(function(_, i){ return '<i class="' + (i < n ? 'feito' : i === n ? (e.fase === 'saindo' ? 'curso' : 'agora') : '') + '"></i>'; }).join('') + '</div>' +
+         '<p class="prep-pct"><b id="prep-passo">' + txt + '</b><span id="prep-rot">' + esc(rot) + '</span></p>';
 }
 function prepPassosHtml_(e){
-  var n = !e.sinal ? 0 : !e.pediu ? 1 : !e.chegou ? 2 : e.fim ? 4 : 3;
-  var txt = ['Sinal conferido', 'Cadastros pedidos à planilha', 'Cadastros recebidos', 'Guardados e conferidos neste aparelho'];
-  return '<ol class="prep-passos" id="prep-passos">' + txt.map(function(t, i){ return '<li class="' + (i < n ? 'feito' : i === n ? 'agora' : '') + '">' + t + (i === 3 && e.chegou ? '<small id="prep-contagem">' + esc(prepContagem_()) + '</small>' : '') + '</li>'; }).join('') + '</ol>';
+  var n = e.feitos;
+  return '<ol class="prep-passos" id="prep-passos">' + PREP_PASSOS.map(function(t, i){ return '<li class="' + (i < n ? 'feito' : i === n ? 'agora' : '') + '">' + t + (i === 3 && n >= 4 ? '<small id="prep-contagem">' + esc(prepContagem_()) + '</small>' : '') + '</li>'; }).join('') + '</ol>';
 }
-/* a tela da preparação, em 6 estados: indo · conferindo · pronto · sem-sinal · falhou (ou parou) · cheio. `onde` = 'inicio' | 'ficha' */
+function prepListaTxt_(a){ return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]; }
+/* a tela da preparação, em 8 estados: indo (a contagem) · saindo · pronto · vazio · sem-sinal · falhou · parou · cheio. `onde` = 'inicio' | 'ficha' */
 function preparoHtml_(db, org, onde){
-  var e = prepEstado_(org), pct = prepPct_(e), nome = esc(org.nome), h = '<section class="prep" id="prep" data-fase="' + e.fase + '" data-pct="' + pct + '">';
+  var e = prepEstado_(org), nome = esc(org.nome), h = '<section class="prep" id="prep" data-fase="' + e.fase + '" data-passos="' + e.feitos + '">';
   var guardados = (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; }).length;
   var fila = guardados ? '<p class="prep-nota" id="prep-fila"><b>' + guardados + (guardados === 1 ? ' lançamento guardado' : ' lançamentos guardados') + '</b> neste aparelho ' + (guardados === 1 ? 'continua' : 'continuam') + ' aqui e vão para a planilha no próximo envio.</p>' : '';
-  if (e.fase === 'indo' || e.fase === 'conferindo' || e.fase === 'pronto') {
+  /* r1 · P2-5 · o que acontece na página do Google, dito ANTES de ir (ela pode pedir a conta; «aparece por uns segundos» era falso nesse caso) */
+  var google = '<p class="prep-nota" id="prep-google">Se o Google pedir, escolha a conta da cooperativa. Depois a página volta sozinha para cá.</p>';
+  if (e.fase === 'indo' || e.fase === 'saindo' || e.fase === 'pronto') {
+    var falta = (PREP_CONT.timer && PREP_CONT.org === org.id) ? PREP_CONT.falta : AUTO_SEG;
     h += '<h2 id="prep-tit">' + (e.fase === 'pronto' ? 'Aparelho pronto' : 'Preparando este aparelho') + '</h2>' +
          '<p class="prep-txt">' + (e.fase === 'pronto' ? 'Já dá para receber, abrir, fechar e ler QR, mesmo sem sinal.' : 'Guardando as comunidades, as famílias e os produtos de ' + nome + ' para lançar mesmo sem sinal. É uma vez só.') + '</p>' +
-         prepBarraHtml_(pct, e.fase === 'indo' ? 'buscando na planilha' : e.fase === 'conferindo' ? 'conferindo o que chegou' : 'tudo guardado') + prepPassosHtml_(e) +
-         (e.fase === 'indo' ? '<p class="prep-nota" id="prep-google">A página da planilha aparece por uns segundos e volta sozinha para cá.</p><p class="lu-centro"><button class="lu-linkpeq" id="prep-parar">Agora não</button></p>' : '') +
+         prepBarraHtml_(e, e.fase === 'indo' ? 'vai buscar na planilha' : e.fase === 'saindo' ? 'abrindo a página da planilha…' : 'tudo guardado e conferido') +
+         /* a ação fica logo abaixo da barra, ANTES da lista dos passos: no celular, «Agora não» aparece sem rolar a tela */
+         (e.fase === 'indo' ? '<div class="prep-conta" id="prep-conta" role="status"><p>Buscando na planilha em <b id="prep-seg">' + falta + '</b> s</p><button class="grande sec" id="prep-parar">Agora não</button></div>' + google : '') +
+         (e.fase === 'saindo' ? google + (PREP_LENTO ? '<p class="prep-nota" id="prep-lento"><b>Está demorando.</b> Se a página da planilha não abrir, confira o sinal e toque em «Tentar de novo».</p><button class="grande sec lu-gap" id="prep-denovo">Tentar de novo</button>' : '') : '') +
+         prepPassosHtml_(e) +
          (e.fase === 'pronto' ? '<button class="grande lu-gap" id="prep-comecar">Começar</button>' : '');
+  } else if (e.fase === 'vazio') {
+    var faltam = PREP.grupos.filter(function(g){ return g.ok === 0; }).map(function(g){ return g.nome; });
+    h += '<h2 id="prep-tit">Os cadastros chegaram incompletos</h2>' +
+         '<p class="prep-txt" id="prep-vazio">A planilha de ' + nome + ' respondeu sem ' + esc(prepListaTxt_(faltam)) + '. Sem isso não dá para receber aqui.</p>' +
+         '<p class="prep-txt"><b>O que fazer:</b> peça ao Gestor da cooperativa para cadastrar no app. Depois toque em «Buscar de novo».</p>' +
+         '<p class="prep-nota" id="prep-contagem">Chegou: ' + esc(prepContagem_()) + '.</p>' + fila +
+         '<button class="grande lu-gap" id="prep-denovo">Buscar de novo</button><button class="grande sec lu-gap" id="prep-comecar">Abrir assim mesmo</button>';
   } else if (e.fase === 'sem-sinal') {
     h += '<div class="faixa"><span class="pill off" id="pill-rede">sem rede</span></div><h2 id="prep-tit">Falta sinal para preparar este aparelho</h2>' +
          '<p class="prep-txt"><b>O que falta:</b> guardar aqui as comunidades, as famílias e os produtos de ' + nome + '. É uma vez só, e precisa de sinal.</p>' +
@@ -977,24 +1013,47 @@ function rodapeInicio_(org, comHub){
   return '<p class="lu-aviso lu-centro" id="rodape-inicio"><button class="lu-linkpeq" id="link-app-completo" data-app-completo="' + esc(org.id) + '">Abrir o app completo ›</button>' +
          (orgsOffline().length > 1 ? ' &nbsp;·&nbsp; <button class="lu-linkpeq" id="link-trocar-org">Trocar de organização</button>' : '') + '</p>' + (comHub ? hubHtml(org) : '') + sairHtml_();
 }
-/* a ida: marca a tentativa ANTES de navegar (a volta sem cadastros cai em «Tentar de novo», nunca em laço) e vai ao /exec pelo caminho de sempre */
+/* a ida: marca a tentativa ANTES de navegar (a volta sem cadastros cai em «Tentar de novo», nunca em laço), DIZ na tela que está abrindo a página da planilha
+   (esta página ainda fica à vista até a do Google carregar: com sinal fraco, vários segundos) e vai ao /exec pelo caminho de sempre */
 function prepararAgora_(org){
   if (!org || !org.offline) return false;
   if (!navigator.onLine) { render(); return false; }
   prepMarca_({ org:org.id, fase:'pediu', em:new Date().toISOString() });
   if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(function(){}); } catch(e){} }
   mudar(function(d){ d.orgOffline = org.id; });
-  enviar(true);
+  PREP_SAINDO = org.id; PREP_LENTO = false; render();
+  enviar(true, org);
   return true;
+}
+function prepPararConta_(){ clearInterval(PREP_CONT.timer); PREP_CONT.timer = null; PREP_CONT.org = ''; PREP_CONT.falta = 0; }
+/* a contagem de 5 s (o mesmo tempo do envio automático): a cada segundo reconfere — a tela mudou, o sinal caiu ou já não é hora → desiste calada */
+function prepContar_(org){
+  PREP_CONT.pintura = PINTURA;
+  if (PREP_CONT.timer && PREP_CONT.org === org.id) return;          /* a tela se redesenhou: a MESMA contagem segue (não volta para 5) */
+  prepPararConta_(); PREP_CONT.org = org.id; PREP_CONT.falta = AUTO_SEG; PREP_CONT.pintura = PINTURA;
+  PREP_CONT.timer = setInterval(function(){
+    if (PREP_CONT.pintura !== PINTURA || !navigator.onLine || prepEstado_(org).fase !== 'indo') { prepPararConta_(); return; }
+    PREP_CONT.falta--;
+    if (PREP_CONT.falta > 0) { var s = luEl('prep-seg'); if (s) s.textContent = PREP_CONT.falta; return; }
+    prepPararConta_(); prepararAgora_(org);
+  }, 1000);
 }
 function ligarPreparo_(org){
   var e = prepEstado_(org);
   clearTimeout(ligarPreparo_._t);
-  var bd = luEl('prep-denovo'); if (bd) bd.onclick = function(){ prepMarca_(null); render(); if (!navigator.onLine) toast('Ainda sem sinal.'); };
-  var bp = luEl('prep-parar'); if (bp) bp.onclick = function(){ clearTimeout(ligarPreparo_._t); prepMarca_({ org:org.id, fase:'parou' }); render(); };
+  var bd = luEl('prep-denovo'); if (bd) bd.onclick = function(){
+    if (prepEstado_(org).fase === 'vazio') {                          /* os cadastros JÁ estão no aparelho (incompletos): busca de novo sem sair desta tela; o botão trava e diz o que faz */
+      if (!navigator.onLine) { toast('Sem sinal agora. Tente de novo quando o sinal voltar.'); return; }
+      bd.disabled = true; bd.textContent = 'Buscando na planilha…';
+      prepMarca_({ org:org.id, fase:'pediu', em:new Date().toISOString() }); enviar(true, org); return;
+    }
+    prepPararConta_(); PREP_SAINDO = ''; PREP_LENTO = false; prepMarca_(null);
+    if (!navigator.onLine) { render(); toast('Ainda sem sinal.'); return; }
+    prepararAgora_(org); };                                           /* o toque é o «vai»: sem contagem (ela existe para a ida que começa SOZINHA) */
+  var bp = luEl('prep-parar'); if (bp) bp.onclick = function(){ prepPararConta_(); prepMarca_({ org:org.id, fase:'parou' }); render(); };
   var bc = luEl('prep-comecar'); if (bc) bc.onclick = function(){ clearTimeout(ligarPreparo_._t); if (PREP) PREP.visto = true; render(); };
-  if (e.fase === 'indo') ligarPreparo_._t = setTimeout(function(){ if (luEl('prep') && prepEstado_(org).fase === 'indo') prepararAgora_(org); }, 1200);     /* 1,2 s para a tela aparecer e dar tempo do «Agora não» */
-  if (e.fase === 'conferindo') ligarPreparo_._t = setTimeout(function(){ prepPasso_(); render(); }, 60);
+  if (e.fase === 'indo') prepContar_(org); else prepPararConta_();
+  if (e.fase === 'saindo' && !PREP_LENTO) ligarPreparo_._t = setTimeout(function(){ if (PREP_SAINDO === org.id && !PREP_LENTO) { PREP_LENTO = true; render(); } }, PREP_LENTO_MS);
   if (e.fase === 'pronto') ligarPreparo_._t = setTimeout(function(){ if (PREP && !PREP.visto && luEl('prep-comecar')) { PREP.visto = true; render(); } }, 2500);
 }
 
@@ -1944,7 +2003,7 @@ function ligarFicha(){
 }
 
 /* ── «Ler QR»: a câmera traseira, um quadro a cada ~250 ms ─────────────────────────────────── */
-var LEITOR = { ativo:false, stream:null, timer:null, det:null, ocupado:false, hist:false };
+var LEITOR = { ativo:false, stream:null, timer:null, det:null, ocupado:false, hist:false, meuPop:false, popT:null };
 function pararCamera(){
   LEITOR.ativo = false; clearTimeout(LEITOR.timer); LEITOR.timer = null; LEITOR.ocupado = false;
   if (LEITOR.stream) { LEITOR.stream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} }); LEITOR.stream = null; }
@@ -2006,10 +2065,15 @@ function abrirLeitor(){
   if (!dentro) { try { history.pushState({ qr:1 }, '', location.pathname + location.search); LEITOR.hist = true; } catch(e){ LEITOR.hist = false; } }   /* o Voltar do aparelho fecha a página do QR, não o app */
   TELA = { nome:'leitor', de:de, cam:'abrindo', digitar:false, cod:'' }; render(); try { window.scrollTo(0, 0); } catch(e){}
 }
-/* sair da página do QR: para a câmera e devolve a tela de origem. `doHistorico` = quem chamou foi o Voltar do aparelho (o histórico já andou). */
+/* sair da página do QR: para a câmera e devolve a tela de origem. `doHistorico` = quem chamou foi o Voltar do aparelho (o histórico já andou).
+   r1 · P2-2 · o «‹ voltar» da TELA desfaz a entrada que a página do QR pôs no histórico com `history.back()`, e o navegador avisa disso DEPOIS, com um `popstate`.
+   Esse aviso é nosso (`LEITOR.meuPop`): o ouvinte o ignora uma vez. Sem a marca, ele recalculava a rota e trocava o Estoque (a origem) pelo Início.
+   A marca cai sozinha em 1,5 s se o aviso não vier, para nunca engolir um Voltar de verdade. */
 function voltarDoLeitor_(doHistorico){
   var de = origemDoLeitor_(); pararCamera(); limparEndereco();
-  if (LEITOR.hist && !doHistorico) { LEITOR.hist = false; try { history.back(); } catch(e){} }
+  if (LEITOR.hist && !doHistorico) {
+    try { history.back(); LEITOR.meuPop = true; clearTimeout(LEITOR.popT); LEITOR.popT = setTimeout(function(){ LEITOR.meuPop = false; }, 1500); } catch(e){ LEITOR.meuPop = false; }
+  }
   LEITOR.hist = false;
   TELA = de; render();
 }
@@ -2272,7 +2336,7 @@ function telaGeral(db){
   if (AVISO_PORTEIRO) h += '<div class="lu-caixa erro" id="aviso-porteiro"><b class="t">Não foi desta vez</b>' + esc(AVISO_PORTEIRO) + '</div>';
   h += filaHtml_();
   if (semLista_()) {            /* sem lista (aparelho novo, ou depois do «Sair» sem lançamento esperando): NADA é inventado — a tela pede a conta Google, UMA vez */
-    return h + '<div class="lu-caixa" id="sem-lista"><b class="t">Entre com a sua conta Google</b>' +
+    return h + '<div class="lu-caixa neutra" id="sem-lista"><b class="t">Entre com a sua conta Google</b>' +
       'É só uma vez neste aparelho: ele passa a lembrar a sua organização até alguém tocar em «Sair». Use a conta que a cooperativa cadastrou (Gmail serve).</div>' +
       entrarHtml_() + sairHtml_();
   }
@@ -2280,17 +2344,19 @@ function telaGeral(db){
     return h + '<div class="lu-vazio" id="geral-vazio"><p class="g">Use o link que a Mandū enviou</p><p>Este aparelho ainda não abriu nenhuma organização. O link (ou o QR) da sua organização abre o Estoque e ela passa a aparecer aqui.</p></div>' + avisoSemSW() +
       '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="link-equipe">Sou da equipe Mandū ›</button></p>';
   }
-  var ult = achaOrg(ultima), sel = (ult && disp.indexOf(ult) >= 0) ? ult : disp[0];
-  var opt = function(o){ return '<option value="' + esc(o.id) + '"' + (o === sel ? ' selected' : '') + '>' + esc(o.nome) + (o.pendente ? ' · aguardando o app' : '') + '</option>'; };
   var og = disp.filter(function(o){ return o.grupo === 'organizacoes'; }), tg = disp.filter(function(o){ return o.grupo === 'testes'; }), bg = disp.filter(function(o){ return o.grupo === 'beta'; });
+  var ult = achaOrg(ultima), sel = (ult && disp.indexOf(ult) >= 0) ? ult : (og[0] || tg[0] || disp[0]);   /* r1 · sem «última usada», a escolhida é a 1ª NA ORDEM DA TELA (as organizações antes das demonstrações e da base antiga) */
+  var opt = function(o){ return '<option value="' + esc(o.id) + '"' + (o === sel ? ' selected' : '') + '>' + esc(o.nome) + (o.pendente ? ' · aguardando o app' : '') + '</option>'; };
   h += '<label class="lbl" for="sel-geral" style="margin-top:6px">Organização</label>' +
        '<select class="lu-sel" id="sel-geral" aria-label="Organização">' +
        (og.length ? '<optgroup label="Organizações">' + og.map(opt).join('') + '</optgroup>' : '') +
        (tg.length ? '<optgroup label="Demonstrações e testes">' + tg.map(opt).join('') + '</optgroup>' : '') +
        (bg.length ? '<optgroup label="Beta · só para a equipe testar">' + bg.map(opt).join('') + '</optgroup>' : '') + '</select>';
   if (ult && disp.indexOf(ult) >= 0 && db.ultimaEm) h += '<p class="lu-aviso" id="ultima-usada">Última usada: <b>' + esc(ult.nome) + '</b> · ' + esc(quandoTxt(db.ultimaEm, FUSO_PADRAO)) + '</p>';
-  h += '<button class="grande lu-gap" id="btn-abrir-geral">Abrir</button>';
-  h += '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="btn-app-geral">Abrir o app completo ›</button></p>';
+  /* r1 · P3-2 · o botão diz O QUE abre: o Galpão/Campo deste aparelho; para a organização que só tem o app (base antiga, «aguardando o app»), o app completo */
+  var soApp = soAppCompleto_(sel);
+  h += '<button class="grande lu-gap" id="btn-abrir-geral">' + (soApp ? 'Abrir o app completo' : 'Abrir o Galpão/Campo') + '</button>';
+  h += '<p class="lu-aviso lu-centro" id="p-app-geral"' + (soApp ? ' hidden' : '') + '><button class="lu-linkpeq" id="btn-app-geral">Abrir o app completo ›</button></p>';
   h += avisoSemSW();
   if (LISTA_ORIGEM === 'fila') h += '<div class="lu-caixa" id="lista-so-fila"><b class="t">Este aparelho saiu da conta</b>Aparecem só as organizações com lançamento esperando envio. Para ver as suas organizações, entre com o Google (com sinal).</div>' + entrarHtml_();
   h += sairHtml_();
@@ -2298,8 +2364,10 @@ function telaGeral(db){
   else h += '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="link-equipe">Sou da equipe Mandū ›</button></p>';
   return h;
 }
+function soAppCompleto_(o){ return !(o && o.offline && !o.historico); }
 function ligarGeral(){
   var ba = luEl('btn-abrir-geral'); if (ba) ba.onclick = function(){ entrar(achaOrg(luEl('sel-geral').value)); };
+  var sg = luEl('sel-geral'); if (sg && ba) sg.onchange = function(){ var so = soAppCompleto_(achaOrg(sg.value)), pg = luEl('p-app-geral'); ba.textContent = so ? 'Abrir o app completo' : 'Abrir o Galpão/Campo'; if (pg) pg.hidden = so; };
   var bg = luEl('btn-app-geral'); if (bg) bg.onclick = function(){ var o = achaOrg(luEl('sel-geral').value); if (o && !o.pendente) marcarRecebida(o, true); abrirAppCompleto_(o); };
   var lp = luEl('link-painel'); if (lp) lp.onclick = function(){ irPara('?painel=administrador', { nome:'painel' }); };
   var le = luEl('link-equipe'); if (le) le.onclick = function(){ irPara('?painel=administrador', { nome:'painel' }); };   /* H10-277 · a saída do aparelho sem organização para quem é da equipe */
@@ -2310,6 +2378,7 @@ function irPara(qs, tela){ try { history.pushState(null, '', location.pathname +
 /* `?lista=1` = «mostre a lista, não entre sozinho na última organização» — é o endereço do «Trocar de organização» (inclusive o do menu do app) */
 function paraALista(){ try { history.replaceState(null, '', location.pathname + '?lista=1'); } catch(e){} TELA = { nome:'inicio' }; render(); window.scrollTo(0, 0); }
 window.addEventListener('popstate', function(){
+  if (LEITOR.meuPop) { LEITOR.meuPop = false; clearTimeout(LEITOR.popT); return; }   /* r1 · P2-2 · o aviso do `history.back()` do próprio «‹ voltar»: a tela de origem já está posta */
   if (TELA.nome === 'leitor' || (TELA.nome === 'ficha' && TELA.via === 'leitor')) { voltarDoLeitor_(true); return; }   /* B2 · o Voltar do aparelho fecha a página do QR */
   iniciarTela(); render();
 });
@@ -2582,13 +2651,13 @@ function rotaInicial(){
   }
   /* H10-341 · aparelho do administrador abre o Painel, nunca uma organização sozinho (o que já usava o Galpão/Campo com a caixa marcada segue no Galpão/Campo) */
   if (!paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista') && ehAdmin() && ler().modoOffline !== true) { aplicarNomes(); TELA = { nome:'painel' }; return; }
-  TELA = { nome:'inicio', form:null };                             /* o Início decide: o Galpão/Campo da organização do aparelho (`orgDoInicio_`) ou a lista */
+  TELA = { nome:'inicio', form:null };                             /* o Início decide: o Galpão/Campo da organização do aparelho (`orgAtual`) ou a lista */
 }
 function classeDaTela(nome){
   if (nome === 'painel') return 'cartao lu-largo';
   if (nome === 'sonda') return 'cartao lu-medio';
   if (nome === 'sub' || nome === 'abrindo') return 'cartao lu-estreito';
-  if (nome === 'inicio') { var db = ler(), o = paramDaUrl(location.search, 'lista') ? null : orgDoInicio_(db), c = o && db.cadastros && db.cadastros[o.id] && !prepConferindo_(o); return c ? (b2Ativo() ? 'cartao lu-largo' : 'cartao') : 'cartao lu-estreito'; }
+  if (nome === 'inicio') { var db = ler(), o = paramDaUrl(location.search, 'lista') ? null : orgAtual(), c = o && db.cadastros && db.cadastros[o.id] && !prepConferindo_(o); return c ? (b2Ativo() ? 'cartao lu-largo' : 'cartao') : 'cartao lu-estreito'; }
   return 'cartao';
 }
 
@@ -2606,8 +2675,15 @@ luEl('qr-copiar').onclick = function(){ copiarTexto(QR_ATUAL, 'Endereço copiado
 luEl('qr-impr').onclick = function(){ document.body.classList.add('lu-imprimindo'); window.print(); setTimeout(function(){ document.body.classList.remove('lu-imprimindo'); }, 500); };
 
 window.addEventListener('online', function(){ sess('estoque_auto', null); if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque') render(); });   /* a rede VOLTOU: nova volta, nova tentativa */
-window.addEventListener('offline', function(){ pararAuto(true); if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque') render(); });
-window.addEventListener('pageshow', function(ev){ if (ev.persisted && TELA.nome === 'abrindo') paraALista(); });   /* voltou do app pelo botão Voltar: não deixa «Abrindo…» preso */
+window.addEventListener('offline', function(){ pararAuto(true); PREP_SAINDO = ''; PREP_LENTO = false; if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque') render(); });
+window.addEventListener('pageshow', function(ev){
+  if (!ev || !ev.persisted) return;
+  if (TELA.nome === 'abrindo') { paraALista(); return; }           /* voltou do app pelo botão Voltar: não deixa «Abrindo…» preso */
+  /* r1 · P2-6 · voltou da página do Google pelo Voltar (página restaurada do cache): a preparação não fica presa em «abrindo a página da planilha…» —
+     a marca da ida leva a «Não deu para preparar agora · Tentar de novo» (e o «Buscar de novo» que ficou travado volta a responder) */
+  PREP_SAINDO = ''; PREP_LENTO = false;
+  if ((TELA.nome === 'inicio' || TELA.nome === 'ficha') && luEl('prep')) render();
+});
 function iniciarTela(){ rotaInicial(); abrirDoEndereco(); }
 /* LU · a lista de organizações vem do arquivo: primeiro ela, depois a rota e a tela */
 try { if (ler().admin !== undefined) mudar(function(db){ delete db.admin; }); } catch(e){}   /* R1A-3 · aparelho que já guardava «administrador» para sempre: apaga a marca antiga */

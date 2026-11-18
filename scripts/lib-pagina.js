@@ -1,5 +1,13 @@
 /* Auxiliar dos portões novos da lançadora (C3 · H10-510): carrega o JavaScript REAL de `unica/index.html` num `vm` com um DOM de mentira e devolve `{ run, el, ctx, org, loja }`.
- * É a mesma `pagina()` do `teste-chip.js` (copiada, para não mexer nele); `largura` e `retrato` ajustam `window.innerWidth/innerHeight` e o `matchMedia` (tablet/celular). */
+ * É a mesma `pagina()` do `teste-chip.js` (copiada, para não mexer nele); `largura` e `retrato` ajustam `window.innerWidth/innerHeight` e o `matchMedia` (tablet/celular).
+ *
+ * r1 (crítica de 18/11/2026 · P2-1) · O DUBLÊ RECUSA O QUE O NAVEGADOR RECUSA. Antes ele desligava o tempo (`setTimeout: () => 0`), juntava `sessionStorage` com
+ * `localStorage` e não tinha `popstate`; por isso passaram verdes uma frase falsa («não envia nada sozinho»: envia aos 5 s) e o «‹ voltar» que caía no Início. Agora:
+ *   · RELÓGIO de verdade, andado à mão: `setTimeout`/`setInterval` entram numa fila com hora; `P.avanca(ms)` anda o relógio e dispara o que venceu, na ordem.
+ *     Sem `avanca`, nada dispara (como antes), mas os temporizadores existem e têm número (o `if (!AUTO.timer)` da página vale como no navegador).
+ *   · `sessionStorage` SEPARADO do `localStorage`: `opc.sessao` semeia, `P.sessao` lê (a marca da preparação e a do envio automático moram lá).
+ *   · HISTÓRICO com pilha: `pushState` empilha, `history.back()` só AGENDA a volta e o `popstate` chega depois, em `P.voltas()` (ou no `pronto()`), como no navegador.
+ *     `P.voltarDoAparelho()` = o botão Voltar do aparelho. `P.evento(tipo, ev)` dispara os ouvintes que a página pôs na janela (`pageshow`, `online`, `offline`…). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const REPO = path.resolve(__dirname, '..');
 /* o `matchMedia` de mentira: entende `(min-width:Npx)`, `(max-width:Npx)` e `(orientation:landscape|portrait)` sobre a largura/altura pedidas */
@@ -23,16 +31,30 @@ function pagina(js, opc) {
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute: () => null,
     removeAttribute() {}, appendChild() {}, focus() {}, blur() {}, click() {}, querySelector: () => null, querySelectorAll: () => [], closest: () => null, scrollIntoView() {} });
   const el = id => els[id] || (els[id] = mk(id));
-  const loja = Object.assign({}, opc.loja || {}), nav = [], hist = [], confirmas = [], loc = { search: opc.search || '', hash: opc.hash || '' };   /* `opc.loja` = o que o aparelho já tinha guardado antes de abrir a página */
-  const stor = { getItem: k => (k in loja ? loja[k] : null), setItem: (k, v) => { loja[k] = String(v); }, removeItem: k => { delete loja[k]; } };
+  const loja = Object.assign({}, opc.loja || {}), sessao = Object.assign({}, opc.sessao || {}), nav = [], hist = [], confirmas = [], loc = { search: opc.search || '', hash: opc.hash || '' };   /* `opc.loja` = o que o aparelho já tinha guardado antes de abrir a página; `opc.sessao` = o que esta aba já tinha */
+  const guarda = o => ({ getItem: k => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: k => { delete o[k]; }, clear() { Object.keys(o).forEach(k => delete o[k]); } });
+  const stor = guarda(loja), storSessao = guarda(sessao);
+  /* o relógio, andado à mão */
+  const rel = { agora: 0, seq: 0, fila: [] };
+  const poe = (fn, ms, repete) => { const id = ++rel.seq, d = Math.max(0, +ms || 0); rel.fila.push({ id, fn, em: rel.agora + d, cada: repete ? Math.max(1, d) : 0 }); return id; };
+  const tira = id => { const i = rel.fila.findIndex(t => t.id === id); if (i >= 0) rel.fila.splice(i, 1); };
+  const avanca = ms => { const fim = rel.agora + ms; for (let voltas = 0; voltas < 100000; voltas++) { const t = rel.fila.filter(x => x.em <= fim).sort((a, b) => a.em - b.em || a.id - b.id)[0]; if (!t) break; rel.agora = t.em; if (t.cada) t.em += t.cada; else tira(t.id); try { if (typeof t.fn === 'function') t.fn(); } catch (e) {} } rel.agora = fim; };
+  /* o histórico, com pilha; e os ouvintes que a página põe na janela */
+  const ouvintes = {}, H = { pilha: [{ search: loc.search, hash: loc.hash }], i: 0, pend: 0 };
+  const poeUrl = u => { const m = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(String(u)); if (m) { loc.search = m[2] || ''; loc.hash = m[3] || ''; } };
+  const evento = (tipo, ev) => (ouvintes[tipo] || []).slice().forEach(f => { try { f(Object.assign({ type: tipo }, ev || {})); } catch (e) {} });
+  const voltas = () => { while (H.pend > 0) { H.pend--; if (H.i <= 0) continue; H.i--; loc.search = H.pilha[H.i].search; loc.hash = H.pilha[H.i].hash; evento('popstate', { state: null }); } };
   const doc = { getElementById: el, querySelector: () => null, querySelectorAll: () => [], createElement: () => mk('c'), addEventListener() {}, body: mk('body'), documentElement: mk('html'), head: mk('head'), referrer: '', title: '' };
-  const ctx = { console: { log() {}, error() {}, warn() {} }, document: doc, localStorage: stor, sessionStorage: stor,
+  const ctx = { console: { log() {}, error() {}, warn() {} }, document: doc, localStorage: stor, sessionStorage: storSessao,
     navigator: { onLine: opc.onLine === true, userAgent: 'node' },
     location: { get href() { return 'https://x/gestao-operacional/' + loc.search + loc.hash; }, set href(v) { nav.push(String(v)); }, assign(v) { nav.push(String(v)); }, replace(v) { nav.push(String(v)); },
       get search() { return loc.search; }, pathname: '/gestao-operacional/', get hash() { return loc.hash; }, origin: 'https://x' },
-    scrollTo() {}, history: { replaceState(a, b, u) { hist.push(String(u)); const m = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(String(u)); if (m) { loc.search = m[2] || ''; loc.hash = m[3] || ''; } }, pushState() {} },
+    scrollTo() {}, history: { replaceState(a, b, u) { hist.push(String(u)); poeUrl(u); H.pilha[H.i] = { search: loc.search, hash: loc.hash }; },
+      pushState(a, b, u) { if (u != null) poeUrl(u); H.pilha = H.pilha.slice(0, H.i + 1); H.pilha.push({ search: loc.search, hash: loc.hash }); H.i++; },
+      back() { H.pend++; }, get length() { return H.pilha.length; } },
     confirm: m => { confirmas.push(String(m)); return opc.confirm ? opc.confirm(String(m), confirmas.length) : true; }, matchMedia: q => ({ matches: consulta(q, opc), media: q, addEventListener() {}, removeEventListener() {} }), innerWidth: opc.largura || 390, innerHeight: opc.altura || 800, fetch: opc.fetch || (() => Promise.reject(new Error('sem rede'))),
-    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 0,
+    setTimeout: (fn, ms) => poe(fn, ms, false), clearTimeout: tira, setInterval: (fn, ms) => poe(fn, ms, true), clearInterval: tira,
+    addEventListener(tipo, f) { (ouvintes[tipo] = ouvintes[tipo] || []).push(f); }, removeEventListener() {}, requestAnimationFrame: () => 0,
     Promise, JSON, Math, Date, Number, String, Array, Object, RegExp, Error, parseInt, parseFloat, isFinite, isNaN, encodeURIComponent, decodeURIComponent, escape, unescape,
     btoa: s => Buffer.from(s, 'binary').toString('base64'), atob: s => Buffer.from(s, 'base64').toString('binary'), URL, URLSearchParams, Intl, Uint8Array, Map, Set, crypto: { randomUUID: () => 'tok-' + Math.random() }, print() {} };
   ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
@@ -43,10 +65,10 @@ function pagina(js, opc) {
     ctx.__orgs = JSON.parse(fs.readFileSync(path.join(REPO, 'scripts/fixtures/orgs-teste.json'), 'utf8'));
     run('montarLista(__orgs)');
   }
-  const org = run('orgAtual() && orgAtual().id');
-  /* `pronto()` espera a abertura da página (promessas do carregamento) terminar */
-  const pronto = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
-  return { run, el, ctx, org, loja, nav, hist, confirmas, pronto };
+  const org = run('(orgAtual() || orgsOffline()[0] || {}).id') || null;   /* a organização do aparelho; sem nenhuma escolhida (várias na lista), a 1ª da fixture — só para o teste montar o cenário */
+  /* `pronto()` espera a abertura da página (promessas do carregamento) terminar e entrega as voltas do histórico pendentes */
+  const pronto = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); voltas(); };
+  return { run, el, ctx, org, loja, sessao, nav, hist, confirmas, pronto, avanca, voltas, evento, voltarDoAparelho: () => { H.pend++; voltas(); }, temporizadores: () => rel.fila.map(t => ({ ms: t.em - rel.agora, repete: !!t.cada })) };
 }
 
 
