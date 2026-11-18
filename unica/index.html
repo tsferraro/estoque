@@ -142,8 +142,27 @@
   .ficha .sub{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin:14px 0 2px}
   .ficha .alerta-ficha{background:var(--orange-bg);border:1.5px solid var(--orange);border-radius:10px;padding:10px;margin:10px 0 0;font-size:14px;line-height:1.4}
   .ficha .usado{font-size:13px;color:var(--orange-dark);margin:6px 0 0;line-height:1.4}
-  .visor{background:#0E2A47;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:60vh;display:flex;align-items:center;justify-content:center}
+  .visor{position:relative;background:#0E2A47;border-radius:14px;overflow:hidden;aspect-ratio:3/4;max-height:56vh;width:100%;display:flex;align-items:center;justify-content:center}
   .visor video{width:100%;height:100%;object-fit:cover}
+  /* B2 · a página do QR: a mira (janela clara sobre a câmera), o recado de estado grande, o campo de digitar e o «Ler outro» fixo da ficha */
+  .qr-mira{position:absolute;left:50%;top:50%;width:min(68%,260px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:16px;box-shadow:0 0 0 3px rgba(255,255,255,.92),0 0 0 100vmax rgba(14,42,71,.38);pointer-events:none}
+  .qr-topo{justify-content:space-between} .qr-topo .link{font-size:16px;min-height:44px;display:inline-flex;align-items:center}
+  .qr-pag h2{margin:0 0 10px}
+  .qr-msg{margin:10px 0 12px;font-size:16px;font-weight:700;color:var(--navy);line-height:1.35;min-height:22px}
+  .qr-msg.erro-txt{color:var(--erro)}
+  .qr-campo{margin:12px 0 0} .qr-campo .txt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;font-weight:700;min-height:52px;letter-spacing:.02em}
+  .qr-campo .txt::placeholder{color:#6B7482;font-weight:400}
+  .qr-campo .erro-linha{font-size:14px;margin:6px 0 0}
+  .grande.qr{background:var(--navy);color:#fff}
+  .qr-fixo{position:sticky;bottom:10px;margin:16px 0 0;z-index:5}
+  .qr-fixo .grande{min-height:56px;box-shadow:0 6px 20px rgba(14,42,71,.30)}
+  .qr-grande{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;width:100%;min-height:84px;margin:0 0 12px;padding:14px 18px;border:0;border-radius:14px;background:var(--navy);color:#fff;text-align:left}
+  .qr-grande .qr-ico{grid-row:1 / span 2;width:44px;height:44px}
+  .qr-grande .t{font-size:22px;font-weight:700;line-height:1.15;align-self:end}
+  .qr-grande .s{font-size:14px;line-height:1.3;color:#D7DEE8;align-self:start}
+  .qr-grande:active,.grande.qr:active{background:#0A1F36}
+  .botoes.um{grid-template-columns:1fr}
+  @media (min-width:768px){ .qr-pag{max-width:560px;margin:0 auto} .qr-topo{max-width:560px;margin-left:auto;margin-right:auto} }
   .erro-txt{color:var(--erro);font-weight:700}
   .col-acoes{display:flex;flex-direction:column;gap:10px;margin:12px 0 0}
   /* OFF5 · a Básica no aparelho (mockup 07/10) */
@@ -318,7 +337,8 @@
   @media (min-width:768px){
     .ac4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
     .ac4 .ac{min-height:88px;padding:14px 12px;align-items:flex-start;text-align:left;justify-content:flex-start}
-    .ac4 .ac.qr{border-color:var(--navy);color:var(--navy)}
+    .ac4 .ac.qr{border-color:var(--navy);background:var(--navy);color:#fff}
+    .ac4 .ac.qr .s{color:#D7DEE8}
     .ac4 .ac.qr svg{display:block;margin:0 0 2px}
     .b2{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px;align-items:start}
     .b2-mestre,.b2-detalhe{margin:0;min-width:0}
@@ -1064,8 +1084,10 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
   h += '<div class="faixa">' + seloBeta(org) + '<span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
        '<span class="pill" id="pill-retrato">retrato de ' + esc(ret) + '</span>' +
        ((db.cadVelho || {})[org.id] ? '<span class="pill off" id="pill-velho">cadastros desatualizados · toque em «Sincronizar»</span>' : '') + '</div>';
-  h += chipsHtml(cad, proj);
   B2_ULTIMO = b2Ativo();
+  /* B2 · «Ler QR» é o gesto mais frequente do galpão: no celular, o MAIOR alvo do Início, em cima, na largura toda (no tablet ele é a 4ª peça do «O que fazer agora») */
+  if (!B2_ULTIMO) h += '<button class="qr-grande" id="btn-lerqr">' + QR_ICONE + '<span class="t">Ler QR</span><span class="s">abre a ficha do lote</span></button>';
+  h += chipsHtml(cad, proj);
   if (B2_ULTIMO) h += telaB2_(db, org, cad, proj, fila, fuso);        /* C3 · tablet: o B2 mestre-detalhe no lugar da régua + ações + lista */
   else {
   h += '<div class="sec"><p class="lbl">No galpão agora</p>' + reguaHtml(resumoDoGalpao(cad, proj, FILTRO)) + '</div>';
@@ -1076,7 +1098,7 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
          (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button></div>' +
-       '<div class="botoes"><button class="bt" id="btn-estoque">Estoque por etapa</button><button class="bt lar" id="btn-lerqr">Ler QR</button></div></div>';
+       '<div class="botoes um"><button class="bt" id="btn-estoque">Estoque por etapa</button></div></div>';
   h += '<p class="lbl">Lançamentos deste aparelho</p>';
   h += fila.length ? '<ul class="fila">' + fila.slice().reverse().map(function(i){ return linhaFila(i, fila, fuso); }).join('') + '</ul>'
                    : '<p class="aviso" style="margin:0 0 12px">Nada lançado neste aparelho ainda.</p>';
@@ -1090,6 +1112,7 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
    Mesmo dado e mesmas funções do Início de hoje (`resumoDoGalpao`, `gruposDoEstoque`, `linhaFila`); muda a DISPOSIÇÃO: etapas à esquerda (cada barra é tocável), detalhe à direita
    (lotes com «Abrir <próxima etapa> ›», operações com «Fechar ›», os lançamentos do aparelho) e a ficha curta do lote tocado. Nenhuma função nova para quem lança. */
 var B2 = { sel:'', lote:'' }, B2_ULTIMO = null;
+var QR_ICONE = '<svg class="qr-ico" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function b2Ativo(){ try { return !!(window.matchMedia && window.matchMedia('(min-width:768px)').matches); } catch(e){ return false; } }
 function b2Resize_(){ if (TELA.nome === 'inicio' && B2_ULTIMO !== null && b2Ativo() !== B2_ULTIMO) render(); }
 window.addEventListener('resize', function(){ clearTimeout(b2Resize_._t); b2Resize_._t = setTimeout(b2Resize_, 150); });
@@ -1121,7 +1144,7 @@ function telaB2_(db, org, cad, proj, fila, fuso){
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
          (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button>' +
-       '<button class="ac qr" id="btn-lerqr"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="v">Ler QR</span><span class="s">abre a ficha do lote</span></button></div></div>';
+       '<button class="ac qr" id="btn-lerqr">' + QR_ICONE + '<span class="v">Ler QR</span><span class="s">abre a ficha do lote</span></button></div></div>';
   var chaves = rows.map(function(r){ return r.chave; }).concat(['fila']);
   /* H10-658 · havendo lançamento recusado, a tela abre (e volta do /exec) na etapa «Lançamentos»: o motivo e o «descartar» ficam à vista, sem depender do toast que some. Só na abertura: o que o operador escolher depois fica. */
   if (chaves.indexOf(B2.sel) < 0) { B2.sel = rec.length ? 'fila' : chaves[0]; B2.lote = ''; }
@@ -1799,7 +1822,8 @@ function abrirFicha(org, lote, via){
      etiqueta: o saco antigo do galpão traz `?org=camtaua`, e trocar o aparelho em silêncio mandaria os lançamentos para a planilha errada. A ficha só avisa. */
   if (o && !o.historico && via === 'link') marcarRecebida(o, true);                 /* LU · abrir o link do QR do lote também «recebe» a organização */
   if (o && o.offline && !o.historico) mudar(function(db){ db.orgOffline = o.id; }); /* o QR escolhe a organização */
-  TELA = { nome:'ficha', org: org || '', lote: lote, via: via || '' }; render();
+  var de = (TELA.nome === 'leitor' || TELA.nome === 'ficha') ? TELA.de : null;                 /* B2 · a origem da página do QR atravessa a ficha («voltar» devolve a tela de antes) */
+  TELA = { nome:'ficha', org: org || '', lote: lote, via: via || '', de: de }; render(); if (via === 'leitor') { try { window.scrollTo(0, 0); } catch(e){} }
 }
 /* aberto com ?lote= no endereço: o link-QR (câmera nativa, outro app, mensagem) */
 function abrirDoEndereco(){
@@ -1825,8 +1849,10 @@ function puxarLotePre(f, cad, proj){
 
 function telaFicha(db){
   var f = TELA, cod = f.lote, org = orgDaFicha(f), rede = navigator.onLine;
-  var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Ficha do lote</h2><p class="ficha-cod cod" id="ficha-codigo" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;margin:0 0 10px;overflow-wrap:anywhere">' + esc(codigoExibicao(cod)) + '</p>';
-  var ler_outro = '<div class="col-acoes"><button class="grande sec" id="btn-lerqr">Ler outro QR</button></div>';
+  var doLeitor = f.via === 'leitor';
+  var h = '<div class="topo' + (doLeitor ? ' qr-topo' : '') + '"><button class="link" id="btn-voltar">‹ voltar</button>' + (doLeitor ? '<span class="pill on" id="qr-lido">lido agora</span>' : '') + '</div><h2>Ficha do lote</h2><p class="ficha-cod cod" id="ficha-codigo" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;margin:0 0 10px;overflow-wrap:anywhere">' + esc(codigoExibicao(cod)) + '</p>';
+  /* B2 · vindo da página do QR, «Ler outro» fica FIXO embaixo (o polegar acha sem rolar a ficha); nas outras entradas, o botão comum */
+  var ler_outro = doLeitor ? '<div class="qr-fixo" id="qr-fixo"><button class="grande qr" id="btn-lerqr">Ler outro</button></div>' : '<div class="col-acoes"><button class="grande sec" id="btn-lerqr">Ler QR</button></div>';
   if (!org) return h + '<p class="aviso" id="ficha-msg">Este QR é de uma organização que a lançadora não conhece («' + esc(f.org) + '»). Confira o QR.</p>' + (LISTA_ORIGEM !== 'aparelho' ? entrarHtml_() : '') + ler_outro;
   if (org.historico) return h + '<p class="aviso" id="ficha-base-antiga"><b>Esta etiqueta é da base antiga</b> (planilha de produção de até 18/10). Ela não abre a ficha aqui e não muda a organização deste aparelho. ' +
     'Peça uma etiqueta nova ao administrador.</p>' + ler_outro;
@@ -1908,7 +1934,7 @@ function balancoDoLoteHtml(fi, cod, proc, saldoMostrado, saldoRetrato, usadoGuar
 function ligarFicha(){
   var org = orgDaFicha(TELA), db = ler(), cad = org && db.cadastros && db.cadastros[org.id], cod = TELA.lote;
   var via = TELA.via;
-  var sair = function(){ limparEndereco(); TELA = { nome: via === 'estoque' ? 'estoque' : 'inicio' }; render(); };
+  var sair = function(){ if (via === 'leitor') { voltarDoLeitor_(false); return; } limparEndereco(); TELA = { nome: via === 'estoque' ? 'estoque' : 'inicio' }; render(); };
   document.getElementById('btn-voltar').onclick = sair;
   var ba = document.getElementById('btn-atualizar'); if (ba) ba.onclick = function(){ enviar(true); };
   if (luEl('prep') && org && org.offline && !org.historico) ligarPreparo_(org);                       /* B3 · a ficha sem cadastros se prepara sozinha */
@@ -1918,7 +1944,7 @@ function ligarFicha(){
 }
 
 /* ── «Ler QR»: a câmera traseira, um quadro a cada ~250 ms ─────────────────────────────────── */
-var LEITOR = { ativo:false, stream:null, timer:null, det:null, ocupado:false };
+var LEITOR = { ativo:false, stream:null, timer:null, det:null, ocupado:false, hist:false };
 function pararCamera(){
   LEITOR.ativo = false; clearTimeout(LEITOR.timer); LEITOR.timer = null; LEITOR.ocupado = false;
   if (LEITOR.stream) { LEITOR.stream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} }); LEITOR.stream = null; }
@@ -1940,49 +1966,91 @@ function leitorDeQR(){
   }
   return polyfill();
 }
+/* ══ B2 · A PÁGINA DO QR (c53 · 18/11/2026 · H10-981 · Mesa r4 `r4-galpao` = S) ═══════════════════════════════════════════════
+   Desenhada UMA vez, como peça fechada, para morar na lançadora agora e passar inteira para a V2 (H10-800) depois — o contrato está no
+   `HERANCA-V2.md` da pasta `working/2026-11-18_c53-telas` do Camtauá. O que ela é:
+   · ENTRA com a câmera já abrindo (sem toque a mais); o estado mora em `TELA` = { nome:'leitor', de, cam:'abrindo'|'lendo'|'erro', erro:{t, p}, digitar, cod }.
+   · LEU → `abrirFicha(org, lote, 'leitor')`: a ficha do lote, com «Ler outro» fixo embaixo (volta para a câmera).
+   · SEM CÂMERA (bloqueada, ausente, em uso, navegador que não deixa, leitor que não carregou) → diz o que houve, o que fazer, «Tentar de novo» e o
+     campo para DIGITAR o código da etiqueta, já aberto.
+   · «‹ voltar» (e o Voltar do aparelho) devolve a tela de ONDE se veio (`TELA.de`: Início, Estoque por etapa ou outra ficha), como estava.
+   O que ela pede de quem a hospeda: `interpretarQR(txt)` → {org, lote} | null · `abrirFicha(org, lote, via)` · `render()`. */
 function erroDaCamera(err){
   var n = (err && err.name) || '';
-  if (/NotAllowed|PermissionDenied|Security/i.test(n)) return 'A câmera está bloqueada para este site. Libere a câmera nas configurações do navegador (ou do aparelho) e tente de novo — ou digite o código do lote abaixo.';
-  if (/NotFound|DevicesNotFound|Overconstrained/i.test(n)) return 'Este aparelho não tem câmera disponível. Digite o código do lote abaixo.';
-  if (/NotReadable|Abort|TrackStart/i.test(n)) return 'A câmera está em uso por outro aplicativo. Feche-o e tente de novo — ou digite o código do lote abaixo.';
-  return 'Não consegui abrir a câmera' + (err && err.message ? ' (' + err.message + ')' : '') + '. Digite o código do lote abaixo.';
+  if (n === 'SemApi') return { t:'Este navegador não abre a câmera aqui', p:'Abra a lançadora pelo ícone da tela de início. Ou digite o código que está na etiqueta do lote.' };
+  if (n === 'SemLeitor') return { t:'O leitor de QR não carregou', p:'Com sinal, abra esta página de novo uma vez. Ou digite o código que está na etiqueta do lote.' };
+  if (/NotAllowed|PermissionDenied|Security/i.test(n)) return { t:'A câmera está bloqueada neste aparelho', p:'Nas configurações do navegador, em «Permissões do site», libere a câmera para esta página e toque em «Tentar de novo». Ou digite o código que está na etiqueta do lote.' };
+  if (/NotFound|DevicesNotFound|Overconstrained/i.test(n)) return { t:'Este aparelho não tem câmera', p:'Digite o código que está na etiqueta do lote.' };
+  if (/NotReadable|Abort|TrackStart/i.test(n)) return { t:'Outro aplicativo está usando a câmera', p:'Feche o outro aplicativo e toque em «Tentar de novo». Ou digite o código que está na etiqueta do lote.' };
+  return { t:'A câmera não abriu', p:'Toque em «Tentar de novo». Ou digite o código que está na etiqueta do lote.' };
 }
 function telaLeitor(){
-  return '<div class="topo"><button class="link" id="btn-cancelar">‹ cancelar</button></div><h2>Ler QR do lote</h2>' +
-    '<div class="visor"><video id="video" playsinline muted autoplay></video></div>' +
-    '<p class="aviso" id="leitor-msg" role="status">Abrindo a câmera…</p>' +
-    '<p class="lbl">Ou digite o código do lote</p><input class="txt" id="cod-manual" placeholder="REC-20261001-002" autocapitalize="characters" autocomplete="off">' +
-    '<div style="margin-top:10px"><button class="grande sec" id="btn-cod">Abrir a ficha</button></div>';
+  var T = TELA, erro = T.cam === 'erro', o = orgAtual();
+  var campo = '<div class="qr-campo" id="qr-campo"><label class="lbl" for="cod-manual" style="margin-top:0">Código da etiqueta</label>' +
+      '<input class="txt" id="cod-manual" value="' + esc(T.cod || '') + '" placeholder="REC-20261001-002" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go">' +
+      '<p class="erro-linha" id="cod-erro" role="alert"' + (T.codErro ? '' : ' hidden') + '>Isso não parece um código de lote. Ele é como REC-20261001-002.</p>' +
+      '<button class="grande ' + (erro ? 'qr' : 'sec') + ' lu-gap" id="btn-cod">Abrir a ficha</button></div>';
+  return '<div class="topo qr-topo"><button class="link" id="btn-cancelar">‹ voltar</button>' + (o ? '<span class="pill laranja" id="qr-org">' + esc(o.nome) + '</span>' : '') + '</div>' +
+    '<div class="qr-pag" id="qr-pag" data-cam="' + esc(T.cam || 'abrindo') + '"><h2 id="qr-tit">Ler QR do lote</h2>' +
+    (erro ? '<div class="lu-caixa erro" id="qr-erro" role="alert"><b class="t" id="qr-erro-t">' + esc(T.erro.t) + '</b><span id="qr-erro-p">' + esc(T.erro.p) + '</span></div>' +
+            '<button class="grande sec lu-gap" id="btn-cam-denovo">Tentar de novo</button>' + campo :
+      '<div class="visor" id="qr-visor"><video id="video" playsinline muted autoplay></video><div class="qr-mira" aria-hidden="true"></div></div>' +
+      '<p class="qr-msg" id="leitor-msg" role="status">' + (T.cam === 'lendo' ? 'Aponte para o QR da etiqueta.' : 'Abrindo a câmera…') + '</p>' +
+      (T.digitar ? campo : '<button class="grande sec" id="btn-digitar">Digitar o código</button>')) + '</div>';
 }
-function msgLeitor(t, erro){ var e = document.getElementById('leitor-msg'); if (e) { e.textContent = t; e.className = 'aviso' + (erro ? ' erro-txt' : ''); } }
-function abrirLeitor(){ TELA = { nome:'leitor' }; render(); }
-/* um texto lido (câmera, imagem ou digitado) → a ficha; o que não for lote diz isso e continua lendo */
+function msgLeitor(t, erro){ var e = document.getElementById('leitor-msg'); if (e) { e.textContent = t; e.className = 'qr-msg' + (erro ? ' erro-txt' : ''); } }
+/* de onde se veio: a tela de antes, guardada inteira (o «voltar» a devolve como estava). Vindo da própria página do QR (ficha lida → «Ler outro»), a origem é a mesma. */
+function origemDoLeitor_(){ return (TELA.nome === 'leitor' || (TELA.nome === 'ficha' && TELA.via === 'leitor')) ? (TELA.de || { nome:'inicio', form:null }) : TELA; }
+function abrirLeitor(){
+  var de = origemDoLeitor_(), dentro = TELA.nome === 'leitor' || (TELA.nome === 'ficha' && TELA.via === 'leitor');
+  if (!dentro) { try { history.pushState({ qr:1 }, '', location.pathname + location.search); LEITOR.hist = true; } catch(e){ LEITOR.hist = false; } }   /* o Voltar do aparelho fecha a página do QR, não o app */
+  TELA = { nome:'leitor', de:de, cam:'abrindo', digitar:false, cod:'' }; render(); try { window.scrollTo(0, 0); } catch(e){}
+}
+/* sair da página do QR: para a câmera e devolve a tela de origem. `doHistorico` = quem chamou foi o Voltar do aparelho (o histórico já andou). */
+function voltarDoLeitor_(doHistorico){
+  var de = origemDoLeitor_(); pararCamera(); limparEndereco();
+  if (LEITOR.hist && !doHistorico) { LEITOR.hist = false; try { history.back(); } catch(e){} }
+  LEITOR.hist = false;
+  TELA = de; render();
+}
+/* um texto lido (câmera ou digitado) → a ficha; o que não for lote diz isso e continua lendo */
 function abrirLeitura(txt){
   var p = interpretarQR(txt);
   if (!p) return false;
   pararCamera(); abrirFicha(p.org, p.lote, 'leitor'); return true;
 }
 function ligarLeitor(){
-  var voltar = function(){ pararCamera(); TELA = { nome:'inicio' }; render(); };
-  document.getElementById('btn-cancelar').onclick = voltar;
-  document.getElementById('btn-cod').onclick = function(){
-    var t = document.getElementById('cod-manual').value;
-    if (!abrirLeitura(t)) msgLeitor('Isso não parece um código de lote (como REC-20261001-002).', true);
-  };
+  luEl('btn-cancelar').onclick = function(){ voltarDoLeitor_(false); };
+  var bd = luEl('btn-digitar'); if (bd) bd.onclick = function(){ TELA.digitar = true; render(); var c = luEl('cod-manual'); if (c && c.focus) c.focus(); };
+  var bt = luEl('btn-cam-denovo'); if (bt) bt.onclick = function(){ var c = luEl('cod-manual'); TELA.cod = c ? c.value : ''; TELA.cam = 'abrindo'; TELA.erro = null; TELA.codErro = false; pararCamera(); render(); };
+  var bc = luEl('btn-cod'); if (bc) {
+    var tenta = function(){
+      var c = luEl('cod-manual'), t = c ? c.value : '';
+      if (!abrirLeitura(t)) { TELA.cod = t; TELA.codErro = true; var e = luEl('cod-erro'); if (e) e.hidden = false; }
+    };
+    bc.onclick = tenta;
+    var cm = luEl('cod-manual'); if (cm) { cm.onkeydown = function(ev){ if (ev && ev.key === 'Enter') tenta(); }; cm.oninput = function(){ TELA.cod = cm.value; }; }
+  }
+  if (TELA.cam === 'erro') return;
+  if (LEITOR.stream && LEITOR.ativo) {                              /* a página se redesenhou (abriu o campo de digitar): a mesma câmera segue, sem pedir permissão de novo */
+    var v = luEl('video'); if (v) { v.srcObject = LEITOR.stream; if (v.play) { try { v.play().catch(function(){}); } catch(e){} } }
+    return;
+  }
   iniciarLeitor();
 }
+function falhaDoLeitor_(err){ if (TELA.nome !== 'leitor') return; pararCamera(); var c = luEl('cod-manual'); TELA.cod = c ? c.value : (TELA.cod || ''); TELA.cam = 'erro'; TELA.erro = erroDaCamera(err); TELA.digitar = true; render(); }
 function iniciarLeitor(){
   LEITOR.ativo = true;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msgLeitor('Este navegador não deixa abrir a câmera aqui (ela só funciona em página segura). Digite o código do lote abaixo.', true); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { falhaDoLeitor_({ name:'SemApi' }); return; }
   navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' }, audio:false }).then(function(stream){
-    if (!LEITOR.ativo) { stream.getTracks().forEach(function(t){ t.stop(); }); return; }      /* cancelou enquanto o aparelho perguntava a permissão */
+    if (!LEITOR.ativo || TELA.nome !== 'leitor') { stream.getTracks().forEach(function(t){ t.stop(); }); return; }      /* saiu enquanto o aparelho perguntava a permissão */
     LEITOR.stream = stream;
     var v = document.getElementById('video'); if (!v) { pararCamera(); return; }
     v.srcObject = stream; if (v.play) v.play().catch(function(){});
     msgLeitor('Preparando o leitor…');
-    return leitorDeQR().then(function(det){ LEITOR.det = det; msgLeitor('Aponte a câmera para o QR do lote.'); lacoLeitor(); },
-      function(){ msgLeitor('Não consegui carregar o leitor de QR neste aparelho. Digite o código do lote abaixo.', true); });
-  }, function(err){ if (LEITOR.ativo) msgLeitor(erroDaCamera(err), true); });
+    return leitorDeQR().then(function(det){ if (TELA.nome !== 'leitor') return; LEITOR.det = det; TELA.cam = 'lendo'; msgLeitor('Aponte para o QR da etiqueta.'); lacoLeitor(); },
+      function(){ falhaDoLeitor_({ name:'SemLeitor' }); });
+  }, function(err){ if (LEITOR.ativo) falhaDoLeitor_(err); });
 }
 function lacoLeitor(){
   if (!LEITOR.ativo) return;
@@ -1995,7 +2063,7 @@ function lacoLeitor(){
       LEITOR.ocupado = false; if (!LEITOR.ativo) return;
       var txt = rs && rs[0] && rs[0].rawValue;
       if (!txt) return lacoLeitor();
-      if (!abrirLeitura(txt)) { msgLeitor('Li «' + String(txt).slice(0, 40) + '», mas isso não é o QR de um lote. Aponte para o QR do saco ou do palete.', true); lacoLeitor(); }
+      if (!abrirLeitura(txt)) { msgLeitor('Esse QR não é de um lote. Aponte para o QR da etiqueta do saco ou do palete.', true); lacoLeitor(); }
     }, function(){ LEITOR.ocupado = false; lacoLeitor(); });
   }, 250);
 }
@@ -2241,7 +2309,10 @@ function ligarGeral(){
 function irPara(qs, tela){ try { history.pushState(null, '', location.pathname + qs); } catch(e){} TELA = tela; render(); window.scrollTo(0, 0); }
 /* `?lista=1` = «mostre a lista, não entre sozinho na última organização» — é o endereço do «Trocar de organização» (inclusive o do menu do app) */
 function paraALista(){ try { history.replaceState(null, '', location.pathname + '?lista=1'); } catch(e){} TELA = { nome:'inicio' }; render(); window.scrollTo(0, 0); }
-window.addEventListener('popstate', function(){ iniciarTela(); render(); });
+window.addEventListener('popstate', function(){
+  if (TELA.nome === 'leitor' || (TELA.nome === 'ficha' && TELA.via === 'leitor')) { voltarDoLeitor_(true); return; }   /* B2 · o Voltar do aparelho fecha a página do QR */
+  iniciarTela(); render();
+});
 
 /* ── 2 · SUB-LANÇADORA ?org=<id> ─────────────────────────────────────────────────────────────────── */
 var PROMPT_INSTALAR = null;
