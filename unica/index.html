@@ -381,7 +381,7 @@
  * (a curta abre a conta errada). Código `PREENCHER_…` = organização que ainda não tem app: aparece, mas diz «aguardando o app». */
 var ORGS = [];
 var CFG = { enderecoBase:'https://mandu-apps.lp.agentesamanda.com/gestao-operacional/', execModelo:'https://script.google.com/a/macros/mandusocial.org/s/{deployment}/exec', administradores:[] };
-var LISTA_ORIGEM = '';                         /* 'aparelho' (a cópia que este aparelho guardou) · 'nenhuma' */
+var LISTA_ORIGEM = '';                         /* 'aparelho' (a lista que este aparelho recebeu do Porteiro; vale até «Sair») · 'fila' (sem lista: só as organizações com envio esperando) · 'nenhuma' */
 var AMB_TXT = { producao:'Produção', demonstracao:'Demonstração', teste:'Teste', beta:'Beta' };
 /* C3 · H10-510 (D77): a Beta é a 6ª cópia do MESMO código, num projeto Apps Script próprio (organização fixa `beta`) — a equipe testa por aqui; o selo «Beta» fica sempre à vista e a Beta nunca se mistura com a produção */
 function seloBeta(o){ return (o && o.ambiente === 'beta') ? '<span class="pill beta" id="pill-beta" data-beta="1">Beta · teste da equipe, não é a produção</span>' : ''; }
@@ -424,15 +424,19 @@ function montarLista(j){
  *   · a lista chega com id do REGISTRO (= `orgApp`); a chave interna da fila, dos cadastros e do operador continua sendo o id ANTIGO da lançadora.
  *     Os 3 ids de demonstração que diferem (`demo`→`camtaua-demo`, `felipe`→`teste-felipe`, `rodrigo`→`demo-rodrigo`) vão na tabela ALIAS_REGISTRO;
  *     trocar o id em silêncio esconderia a fila não enviada dessas demos.
- *   · validade no aparelho: LISTA_VALIDADE_H = 24 h (D26 da Plataforma). Vencida ou ausente → NADA é inventado: só continuam à vista as organizações que têm
- *     lançamento esperando envio (a fila nunca fica sem caminho de envio) e a tela pede «Entrar com o Google».
+ *   · B1 (c53 · 18/11/2026 · Mesa r4 `r4-qr` = S, «o conceito importante é remover travas»): A LISTA RECEBIDA VALE ATÉ ALGUÉM TOCAR «SAIR».
+ *     Antes ela vencia em 24 h (D26 da Plataforma) e, vencida, a tela dizia «Organização não encontrada» e o Início nunca abria (reunião de 13/11).
+ *     Só muda a LEITURA (conhecer a organização, abrir o Início e a ficha com o que o aparelho já guardou). GRAVAR não mudou: todo envio é uma
+ *     navegação ao /exec, e quem decide é a conta Google aberta na hora (o servidor recusa ou segura o que vier de conta sem acesso).
+ *     Ausente (aparelho novo, ou depois do «Sair») → NADA é inventado: só continuam à vista as organizações que têm lançamento esperando envio
+ *     (a fila nunca fica sem caminho de envio) e a tela pede «Entrar com o Google».
  *   · o `volta` que o Porteiro precisa aceitar é o endereço EXATO desta página (com a barra final) — mudança no `Porteiro.gs` (S3/M2), fora desta página.
  * As constantes abaixo não identificam organização nenhuma: o /exec do projeto único é um só para todas, e a Beta (organização fixa, projeto próprio) só abre
  * para a equipe ou para o aparelho que recebeu `?org=beta`. */
 var DEP_UNICO = 'AKfycbyw9syhEIyuaMaYT-ej95koauzv4hXlLJEyAXY6OMwL4Ba6socaChpIapRx9ekWcVve';
 var BETA_DEP = 'AKfycbxm5Y_bSYHRQoevzOSM9_vF3hTf_rijU6mxKc6Zjdw0XqT8mlYcdQAl7WKcdjZkwoc';
 var PORTEIRO_CURTO = 'https://script.google.com/macros/s/{dep}/exec';
-var LISTA_VALIDADE_H = 24, STATE_MIN = 10;
+var STATE_MIN = 10;
 var CH_LISTA = 'lu_lista_porteiro_v1', CH_STATE = 'lu_state_v1', CH_INTENCAO = 'lu_intencao_v1', CH_FILA_ORGS = 'lu_fila_orgs_v1', CHAVE_LEGADA = 'lu_organizacoes_v1';
 var ID_OK = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var ALIAS_REGISTRO = {
@@ -448,7 +452,8 @@ function lsGet_(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e)
 function lsSet_(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
 function lsDel_(k){ try { localStorage.removeItem(k); } catch(e){} }
 function idadeMs_(em){ var t = Date.parse(em || 0); return isFinite(t) ? Date.now() - t : -1; }
-function listaValida_(g){ var i = g ? idadeMs_(g.em) : -1; return i >= 0 && i < LISTA_VALIDADE_H * 3600e3; }
+/* B1 · a lista guardada vale enquanto existir: quem a apaga é o «Sair» (`limparAparelho_`), nunca o relógio */
+function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length); }
 /* a lista do `#hub=` (v1): só {id,nome,grupo}; `grupo` é o ambiente do Registro (producao|demonstracao|teste). Nada fora do formato entra. */
 function listaDoHash_(hash){
   var m = /[#&]hub=([^&]*)/.exec(hash || ''), j = null; if (!m) return null;
@@ -485,11 +490,11 @@ function orgsDoLegado_(){
 function carregarOrgs(){
   return Promise.resolve().then(function(){
     var g = lsGet_(CH_LISTA), fila = lsGet_(CH_FILA_ORGS), legado = orgsDoLegado_();
-    if (g && Array.isArray(g.orgs) && listaValida_(g)) { montarDoPorteiro_(g.orgs); LISTA_ORIGEM = ORGS.length ? 'aparelho' : 'nenhuma'; return; }
-    /* vencida, ausente ou só a cópia antiga: NÃO se inventa lista — ficam à vista só as organizações com lançamento esperando envio */
-    var base = [].concat((g && g.orgs) || [], Array.isArray(fila) ? fila : [], legado);
+    if (listaGuardada_(g)) { montarDoPorteiro_(g.orgs); LISTA_ORIGEM = ORGS.length ? 'aparelho' : 'nenhuma'; return; }
+    /* sem lista (aparelho novo, ou depois do «Sair») ou só a cópia antiga: NÃO se inventa lista — ficam à vista só as organizações com lançamento esperando envio */
+    var base = [].concat(Array.isArray(fila) ? fila : [], legado);
     montarDoPorteiro_(base, idsComFila_());
-    LISTA_ORIGEM = (g || (Array.isArray(fila) && fila.length) || legado.length) ? 'vencida' : 'nenhuma';
+    LISTA_ORIGEM = ((Array.isArray(fila) && fila.length) || legado.length) ? 'fila' : 'nenhuma';
   });
 }
 function semLista_(){ return !ORGS.some(function(o){ return o.grupo !== 'beta'; }); }
@@ -2060,13 +2065,13 @@ function telaGeral(db, chkOff){
   var disp = disponiveis(), adm = ehAdmin(), h = '';
   h += '<div class="faixa"><span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
        (adm ? '<span class="pill laranja" id="pill-admin">administrador</span>' : '') +
-       (LISTA_ORIGEM === 'vencida' ? '<span class="pill" id="pill-lista-vencida">lista vencida</span>' : '') + '</div>';
+       '</div>';
   if (AVISO_SAIU) h += '<div class="lu-caixa" id="aviso-saiu"><b class="t">Você saiu deste aparelho</b>' + esc(AVISO_SAIU) + '</div>';
   if (AVISO_PORTEIRO) h += '<div class="lu-caixa erro" id="aviso-porteiro"><b class="t">Não foi desta vez</b>' + esc(AVISO_PORTEIRO) + '</div>';
   h += filaHtml_();
-  if (semLista_()) {            /* sem lista (ou vencida e sem lançamento esperando): NADA é inventado — a tela pede a conta Google */
-    return h + '<div class="lu-caixa' + (LISTA_ORIGEM === 'vencida' ? '' : ' erro') + '" id="sem-lista"><b class="t">' + (LISTA_ORIGEM === 'vencida' ? 'A lista das suas organizações venceu' : 'Entre com a sua conta Google') + '</b>' +
-      (LISTA_ORIGEM === 'vencida' ? 'Ela vale ' + LISTA_VALIDADE_H + ' h neste aparelho. Com sinal, entre de novo com a conta Google para renovar.' : 'A lista das suas organizações vem da sua conta Google (Gmail serve), a mesma que a cooperativa cadastrou. Este aparelho ainda não tem lista.') + '</div>' +
+  if (semLista_()) {            /* sem lista (aparelho novo, ou depois do «Sair» sem lançamento esperando): NADA é inventado — a tela pede a conta Google, UMA vez */
+    return h + '<div class="lu-caixa" id="sem-lista"><b class="t">Entre com a sua conta Google</b>' +
+      'É só uma vez neste aparelho: ele passa a lembrar a sua organização até alguém tocar em «Sair». Use a conta que a cooperativa cadastrou (Gmail serve).</div>' +
       entrarHtml_() + sairHtml_();
   }
   if (!disp.length) {
@@ -2085,7 +2090,7 @@ function telaGeral(db, chkOff){
   h += '<button class="grande lu-gap" id="btn-abrir-geral">Abrir</button>';
   h += '<div class="lu-gap"></div>' + chkOff;
   h += avisoSemSW();
-  if (LISTA_ORIGEM === 'vencida') h += '<div class="lu-caixa" id="lista-vencida"><b class="t">A lista venceu</b>Aparecem só as organizações com lançamento esperando envio. Com sinal, entre com o Google para renovar a lista.</div>' + entrarHtml_();
+  if (LISTA_ORIGEM === 'fila') h += '<div class="lu-caixa" id="lista-so-fila"><b class="t">Este aparelho saiu da conta</b>Aparecem só as organizações com lançamento esperando envio. Para ver as suas organizações, entre com o Google (com sinal).</div>' + entrarHtml_();
   h += sairHtml_();
   if (adm) h += '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="link-painel">Painel do administrador ›</button> &nbsp;·&nbsp; <button class="lu-linkpeq" id="link-sair-admin">Sair do modo administrador</button></p>';
   else h += '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="link-equipe">Sou da equipe Mandū ›</button></p>';
@@ -2118,7 +2123,9 @@ function manifestoDaOrg(o){
 }
 function telaSub(db){
   var o = achaOrg(TELA.org), h = luCab();
-  if (!o) return h + '<div class="lu-caixa erro" id="sub-desconhecida"><b class="t">Organização não encontrada</b>Este link é de uma organização que a lançadora não conhece («' + esc(TELA.org) + '»). Confira o link com quem enviou, ou veja a lista deste aparelho.</div>' +
+  if (!o) return h + (LISTA_ORIGEM === 'aparelho' ?
+      '<div class="lu-caixa erro" id="sub-desconhecida"><b class="t">Organização não encontrada</b>Este link é de uma organização que a sua conta não tem («' + esc(TELA.org) + '»). Confira o link com quem enviou, ou veja a lista deste aparelho.</div>' :
+      '<div class="lu-caixa" id="sub-desconhecida"><b class="t">Este aparelho ainda não conhece esta organização</b>Entre com a conta Google que a cooperativa cadastrou. É só uma vez: o aparelho passa a lembrar até alguém tocar em «Sair».</div>') +
     (LISTA_ORIGEM !== 'aparelho' ? entrarHtml_() : '') + '<button class="grande sec lu-gap" id="sub-lista">Ver a lista deste aparelho</button>';
   var recebida = (db.recebidas || []).indexOf(o.id) >= 0, direto = recebida || modoIcone();
   var rede = navigator.onLine, offlinePronto = db.modoOffline && o.offline && db.cadastros && db.cadastros[o.id];

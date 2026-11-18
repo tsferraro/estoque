@@ -7,7 +7,8 @@
  * a página vai ao Porteiro (o `/exec` do projeto único, que já decide quem entra) e volta com `?via=porteiro&quem=…&state=…#hub=…`.
  *   1 · a ida: endereço do Porteiro com `volta` exato e `state` de 32 hex; sem rede não navega; a intenção do QR (`org`,`lote`) volta junto;
  *   2 · a volta: só vale com o `state` certo, de uso único, com menos de 10 min; `#hub` malformado não entra; lista grande é cortada em 200;
- *   3 · a lista guardada vale 24 h (D26): com sinal ou sem; vencida NÃO é inventada de novo — só ficam as organizações com lançamento esperando envio;
+ *   3 · a lista guardada vale ATÉ «SAIR» (B1 · c53 · 18/11/2026, Mesa r4 `r4-qr` = S; antes eram 24 h, D26): com sinal ou sem, com 23 h ou 40 dias; sem lista NADA é
+ *       inventado — só ficam as organizações com lançamento esperando envio (o resto da regra: `teste-lembrar-org.js`);
  *   4 · os 3 ids de demonstração do Registro (`demo`, `felipe`, `rodrigo`) continuam chaveando a fila pelo id antigo: a fila antiga não some;
  *   5 · `quem=recusa|vazio` não apaga a lista boa; a cópia antiga do aparelho vira lista provisória só da fila e some quando a nova chega;
  *   6 · o código de /exec da Beta (`BETA_DEP`) é o de `copias/beta/DEPLOYMENT_ID` (quando a pasta está ao lado) e diferente do projeto único.
@@ -80,16 +81,16 @@ async function roda(indexTxt) {
     const Q = await abre(voltaDe(hex('a'), 'org', muitas));
     ok(lista(Q) && lista(Q).orgs.length === 200, '2 · lista de 250 é cortada em 200 (' + (lista(Q) && lista(Q).orgs.length) + ')'); }
 
-  /* 3 · validade de 24 h (D26) */
+  /* 3 · a lista vale até «Sair» (B1; antes: 24 h, D26) */
   const guardada = (orgs, ms, extra) => Object.assign({ lu_lista_porteiro_v1: JSON.stringify({ orgs, em: faz(ms), quem: 'org' }) }, extra || {});
   { const P = await abre({ onLine: false, loja: guardada(ORGS_PORTEIRO, 23 * H) });
     eq('3 · 23 h, SEM rede: a lista segue valendo', [P.run('LISTA_ORIGEM'), naoBeta(P).length], ['aparelho', 4]); }
   { const P = await abre({ onLine: false, loja: guardada(ORGS_PORTEIRO, 25 * H) });
-    eq('3 · 25 h: venceu — nenhuma organização é mostrada (a lista não é inventada)', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['vencida', []]);
+    eq('3 · 25 h, SEM rede: a lista continua valendo (B1: não vence mais)', [P.run('LISTA_ORIGEM'), naoBeta(P).length], ['aparelho', 4]);
     const h = String(P.run('telaGeral(ler(), "")'));
-    ok(/venceu/i.test(h) && !/sel-geral/.test(h), '3 · e a tela diz que a lista venceu, sem seletor'); }
-  { const P = await abre({ onLine: false, loja: guardada(ORGS_PORTEIRO, 25 * H, { estoque_offline_v1: dbCom([item('camtaua-demo', 'guardado')]) }) });
-    eq('3 · 25 h COM lançamento esperando envio: só a organização desse lançamento continua à vista', naoBeta(P), ['camtaua-demo']); }
+    ok(!/venceu|vencida/i.test(h) && /sel-geral/.test(h), '3 · e a tela não fala em lista vencida: mostra o seletor'); }
+  { const P = await abre({ onLine: false, loja: { lu_fila_orgs_v1: JSON.stringify([{ id: 'demo', nome: 'Demo A', grupo: 'demonstracao' }, { id: 'felipe', nome: 'Demo B', grupo: 'demonstracao' }]), estoque_offline_v1: dbCom([item('camtaua-demo', 'guardado')]) } });
+    eq('3 · SEM lista (depois do «Sair») COM lançamento esperando envio: só a organização desse lançamento continua à vista', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['fila', ['camtaua-demo']]); }
   { const P = await abre({ onLine: false });
     const h = String(P.run('telaGeral(ler(), "")'));
     eq('3 · sem lista nenhuma: origem «nenhuma», zero organizações, mensagem clara com o gesto «Entrar»', [P.run('LISTA_ORIGEM'), naoBeta(P).length, /Entre com a sua conta Google/.test(h) && !/sel-geral/.test(h)], ['nenhuma', 0, true]);
@@ -115,7 +116,7 @@ async function roda(indexTxt) {
     eq('5 · `quem=vazio`: idem', lista(P) && lista(P).orgs.length, 4); }
   { const velho = JSON.stringify({ organizacoes: [{ id: 'camtaua-demo', orgApp: 'demo', nome: 'x', grupo: 'testes', ambiente: 'demonstracao', deploymentUnico: UNICO, listada: true }, { id: 'camtaua-oficial', orgApp: 'camtaua-oficial', nome: 'y', grupo: 'organizacoes', ambiente: 'producao', deploymentUnico: UNICO, listada: true }] });
     const P = await abre({ onLine: false, loja: { lu_organizacoes_v1: velho, estoque_offline_v1: dbCom([item('camtaua-demo', 'guardado')]) } });
-    eq('5 · cópia antiga do aparelho (sem lista nova): vira provisória SÓ da fila', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['vencida', ['camtaua-demo']]);
+    eq('5 · cópia antiga do aparelho (sem lista nova): vira provisória SÓ da fila', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['fila', ['camtaua-demo']]);
     const Q = await abre(voltaDe(hex('a'), 'org', null, { loja: { lu_organizacoes_v1: velho, lu_state_v1: JSON.stringify({ s: hex('a'), em: agora() }) } }));
     ok(!Q.loja['lu_organizacoes_v1'] && !!lista(Q), '5 · quando a lista do Porteiro chega, a cópia antiga é apagada'); }
 
@@ -137,7 +138,8 @@ async function roda(indexTxt) {
   console.log(base.log.join('\n'));
   const M = [
     ['a volta aceita qualquer `state` (sem conferir o guardado)', "paramDaUrl(location.search, 'state') === st.s", "true"],
-    ['a lista nunca vence (a validade de 24 h some)', 'i < LISTA_VALIDADE_H * 3600e3', 'true'],
+    ['a lista volta a vencer em 24 h (a trava que parou a reunião de 13/11)', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length); }', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length) && idadeMs_(g.em) < 24 * 3600e3; }'],
+    ['sem lista, o aparelho inventa as organizações da cópia antiga (mostra o que não tem lançamento esperando)', 'montarDoPorteiro_(base, idsComFila_());', 'montarDoPorteiro_(base);'],
     ['os 3 demos perdem o alias (a fila antiga some)', 'var al = ALIAS_REGISTRO[p.id], id = al ? al.id : p.id;', 'var al = null, id = p.id;'],
     ['o `#hub` deixa de cortar em 200', '.slice(0, 200)', '']
   ];

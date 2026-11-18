@@ -63,7 +63,7 @@ async function roda(indexTxt) {
     ok(db && Object.keys(db.cadastros).length === 0 && Object.keys(db.operador).length === 0 && !db.modoOffline && !db.orgOffline, 'b · cadastros (nomes de família), operador e modo Galpão/Campo saem');
     ok(!P.loja['lu_lista_porteiro_v1'] && !P.loja['estoque_org'] && !P.loja['lu_admin_aparelho'] && !P.loja['estoque_auto_off'], 'b · lista, última organização e modo administrador saem');
     eq('b · fica o mínimo para enviar: `{id do Registro, nome, grupo}` da organização com lançamento', JSON.parse(P.loja['lu_fila_orgs_v1'] || 'null'), [{ id: 'demo', nome: 'Demo A', grupo: 'demonstracao' }]);
-    eq('b · depois de sair a organização da fila continua à vista (sem lista nova)', [P.run('LISTA_ORIGEM'), P.run("ORGS.filter(function(o){ return o.grupo !== 'beta'; }).map(function(o){ return o.id; })")], ['vencida', ['camtaua-demo']]);
+    eq('b · depois de sair a organização da fila continua à vista (sem lista nova)', [P.run('LISTA_ORIGEM'), P.run("ORGS.filter(function(o){ return o.grupo !== 'beta'; }).map(function(o){ return o.id; })")], ['fila', ['camtaua-demo']]);
     const h = String(P.run('telaGeral(ler(), "")'));
     ok(/3 lançamentos esperando envio/.test(h) && /data-enviar-fila="camtaua-demo"/.test(h) && /continuam aqui/.test(h), 'b · a tela mostra «3 lançamentos esperando envio», o botão de enviar e o aviso de que continuam aqui');
     P.ctx.navigator.onLine = true; P.run("enviarFila_('camtaua-demo')");
