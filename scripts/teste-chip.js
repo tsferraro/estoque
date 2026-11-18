@@ -8,7 +8,7 @@
  * Este portão EXECUTA a `unica/index.html` real num `vm` e lê o ELEMENTO de cada lote no Estoque por etapa e o cartão da chave no Início:
  *   1 · a casca `QUE-…` (sub = true, SEM normalizar) tem o chip «Subproduto» e o roxo #8E5FB0 na borda do elemento; o principal `QUE-…` vizinho, nem chip nem roxo
  *   2 · o `1SUB-…` antigo tem o mesmo chip e o mesmo roxo
- *   3 · o cartão da chave diz «Galpão/Campo» e o texto VISÍVEL do Início não diz mais «Versão offline» (nas duas formas do Início)
+ *   3 · B3 (c53 · 18/11/2026): a CAIXA «Galpão/Campo» saiu do Início (nenhuma das 3 formas a desenha) e o nome «Galpão/Campo» segue no cabeçalho; o texto VISÍVEL não diz «Versão offline»
  * CON-c10-r2 (continuação 12): G2 (Abrir › Armazenamento, «Na operação» e «Disponíveis»), m2 (ficha do QR), m3 (nenhum texto visível «modo offline»/«Versão offline»/«Versão Básica»)
  * e a VARREDURA: todo ponto da `unica/index.html` que escreve o código de um lote na tela passa por `chipSub(` (janela de ±2 linhas) ou está na lista de exceção escrita aqui, com o porquê.
  * Os mutantes no fim provam que o portão fica vermelho quando o defeito volta. */
@@ -72,21 +72,17 @@ function roda(indexTxt) {
   }
   ok(/\.lt\.sub\{border-left-color:#8E5FB0\}/.test(indexTxt) && !/\.lt\.sub\{border-left-color:#9AA4B1\}/.test(indexTxt), 'o CSS `.lt.sub` é o roxo do token (#8E5FB0), nenhum hex novo');
 
-  /* 3 · o cartão da chave no Início: «Galpão/Campo», sem «Versão offline» — nas duas formas do Início */
+  /* 3 · B3 (c53): o Início SEM a caixa «Galpão/Campo» (o aparelho decide sozinho); o nome «Galpão/Campo» fica no cabeçalho; sem «Versão offline» — nas 3 formas do Início */
   const inicio = (modo, comCad) => {
     P = pagina(js);
     P.run(`mudar(function(d){ d.modoOffline = ${modo}; ${comCad ? `d.cadastros['${P.org}'] = { etapas:[{id:'QUE', nome:'Quebra', tipo:'Beneficiamento', cad:[]}], ord:{REC:1,QUE:3}, operadores:[['OP-1','Gilson']], lotes:[] }; d.orgOffline = '${P.org}';` : ''} })`);
     P.run("TELA = { nome:'inicio' }; render();");
     return P.el('app').innerHTML;
   };
-  const formas = [['sem a versão ligada (lista geral)', inicio(false, false)], ['ligada, cadastros no aparelho (a Básica)', inicio(true, true)], ['ligada, sem cadastros ainda', inicio(true, false)]];
-  const comCartao = formas.filter(([, h]) => /<label class="chave">/.test(h));
-  ok(comCartao.length >= 1, 'o cartão da chave aparece em ' + comCartao.length + ' das 3 formas do Início (' + comCartao.map(f => f[0]).join('; ') + ')');
-  comCartao.forEach(([nome, h]) => {
-    const cartao = (h.match(/<label class="chave">[\s\S]*?<\/label>/) || [''])[0];
-    ok(/<b>Galpão\/Campo<\/b>/.test(cartao), 'Início (' + nome + ') › o cartão diz «Galpão/Campo»');
-    ok(/Receber, abrir e fechar\./.test(cartao), 'Início (' + nome + ') › a frase de explicação continua ao lado');
-  });
+  const formas = [['a lista (várias organizações, nenhuma escolhida)', inicio(false, false)], ['cadastros no aparelho (a Básica)', inicio(true, true)], ['aparelho de antes com a caixa marcada, sem cadastros (a preparação)', inicio(true, false)]];
+  formas.forEach(([nome, h]) => ok(!/<label class="chave">/.test(h) && !/type="checkbox"/.test(h) && !/chk-off/.test(h), 'Início (' + nome + ') › sem a caixa «Galpão/Campo» (nenhuma caixa de marcar)'));
+  ok(/id="sel-geral"/.test(formas[0][1]) && /id="btn-abrir-geral"/.test(formas[0][1]), 'Início (a lista) › o seletor de organização e o «Abrir» continuam');
+  [formas[1], formas[2]].forEach(([nome, h]) => ok(/<small>Galpão\/Campo · neste aparelho<\/small>/.test(h), 'Início (' + nome + ') › o cabeçalho diz «Galpão/Campo · neste aparelho»'));
   formas.forEach(([nome, h]) => ok(!/vers(ã|&atilde;)o\s+offline/i.test(visivel(h)), 'Início (' + nome + ') › o texto VISÍVEL não diz «Versão offline»'));
   ok(!/<b>Vers(ã|&atilde;)o offline<\/b>/i.test(indexTxt), 'e o arquivo não tem mais o rótulo `<b>Versão offline</b>`');
 
@@ -192,7 +188,8 @@ function roda(indexTxt) {
   const PV = pagina(js); monta(PV);
   PV.run("mudar(function(d){ delete d.cadastros[orgAtual().id]; d.modoOffline = true; d.orgOffline = orgAtual().id; }); TELA = { nome:'inicio' }; render();");
   const hPrep = PV.el('app').innerHTML;
-  ok(/id="btn-preparar">Preparar o Galpão\/Campo<\/button>/.test(hPrep), 'Início (ligada, sem cadastros) › o botão diz «Preparar o Galpão/Campo»');
+  ok(/id="prep"/.test(hPrep) && !/btn-preparar/.test(hPrep) && !/Preparar o Galpão/.test(hPrep), 'Início (sem cadastros) › a preparação anda sozinha: a tela da preparação, sem o botão «Preparar o Galpão/Campo»');
+  ok(!/btn-preparar/.test(indexTxt) && !/Preparar o Galpão\/Campo<\/button>/.test(indexTxt), 'e o arquivo não tem mais o botão «Preparar o Galpão/Campo»');
   PV.run("mudar(function(d){ d.cadastros[orgAtual().id] = { etapas:[], ord:{}, operadores:[], lotes:[] }; }); TELA = { nome:'inicio' }; render();");
   const hBas = PV.el('app').innerHTML;
   ok(/<small>Galpão\/Campo · neste aparelho<\/small>/.test(hBas), 'Início (a Básica, cadastros no aparelho) › o cabeçalho diz «Galpão/Campo · neste aparelho»');
@@ -207,7 +204,7 @@ function roda(indexTxt) {
   ok(!/Modo offline preparado/.test(indexTxt) && /Galpão\/Campo preparado · cadastros guardados no aparelho/.test(indexTxt), 'o aviso depois de preparar diz «Galpão/Campo preparado · cadastros guardados no aparelho» (e não mais «Modo offline preparado»)');
   const visFonte = indexTxt.split('\n').filter(l => !/^\s*(\/\*|\*|\/\/)/.test(l)).join('\n');
   ok(!/modo offline/i.test(visFonte) && !/Vers(ã|&atilde;)o B(á|&aacute;)sica/i.test(visFonte), 'e NENHUMA linha de código do arquivo (fora de comentário) escreve «modo offline» ou «Versão Básica»');
-  ok(/chk-off/.test(indexTxt) && /db\.modoOffline/.test(indexTxt), 'a chave gravada `db.modoOffline` e o id `chk-off` continuam (só o texto mudou)');
+  ok(!/chk-off/.test(indexTxt) && /db\.modoOffline === true/.test(indexTxt) && !/modoOffline\s*=[^=]/.test(indexTxt), 'B3 · a caixa saiu (sem `chk-off`) e `db.modoOffline` só é LIDO (o aparelho de antes segue na mesma organização), nunca mais escrito');
 
   /* ── a VARREDURA · todo ponto que escreve o CÓDIGO de um lote na tela passa por `chipSub(` (janela de ±2 linhas) ou está na lista de exceção ── */
   /* LIMITE DECLARADO da varredura (c12 · H10-436 (6)): ela só enxerga o código escrito por `esc(<acesso>)` com o último nome `codigo|lote|cod` (o acesso por ÍNDICE, `x[0].lote`, entra desde a c12),
@@ -261,8 +258,8 @@ const M = [
   ['o chip do Estoque decide por prefixo `1SUB` (o `QUE-…` de subproduto fica sem chip)', "chipSub(l.sub) + '</b><span class=\"kg\">'", "chipSub(/^1SUB/.test(l.codigo || '')) + '</b><span class=\"kg\">'"],
   ['o chip escreve «subproduto» minúsculo', "data-chip-sub=\"1\">Subproduto</span>' : ''; }", "data-chip-sub=\"1\">subproduto</span>' : ''; }"],
   ['o chip pinta em todo lote (o principal vizinho ganha chip)', "function chipSub(sub){ return sub ? ", "function chipSub(sub){ return true ? "],
-  ['o cartão da chave volta a dizer «Versão offline»', "<div><b>Galpão/Campo</b><span>", "<div><b>Versão offline</b><span>"],
-  ['a frase de explicação do cartão sai', "Receber, abrir e fechar. O que você lança", "O que você lança"],
+  ['a caixa «Galpão/Campo» volta ao Início', "  h += telaInicioBasica(db, org, cad, pend, fila, lista);\n  h += rodapeInicio_(org, false);", "  h += telaInicioBasica(db, org, cad, pend, fila, lista);\n  h += '<label class=\"chave\"><input type=\"checkbox\" id=\"chk-off\" checked><div><b>Galpão/Campo</b></div></label>' + rodapeInicio_(org, false);"],
+  ['o cabeçalho da preparação perde o nome «Galpão/Campo»', "(org0 ? 'Galpão/Campo · neste aparelho' : 'Sistema de Gestão Operacional')", "(basica ? 'Galpão/Campo · neste aparelho' : 'Sistema de Gestão Operacional')"],
   // ── G2 · m2 · m3 · a varredura (continuação 12) ──
   ['Abrir › Disponíveis perde o chip da casca', "chipSub(l.sub) + '</b>' +\n           '<small'", "'</b>' +\n           '<small'"],
   ['Abrir › Disponíveis perde a borda roxa da casca', "data-pega=\"' + esc(l.chave) + '\"' + bordaSub(l.sub) + '>", "data-pega=\"' + esc(l.chave) + '\"' + '>"],
@@ -271,7 +268,8 @@ const M = [
   ['a ficha do QR perde o chip ao lado do nome', "esc(fi[0]) + chipSub(subFicha) + '</h3>'", "esc(fi[0]) + '</h3>'"],
   ['a ficha do QR perde a borda roxa', "<div class=\"ficha\" id=\"ficha\"' + bordaSub(subFicha) + '>", "<div class=\"ficha\" id=\"ficha\"' + '>"],
   ['a ficha só reconhece o `1SUB` antigo (a casca `QUE-…`/`ARM-…` do pacote some)', "return !!((pl && pl.sub) || /^1SUB/i.test", "return !!((false) || /^1SUB/i.test"],
-  ['o botão volta a dizer «Preparar o modo offline»', "Preparar o Galpão/Campo</button>", "Preparar o modo offline</button>"],
+  ['a preparação volta a ter o botão «Preparar o Galpão/Campo»', "'<button class=\"grande sec lu-gap\" id=\"prep-denovo\">Tentar de novo</button>'", "'<button class=\"grande\" id=\"btn-preparar\">Preparar o Galpão/Campo</button>'"],
+  ['a preparação fala em «modo offline»', "'Preparando este aparelho'", "'Preparando o modo offline'"],
   ['o aviso volta a dizer «Modo offline preparado»', "'Galpão/Campo preparado · cadastros guardados no aparelho'", "'Modo offline preparado · cadastros guardados no aparelho'"],
   ['a ficha volta a dizer «O modo offline ainda não está liberado»', "O Galpão/Campo ainda não está liberado para ", "O modo offline ainda não está liberado para "],
   ['o cabeçalho volta a dizer «Versão Básica · neste aparelho»', "'Galpão/Campo · neste aparelho'", "'Versão Básica · neste aparelho'"],

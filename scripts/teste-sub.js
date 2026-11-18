@@ -83,7 +83,7 @@ console.log(base.log.join('\n'));
 const M = [
   ['a ficha volta a escrever o código cru (`esc(cod)`) — o defeito original (H10-361)', "esc(codigoExibicao(cod)) + '</p>';", "esc(cod) + '</p>';"],
   ['a lista de saída da ficha (telaFicha) sai da troca no `render`', "app.innerHTML = textoVisivel_(telaFicha(db));", "app.innerHTML = telaFicha(db);"],
-  ['o Início (lista) sai da troca', "app.innerHTML = textoVisivel_(h); ligarInicio(); return;", "app.innerHTML = h; ligarInicio(); return;"],
+  ['o Início (lista) sai da troca', "app.innerHTML = textoVisivel_(h); ligarInicio(); ligarGeral(); return;", "app.innerHTML = h; ligarInicio(); ligarGeral(); return;"],
   ['o `toast` escreve o texto cru', "t.textContent = codigoExibicao(msg);", "t.textContent = msg;"],
   ['`codigoExibicao` não troca nada', "replace(/(^|[^A-Za-z0-9])1SUB-/g, '$1SUB-')", "replace(/(^|[^A-Za-z0-9])1SUB-/g, '$11SUB-')"],
   ['`textoVisivel_` troca também os atributos `data-*` (a chave deixaria de casar)', "p.replace(/\\b(?:title|aria-label|placeholder)=\"[^\"]*\"/g, codigoExibicao)", "p.replace(/\\b(?:title|aria-label|placeholder|data-lote|value|href)=\"[^\"]*\"/g, codigoExibicao)"],

@@ -43,9 +43,22 @@
   h1{margin:0;font-size:19px;line-height:1.2} header small{display:block;color:var(--text2);font-size:13px}
   h2{margin:0 0 12px;font-size:18px}
   .lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin:18px 0 8px}
-  label.chave{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
-  label.chave input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--orange);flex:none}
-  label.chave b{display:block} label.chave span{font-size:13px;color:var(--text2)}
+  /* B3 · a preparação do aparelho: barra MEDIDA (largura = percentual real; sem animação de enfeite) e os 4 passos */
+  .prep{padding:6px 0 4px}
+  .prep h2{margin:0 0 6px;font-size:21px;line-height:1.25;color:var(--navy);text-wrap:balance}
+  .prep-txt{margin:0 0 10px;font-size:15px;line-height:1.5;max-width:60ch}
+  .prep-nota{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:var(--text2)}
+  .prep-barra{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:16px 0 6px}
+  .prep-barra i{display:block;height:100%;background:var(--navy);border-radius:7px;transition:width .25s cubic-bezier(.22,1,.36,1)}
+  @media (prefers-reduced-motion:reduce){.prep-barra i{transition:none}}
+  .prep-pct{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;font-size:14px;color:var(--text2)}
+  .prep-pct b{font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+  ol.prep-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px}
+  ol.prep-passos li{display:grid;grid-template-columns:22px 1fr;column-gap:8px;align-items:baseline;color:var(--text2)}
+  ol.prep-passos li::before{content:"○";font-weight:700;text-align:center}
+  ol.prep-passos li.feito{color:var(--text)} ol.prep-passos li.feito::before{content:"✓";color:var(--ok)}
+  ol.prep-passos li.agora{color:var(--navy);font-weight:700} ol.prep-passos li.agora::before{content:"●";color:var(--navy)}
+  ol.prep-passos small{grid-column:2;font-weight:400;font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums}
   .orgs{display:flex;flex-direction:column;gap:10px}
   a.org{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);border:1.5px solid var(--line);border-radius:12px;padding:14px}
   a.org .n{font-weight:700;display:block} a.org .d{font-size:13px;color:var(--text2);display:block}
@@ -703,7 +716,7 @@ function lerRetorno(){
   history.replaceState(null, '', location.pathname + location.search);
   sess('estoque_auto', 'tentou');                                  /* OFF5 · B6 · voltou do envio: o automático não tenta de novo nesta volta da rede */
   var r; try { r = JSON.parse(deB64url(h.slice(3))); } catch(e){ toast('O retorno do envio veio ilegível — nada foi marcado; envie de novo.'); return; }
-  var ok = 0, rec = 0, espera = 0, esperaConta = 0, deNovo = 0;
+  var ok = 0, rec = 0, espera = 0, esperaConta = 0, deNovo = 0, chegouCad = false;
   var gravou = mudar(function(db){
     (r.resultados || []).forEach(function(res){
       var it = db.fila.find(function(i){ return i.token === res.token; }); if (!it) return;
@@ -720,15 +733,16 @@ function lerRetorno(){
     });
     trocarRefs(db);
     db.cadVelho = db.cadVelho || {};
-    if (r.cadastros) { db.cadastros[r.org] = r.cadastros; db.cadVelho[r.org] = false; }
+    if (r.cadastros) { db.cadastros[r.org] = r.cadastros; db.cadVelho[r.org] = false; chegouCad = true; }
     else if (ok) db.cadVelho[r.org] = true;                   /* OFF3 · entrou item e os cadastros não vieram: o retrato do aparelho ficou velho */
     db.orgOffline = r.org;
     /* poda: só o JÁ ENVIADO sai, e só depois de 30 dias. Pendente nunca sai sozinho. */
     db.fila = db.fila.filter(function(i){ return i.estado !== 'enviado' || Date.now() - Date.parse(i.enviadoEm || i.quando) < 30 * 864e5; });
   });
+  prepVolta_(r.org, chegouCad && gravou, !gravou);                  /* B3 · a volta da 1ª preparação: a barra continua de onde parou (75 % → 100 %) */
   toast(!gravou ? 'O aparelho recusou guardar o retorno — confira o espaço livre.' :
         (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (deNovo ? ' · ' + deNovo + ' para tentar de novo (continuam guardados)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Atualizar cadastros»')) :
-        'Galpão/Campo preparado · cadastros guardados no aparelho');
+        chegouCad ? 'Galpão/Campo preparado · cadastros guardados no aparelho' : 'Os cadastros não vieram desta vez. Tente de novo, com sinal.');
 }
 
 /* ── OFF2 · REF: o item que aponta para outro (`ref` = token do item de origem) ──────────────
@@ -792,7 +806,7 @@ function enviar(soCadastros){
    (este gesto e os guardados antes). Nada sai da fila aqui: o item só vira «enviado» quando o #r= confirma (lerRetorno); se o /exec falhar, ele segue «guardado».
    A marca `estoque_auto` = 'tentou' vai ANTES da navegação, como no automático: a volta do /exec não reenvia em laço. Devolve true se foi enviar. */
 function enviarAgora_(){
-  var db = ler(), org = db.modoOffline ? orgAtual() : null;
+  var db = ler(), org = orgAtual();
   if (!navigator.onLine || !org || !org.offline || !(db.cadastros && db.cadastros[org.id])) return false;
   pararAuto(true); sess('estoque_auto', 'tentou');
   toast('Guardado ✓ — enviando para a planilha…');
@@ -817,35 +831,149 @@ function render(){
   if (TELA.nome === 'receber') { app.innerHTML = textoVisivel_(telaReceber(db)); ligarReceber(); return; }
   if (TELA.nome === 'abrir')   { app.innerHTML = textoVisivel_(telaAbrir(db));   ligarAbrir();   return; }
   if (TELA.nome === 'fechar')  { app.innerHTML = textoVisivel_(telaFechar(db));  ligarFechar();  return; }
-  var org0 = db.modoOffline ? orgAtual() : null, cad0 = org0 && db.cadastros && db.cadastros[org0.id];
-  var basica = !!(db.modoOffline && cad0);                      /* OFF5 · com os cadastros no aparelho o Início é a Básica (mockup 07/10) */
-  var h = '<header><img class="marca-u" alt="Mandū" width="62" height="84" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAABUCAYAAADaroR4AAAOt0lEQVR42u2ce4xc113HP79z7uzsy+tnnCZWICFRipIKJyKJaEDxBkrpH5UgVddKG6QiUVyURlGVhxAPsTYPqVIVodCKohTaiEqAvEhFilSIIHidREAfURRo3CZK2gZInLher71rz+7O3PP78ce9d+beO3cea7v2iDLSau5rZs73fH/n9z4rZjgR1J5md5jg4xJztxnTFjAMMFAFNDlGwfLn6Z9l5yH9TPospPet8/n258id03m3/D1y97LfN0CKv5//LaXH9yfnAqgA2BF+Tut82XmuJe4MnhLgnsdWBF0YiOZAW8W5FYEZve+1J5DSxOTAWfk61d8hdpTrgvANX2dnvEJshiswmx+slgau3UxaL0lgSNADBly+lv+eYUFjEMXK70WT7GydIRYhksKsdAbb97qW7uUAC+WZLoHOjU3KAy4tFekHutd3W8XvAxHK+1jDAN/FsvZgM89cSL9fe7NcWOMlprtYrBBjYwDTVd/dg+nsekSiyATD8krLygrNKsTe+oDOP88mQJcU33mBttLY6L4XETBc8oBo9zrsUkzaW0kVQGuPNTmI6Soldp5MWx8JiArsag/2tI9Jsj6a+3yY7gc6t/57gtbBYo9BZJpqlSrQgyYhvyzoAbqkXTcFWquloq94D2CatnIrs1hew6VJsCrHhD5Mnw/o8v0qpnUIJUZvaYkyBWKWrHEbhmVyEjIM01VKapM2etOgqydRIwetwJuu0nwNEO0C6Aqnpku8LxC0WbclGQi65GGaYWrEUzUcxpciUWKD2BRDkb5KrZciY5PemPYR/17KcFgbXa3cRMBvm2LszFme3XYFn45U2VWfxkdxhQbVbr+7yz8eYEd7sXxe13s92+95IARYa9JYPcvfWoOH5WHWIowPh1XqTe14YV3v6XEonVceD3kthAHPb/Zcu+8FwCdLpbmhvPSuT/Ndcp70j8zL5nEZaDkyTzQ7m7u7+H8P8CIwCyqHCnLx/68fqZfYYfziy/0X+yzAzRhzqEg5kh6R9QvCYRwvI4s/LAUxikprs5+J1v6KPxJlJk4cmK4clipSd6x74cXvvMlTcoizNo8bFUWRjeXIxxi/42o+GBu3qzKRpkrBJGfuHBoQByqNLxFPTOMLCcYqn1uh1eTVsxt8fMeDPDcK4LMxvPMIt2yp82Tds9eJ5Dy6HOjsOL0ujS/ytsDOkLqsXe5fzm2cHidqtlhpBe6cfoBjzCOXC7zN4ziELf8uP+aVr0/X2H1mTeJOMCMlj046k2HgTIkkidIiLDkWiCR/nP6dXaNZH2MG5Y8FbOHYZfSAbibhtsXvz9TZfXpNWiJEQCRIDoe0z8lfP/cFTnphZytgQhKk9MqYmGI1B0FZjiNu2HY/y2bIpdb0lgQd9r2PMb71SnltzHN1M8YA12bausW7g0uSHLpVBSZV0RMQFFFjxjfZA8DBS8/6wfnkN7fsYafA1pAsUekCbdWgk9TTMBmTcqZSkbQUc3lfcaqTKLJbWM8FbNK+H1VmLPrVr9L31sgYcSmNTbo1OkXQ7SzrwLwYFWndEXLZOu9SIdrdoK0NXIZM8FtngkcLuORIGQw6ybIOmTGxNI3Urk/FoyfqRkmJda35zvNRlhcrFOX6JQPpLvhdttdakmIxpDR+qVjzxUmKCkV2NpHrHhXCy8otDzop/6cYpFQ704o106+UM2LAu0Dnxb+H+2om6RqvEHEbkLkcmVdWAssrsUJaWkpWq2zObMhct4ziBEhqr6VUSZUSmVJiXCsKAFZdtGtXNWSEQFsP0NbNdPJe8tyMIQoC2USF0bPjVtLkZbuegW47MFbVg9KjfiUjJeYTYKHSZe0JWjNRr+oZo08RftS0uqZYTUqNRrkJUNdxwjLlZoPap0Zcqyf6pno9J2ItnYbDgnKzHqI9qGdsZDy3/kqsCFpyvnpVp9AQjXIj58BUgLa8Lc+BNq2Ix/t2EmmuhSoeHdBGorSE/qDzyi4a2FRTdmNHcY3nozNNQWZ2XdM0YmHd5+LxypbIclg6ioVlywIRh+TGmQUpVaATxqnoRhzUKKejtb6TDsW8ucqt5wrQKERqJIUnrXD+e7VPMXphaaUS6wG6O+c2qGdMR5FxQdtepbQzRVSBzjYemOA23Sg3SoyvpbsnTMBcEbR2M525qx3GbZONciPkv0R0AEqZ6VLzoZWVW8FG92qfypM/StGZJgWUPLuFTGsJcFu5dYWl/TIvuUyrhdGwbMnwpG2O+4G2tHlRLKmdrbp+TBc9OlFFJyK8eHYBcBkqpgfbes1tM3MTGooBSRm0aedPTFC1NSfGSSe51dyvIT5hW+sORLgBYPGmy8B8Otk+2J4pj1dFE9rzfffSBpubCPMJf6ecGm9FSTxuA3cBaKewoCY/AzB786VXeYsnEANxzt1aEwcmWuy9zfvq2bmAYg5BlBNOjG9DyV3tFbAk2tJttASUu+xx6rKfcKkpn51FBUyD/EJIyJDMfGkF6FzPvflEWL7nMF4KoV367Q8aQcCttdDxiOtPft/faSA6h7/ULSBLv7b9GkHuPNdMfFZLHRl6gc4nItT+04nwQqPJmne4tmLvAToXrFjdCaCfELCFSynmizgBW18Pv7q1JpOqxJhIXnNnazzfg28mKLhmDKLuG27mGK+L8UrdJ60eXQFLrvxibQUnfnUdHffyK0ufqt28f4Fw+BKwPg9udhZ99b4dM2L2yXMtM1Nxea2N5hMSHaZNsRoiGzHL5qMXnCwQMI7Usgx7L6Yz1zCtRwXFxr3UjfAYwNwl0O4H9yXtXZOt1m/P1NyejZaogetSYt2gQdFxEQO+ft1Xf/C2Sz2xpzaagKYdglqRr87bSBUE8SvrhK0190tvP+A+IYeIv3mA2g8L9JF9RHKU+H/mtrx33MnDK01C2rVVSjtlzEvbpGVRmwPB5ClII9JtSzx/rslrEzWcaea8SnfhkGLV0RB3rkWYjtyfvP3J6L23PUHL5nP1uIsI+u6jxK/fO3VlJPLXZq4WJ7sjpXrHQrEJyAwT8Geato5pAtzmieQJWt54cjyx7prVotpMq1QEMoIYEseIIRPTEV9554HaXjlEbBeR+Qz0t+ZmdkyZe2rcu2sbLQtiWcdWWbzL+TYwI0w5QZV/vP6fl//rMHiXhSfxBk+eWWMlcuJNU6JL4l3uDkwazsStt1DBXTkh8vSp+6O7JGHe2QUovOzzdx8lfuNDW39il+OZcedvP7NuwYG3krnqiHeBaTS551oqxEE+BzA3l0Vyh/Gyn3DqUXls+wQPnWoQCxIN0yjXbvYNouMRzpSNWPmtHZ9vPt62u8cQFtpy07/1ei5ZfrKQxH9vzk3f453/szGRd602LQj4XjbaiuKdTUiY8s6vNvXZGxdP7ZsHd6j9HwNSp6DxKFe1RF52JjOtgCSdjr0aa7rr0aqoE3FbarDWsn8JuD/Y8fn1o21zNI+bXaxusZ6dLW6dOL5/6j1O3O94cR8JChtxurcmA610AW1nVfNOjEqYEPFrwd53w+LSMzaHl4Wct5ldWHrIPbJjgs/kWe/XKFcuzVri8+t0TfxGDCHwT2o8OY5/ZstfnnunH+Ovz23fOhHFP+uN+9Tkw1NexpY3khhCSDzLnubKCg5WQkSQsNWLP93Uv7/x2VP3GLhcJT0nZvMIx/HLU+5rUzW59WyTICbe+jTKVdWjLRlMANx05EQMVjbstJm8iLljavZdJ5wIimFcgflrzOwmMdk76bkqQlhpQggEJGF5GNCaC6bUxGqGmllDQm3vjz/3zvfTKlsReL7/e/khbvX4r6mKixUnlj1X3TNW6BttdyckuW5TghlEgh/3Dk85U9JRQuux0YxRQ8zS3+3yuzsiXBiL5p9LHJZ4i5fo9EY48O7nl7+QSXTJKOfApw+ceCB6cNckj59aI05bngeDLhy7dprK2ktAFLCCqel0JkkCNvG7zapqYp01TNl05SRClXh7JNHShv7NTz536qOZSczj7FI0skA4Mk+0+3Pxny41+OLOcYnMpFXZKFcB2jLQls9qCpgI4M0kIv0zk4isV17xZdBdNnoQaE1Ab3ESrTT55vqZ2m/YPG72aHeGsNLLmj2YuIMcj39zmdrVO+rygaUGsZO0L65PU01RyQyX4LcqUe6nududDcVn1YinRKL12N5oWP1Dt/zHW+fsniSa6+F/VhbjBIG3DjAxWRv7ytY6719aoyUmtUGgdVBVQ3snA3sqsUGgA/GUl6ip/Pdq097/U/+29J3yuu4r6rl9x8Y8sucJGo1W856VDfnqzrrUsHTL9XmALqd5izphCNBaAq0CIQE9E0nUCvbqSst+cRDovsAB5BBq87g9T9B48Vsbv7yyYX+xbYzIIaImoUszd4HOrVGV0kb2gktZobklF1JKlWOCKWpG2B5J1GjJc8tN+/m9/7r0yiDQDNutlom9gJ08MPGgF/tM3TG2uiExJl5ANBfQZLluKt3J7mRgX6a1Ux/L22iUMCYSRcB6zGeXGycfvu0FWofn8PsXBpc7ZDMbYBbmcPsXCMd/feKOuthnpyN/x2rTaAbSCci0co/9IBcIOskQiYrhZyJHo6VvNIM9cuPzp/4uHaOTIUuam86aZGJ0ZB/Re66b/JQTHp2K3O7VJrQCsZm4dDeT9Evwb8ZGW5I3VzGJtjjhXGxNjD9fYuMPbzt69qTN4YcJgi4IeN7DA3jj3omrp8fd/aruwGQkVzRjaLTAjJjEv3aJ3Fdo44JiK3h0hqbVX8WPi8i4CGeauu5wC02JH3v3kdMv5Ylg842gF7B7dw6X/eiJ+yavUvH3OviIqdy+JRLikLqhKmhAs6JFkeWSDkC8B8ZEqAFrsRAHXhG1hTiWL1///MlXM8CbZfmiAO81AQA/+OjWnzazD2iQu1rKLRi7J313kqBdzNfOcSM2grHkjG+LyXNB5R+Wz5z899teSDY+pSE0coHtCRctMzo/jzu4iJOST/zmB6d3hbHoJm92Y1CuN7gGY2vQJOT1JnFQWwX3ljd7LY7lNR+5l699+uTxwgTvI2L24v27g/8F9GoHanyOWoYAAAAASUVORK5CYII="><div><h1>' + (basica ? esc(org0.nome) : 'SGO Mandū') + '</h1><small>' + (basica ? 'Galpão/Campo · neste aparelho' : 'Sistema de Gestão Operacional') + '</small></div></header>' + avisoDoIcone();
-  var chkOff = '<label class="chave"><input type="checkbox" id="chk-off"' + (db.modoOffline ? ' checked' : '') + '>' +
-       '<div><b>Galpão/Campo</b><span>Receber, abrir e fechar. O que você lança fica guardado neste aparelho e vai para a planilha quando houver rede. Também mostra o estoque por etapa e a ficha de um lote (botão «Ler QR»).</span></div></label>';
-  if (!db.modoOffline || !org0) {                                  /* LU · a lista de seleção no lugar da lista de links (D18 = S) */
-    h += telaGeral(db, chkOff) + '<p class="aviso" id="nota-conta">Entre com uma conta Google (Gmail serve), a mesma que a cooperativa cadastrou no app.</p>';
+  /* B3 (c53 · 18/11/2026 · Mesa r4 `r4-galpao-caixa` = S) · SEM A CAIXA «Galpão/Campo» E SEM O «Preparar»: o aparelho que conhece a organização abre o Galpão/Campo;
+     se ainda não guardou os cadastros, guarda sozinho na 1ª abertura com sinal (com barra) e, sem sinal, diz o que falta. `?lista=1` mostra a lista («Trocar de organização»). */
+  var org0 = paramDaUrl(location.search, 'lista') ? null : orgDoInicio_(db), cad0 = org0 && db.cadastros && db.cadastros[org0.id];
+  var basica = !!cad0 && !prepConferindo_(org0);                /* OFF5 · com os cadastros no aparelho o Início é a Básica (mockup 07/10) */
+  var h = '<header><img class="marca-u" alt="Mandū" width="62" height="84" src="data:image/png;base64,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"><div><h1>' + (org0 ? esc(org0.nome) : 'SGO Mandū') + '</h1><small>' + (org0 ? 'Galpão/Campo · neste aparelho' : 'Sistema de Gestão Operacional') + '</small></div></header>' + avisoDoIcone();
+  if (!org0) {                                                     /* LU · a lista de seleção no lugar da lista de links (D18 = S) */
+    pararAuto(true);
+    h += telaGeral(db) + '<p class="aviso" id="nota-conta">Entre com uma conta Google (Gmail serve), a mesma que a cooperativa cadastrou no app.</p>';
     app.innerHTML = textoVisivel_(h); ligarInicio(); ligarGeral(); return;
   }
-  if (!basica) h += chkOff;
-  var org = orgAtual(), cad = db.cadastros && db.cadastros[org.id];
+  var org = org0, cad = cad0;
   var fila = (db.fila || []).filter(function(i){ return i.org === org.id; });
   var pend = fila.filter(function(i){ return i.estado === 'guardado'; });
   var lista = orgsOffline();
-  if (!cad) {
-    h += '<p class="lbl">Organização</p>' + (lista.length > 1 ?
-         '<select class="txt" id="sel-org">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>' :
-         '<div><b>' + esc(org.nome) + '</b></div>');
-    h += '<div class="faixa" style="margin-top:12px"><span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
-         '<span class="pill">cadastros: ainda não</span></div>';
-    h += '<p class="aviso" style="margin:0 0 12px">Para lançar sem rede, o aparelho precisa guardar uma vez as comunidades, famílias e produtos desta organização. Faça isso agora, com sinal.</p>' +
-         '<button class="grande" id="btn-preparar">Preparar o Galpão/Campo</button>';
-    app.innerHTML = textoVisivel_(h); ligarInicio(); return;
+  if (!basica) {                                                   /* sem os cadastros (ou acabando de conferi-los): a preparação, que anda sozinha */
+    pararAuto(true);
+    h += (lista.length > 1 && !cad ? '<select class="txt" id="sel-org" aria-label="Organização" style="margin:0 0 12px">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>' : '') +
+         preparoHtml_(db, org, 'inicio') + rodapeInicio_(org, !cad);
+    app.innerHTML = textoVisivel_(h); ligarInicio(); ligarPreparo_(org); return;
   }
   h += telaInicioBasica(db, org, cad, pend, fila, lista);
-  h += chkOff.replace('class="chave"', 'class="chave" style="margin-top:16px"');
-  h += sairHtml_();
+  h += rodapeInicio_(org, false);
   app.innerHTML = textoVisivel_(h); ligarInicio();
   agendarAuto();
+}
+
+/* ══ B3 · A ENTRADA SEM A CAIXA (c53 · 18/11/2026 · H10-980) ═══════════════════════════════════════════════════════
+   ANTES: a caixa «Galpão/Campo» (`db.modoOffline`) + o botão «Preparar o Galpão/Campo» + uma espera sem barra — 3 passos que ninguém entendia.
+   AGORA: o aparelho decide sozinho. Quem conhece a organização abre o Galpão/Campo; o app inteiro (online) fica a um toque («Abrir o app completo»).
+   · `db.modoOffline` NÃO é mais escrito nem pedido. Aparelho de antes que tinha `true` continua igual (mesma organização de antes); `false`/ausente passa
+     a abrir o Galpão/Campo da organização que ele já usava. A fila, os cadastros e o operador não são tocados por esta troca (teste-entrada-sem-caixa).
+   · A organização do Início: a escolhida (`db.orgOffline`), senão a última usada, senão a única que o aparelho conhece. Mais de uma e nenhuma escolhida → a lista.
+   · A preparação (guardar comunidades, famílias e produtos) é a MESMA ida ao /exec de antes (`enviar(true)`), só que começa sozinha — uma tentativa por
+     abertura da página (marca `lu_prep_v1` no sessionStorage: se a volta não trouxer os cadastros, a tela oferece «Tentar de novo», nunca um laço).
+   · A barra é MEDIDA, não animada: 4 passos reais (sinal · pedido à planilha · cadastros recebidos · guardados e conferidos item a item, lidos de volta do aparelho). */
+function orgDoInicio_(db){
+  var lista = orgsOffline().filter(function(o){ return !o.historico; }); if (!lista.length) return null;
+  var a = achaOrg(db.orgOffline), b = achaOrg(ultima);
+  var o = lista.find(function(x){ return a && x.id === a.id; }) || lista.find(function(x){ return b && x.id === b.id; });
+  if (o) return o;
+  if (db.modoOffline === true) return lista[0];                    /* aparelho de antes da c53 com a caixa marcada: a mesma organização que ele já abria */
+  return lista.length === 1 ? lista[0] : null;
+}
+var CH_PREP = 'lu_prep_v1', PREP = null;                           /* PREP = a conferência em curso depois da volta: { org, grupos:[{id, nome, total, ok}], fim, falhou } */
+var PREP_GRUPOS = [['comunidades', 'comunidades', 'comunidade'], ['familias', 'famílias', 'família'], ['materias', 'produtos', 'produto']];
+var PREP_FATIA = 25;                                                /* itens conferidos por passo da conferência */
+function prepMarca_(v){ if (v === undefined) { try { return JSON.parse(sess(CH_PREP)) || null; } catch(e){ return null; } } sess(CH_PREP, v === null ? null : JSON.stringify(v)); return v; }
+/* o percentual: 25 % por passo concluído; o 4º passo anda com os itens conferidos de verdade (lidos de volta do aparelho) */
+function prepPct_(e){
+  var p = 0; if (!e || !e.sinal) return 0; p = 25;
+  if (!e.pediu) return p; p = 50;
+  if (!e.chegou) return p; p = 75;
+  return Math.min(100, p + Math.floor(25 * (e.total > 0 ? Math.min(e.conferidos, e.total) / e.total : (e.fim ? 1 : 0))));
+}
+function prepEstado_(org){
+  var m = prepMarca_(), meu = m && m.org === org.id, c = PREP && PREP.org === org.id ? PREP : null, total = 0, okk = 0;
+  if (c) c.grupos.forEach(function(g){ total += g.total; okk += g.ok; });
+  return { sinal: !!navigator.onLine || !!c, pediu: !!c || !!(meu && m.fase === 'pediu'), chegou: !!c, total: total, conferidos: okk, fim: !!(c && c.fim),
+           fase: c ? (c.fim ? 'pronto' : 'conferindo') : (meu && m.fase === 'falhou') ? 'falhou' : (meu && m.fase === 'parou') ? 'parou' : (meu && m.fase === 'cheio') ? 'cheio' : !navigator.onLine ? 'sem-sinal' : (meu && m.fase === 'pediu') ? 'falhou' : 'indo' };
+}
+function prepConferindo_(org){ return !!(PREP && org && PREP.org === org.id && !PREP.visto); }
+/* a volta do /exec: chegaram os cadastros → monta a conferência (os totais vêm do que FOI LIDO DE VOLTA do aparelho, não do pacote) */
+function prepVolta_(orgId, chegou, cheio){
+  var m = prepMarca_(); if (!m || m.org !== orgId || m.fase !== 'pediu') return;      /* só a volta de uma preparação que ESTA aba pediu */
+  if (cheio) { prepMarca_({ org:orgId, fase:'cheio' }); return; }
+  if (!chegou) { prepMarca_({ org:orgId, fase:'falhou' }); return; }
+  var cad = (ler().cadastros || {})[orgId] || {};
+  PREP = { org:orgId, fim:false, visto:false, grupos: PREP_GRUPOS.map(function(g){ return { id:g[0], nome:g[1], um:g[2], total: Array.isArray(cad[g[0]]) ? cad[g[0]].length : 0, ok:0 }; }) };
+  prepMarca_(null);
+  if (!PREP.grupos.some(function(g){ return g.total > 0; })) PREP.fim = true;
+}
+/* um passo da conferência: lê de volta do aparelho e conta os próximos PREP_FATIA itens que estão lá, inteiros. Devolve true enquanto falta. */
+function prepPasso_(){
+  if (!PREP || PREP.fim) return false;
+  var cad = (ler().cadastros || {})[PREP.org] || {}, resta = PREP_FATIA;
+  PREP.grupos.forEach(function(g){
+    var arr = Array.isArray(cad[g.id]) ? cad[g.id] : [];
+    while (resta > 0 && g.ok < g.total) { var x = arr[g.ok]; if (!(Array.isArray(x) && String(x[0] == null ? '' : x[0]).trim())) { PREP.falhou = true; g.total = g.ok; break; } g.ok++; resta--; }
+  });
+  if (PREP.grupos.every(function(g){ return g.ok >= g.total; })) PREP.fim = true;
+  return !PREP.fim;
+}
+function prepContagem_(){ return PREP ? PREP.grupos.map(function(g){ return g.ok + ' ' + (g.ok === 1 ? g.um : g.nome); }).join(' · ') : ''; }
+function prepBarraHtml_(pct, rot){
+  return '<div class="prep-barra" id="prep-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(rot) + '"><i style="width:' + pct + '%"></i></div>' +
+         '<p class="prep-pct"><b id="prep-pct">' + pct + ' %</b><span id="prep-rot">' + esc(rot) + '</span></p>';
+}
+function prepPassosHtml_(e){
+  var n = !e.sinal ? 0 : !e.pediu ? 1 : !e.chegou ? 2 : e.fim ? 4 : 3;
+  var txt = ['Sinal conferido', 'Cadastros pedidos à planilha', 'Cadastros recebidos', 'Guardados e conferidos neste aparelho'];
+  return '<ol class="prep-passos" id="prep-passos">' + txt.map(function(t, i){ return '<li class="' + (i < n ? 'feito' : i === n ? 'agora' : '') + '">' + t + (i === 3 && e.chegou ? '<small id="prep-contagem">' + esc(prepContagem_()) + '</small>' : '') + '</li>'; }).join('') + '</ol>';
+}
+/* a tela da preparação, em 6 estados: indo · conferindo · pronto · sem-sinal · falhou (ou parou) · cheio. `onde` = 'inicio' | 'ficha' */
+function preparoHtml_(db, org, onde){
+  var e = prepEstado_(org), pct = prepPct_(e), nome = esc(org.nome), h = '<section class="prep" id="prep" data-fase="' + e.fase + '" data-pct="' + pct + '">';
+  var guardados = (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; }).length;
+  var fila = guardados ? '<p class="prep-nota" id="prep-fila"><b>' + guardados + (guardados === 1 ? ' lançamento guardado' : ' lançamentos guardados') + '</b> neste aparelho ' + (guardados === 1 ? 'continua' : 'continuam') + ' aqui e vão para a planilha no próximo envio.</p>' : '';
+  if (e.fase === 'indo' || e.fase === 'conferindo' || e.fase === 'pronto') {
+    h += '<h2 id="prep-tit">' + (e.fase === 'pronto' ? 'Aparelho pronto' : 'Preparando este aparelho') + '</h2>' +
+         '<p class="prep-txt">' + (e.fase === 'pronto' ? 'Já dá para receber, abrir, fechar e ler QR, mesmo sem sinal.' : 'Guardando as comunidades, as famílias e os produtos de ' + nome + ' para lançar mesmo sem sinal. É uma vez só.') + '</p>' +
+         prepBarraHtml_(pct, e.fase === 'indo' ? 'buscando na planilha' : e.fase === 'conferindo' ? 'conferindo o que chegou' : 'tudo guardado') + prepPassosHtml_(e) +
+         (e.fase === 'indo' ? '<p class="prep-nota" id="prep-google">A página da planilha aparece por uns segundos e volta sozinha para cá.</p><p class="lu-centro"><button class="lu-linkpeq" id="prep-parar">Agora não</button></p>' : '') +
+         (e.fase === 'pronto' ? '<button class="grande lu-gap" id="prep-comecar">Começar</button>' : '');
+  } else if (e.fase === 'sem-sinal') {
+    h += '<div class="faixa"><span class="pill off" id="pill-rede">sem rede</span></div><h2 id="prep-tit">Falta sinal para preparar este aparelho</h2>' +
+         '<p class="prep-txt"><b>O que falta:</b> guardar aqui as comunidades, as famílias e os produtos de ' + nome + '. É uma vez só, e precisa de sinal.</p>' +
+         '<p class="prep-txt" id="prep-da-para"><b>O que já dá para fazer:</b> deixe esta tela aberta e vá para onde o sinal pega. Quando ele voltar, o aparelho se prepara sozinho.</p>' + fila +
+         '<button class="grande sec lu-gap" id="prep-denovo">Tentar de novo</button>';
+  } else if (e.fase === 'cheio') {
+    h += '<h2 id="prep-tit">O aparelho não conseguiu guardar</h2><p class="prep-txt">Os cadastros de ' + nome + ' chegaram, mas não couberam neste aparelho. Libere espaço (apague fotos ou aplicativos que não usa) e tente de novo.</p>' + fila +
+         '<button class="grande lu-gap" id="prep-denovo">Tentar de novo</button>';
+  } else {
+    h += '<h2 id="prep-tit">' + (e.fase === 'parou' ? 'A preparação ficou para depois' : 'Não deu para preparar agora') + '</h2>' +
+         '<p class="prep-txt">' + (e.fase === 'parou' ? 'Este aparelho ainda não guardou as comunidades, as famílias e os produtos de ' + nome + '. Sem isso não dá para lançar nem ler QR aqui.' :
+           'A planilha não respondeu, ou a conta Google não entrou. Nada se perdeu. Confira o sinal e a conta (a que a cooperativa cadastrou) e tente de novo.') + '</p>' + fila +
+         '<button class="grande lu-gap" id="prep-denovo">' + (e.fase === 'parou' ? 'Preparar agora' : 'Tentar de novo') + '</button>';
+  }
+  return h + '</section>';
+}
+/* o rodapé do Início: a porta para o app inteiro (online), o Hub (só na preparação: a Básica já o traz) e o «Sair» */
+function rodapeInicio_(org, comHub){
+  return '<p class="lu-aviso lu-centro" id="rodape-inicio"><button class="lu-linkpeq" id="link-app-completo" data-app-completo="' + esc(org.id) + '">Abrir o app completo ›</button>' +
+         (orgsOffline().length > 1 ? ' &nbsp;·&nbsp; <button class="lu-linkpeq" id="link-trocar-org">Trocar de organização</button>' : '') + '</p>' + (comHub ? hubHtml(org) : '') + sairHtml_();
+}
+/* a ida: marca a tentativa ANTES de navegar (a volta sem cadastros cai em «Tentar de novo», nunca em laço) e vai ao /exec pelo caminho de sempre */
+function prepararAgora_(org){
+  if (!org || !org.offline) return false;
+  if (!navigator.onLine) { render(); return false; }
+  prepMarca_({ org:org.id, fase:'pediu', em:new Date().toISOString() });
+  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(function(){}); } catch(e){} }
+  mudar(function(d){ d.orgOffline = org.id; });
+  enviar(true);
+  return true;
+}
+function ligarPreparo_(org){
+  var e = prepEstado_(org);
+  clearTimeout(ligarPreparo_._t);
+  var bd = luEl('prep-denovo'); if (bd) bd.onclick = function(){ prepMarca_(null); render(); if (!navigator.onLine) toast('Ainda sem sinal.'); };
+  var bp = luEl('prep-parar'); if (bp) bp.onclick = function(){ clearTimeout(ligarPreparo_._t); prepMarca_({ org:org.id, fase:'parou' }); render(); };
+  var bc = luEl('prep-comecar'); if (bc) bc.onclick = function(){ clearTimeout(ligarPreparo_._t); if (PREP) PREP.visto = true; render(); };
+  if (e.fase === 'indo') ligarPreparo_._t = setTimeout(function(){ if (luEl('prep') && prepEstado_(org).fase === 'indo') prepararAgora_(org); }, 1200);     /* 1,2 s para a tela aparecer e dar tempo do «Agora não» */
+  if (e.fase === 'conferindo') ligarPreparo_._t = setTimeout(function(){ prepPasso_(); render(); }, 60);
+  if (e.fase === 'pronto') ligarPreparo_._t = setTimeout(function(){ if (PREP && !PREP.visto && luEl('prep-comecar')) { PREP.visto = true; render(); } }, 2500);
 }
 
 /* ══ OFF5 · INÍCIO DA BÁSICA ═══════════════════════════════════════════════════════════════════
@@ -1020,14 +1148,9 @@ function telaB2_(db, org, cad, proj, fila, fuso){
 }
 
 function ligarInicio(){
-  var chk = document.getElementById('chk-off');
-  if (chk) chk.onchange = function(){
-    mudar(function(db){ db.modoOffline = chk.checked; });
-    if (chk.checked && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
-    render();
-  };
-  var sel = document.getElementById('sel-org'); if (sel) sel.onchange = function(){ mudar(function(db){ db.orgOffline = sel.value; }); render(); };
-  var bp = document.getElementById('btn-preparar'); if (bp) bp.onclick = function(){ enviar(true); };
+  var sel = document.getElementById('sel-org'); if (sel) sel.onchange = function(){ mudar(function(db){ db.orgOffline = sel.value; }); prepMarca_(null); render(); };
+  var lac = document.getElementById('link-app-completo'); if (lac) lac.onclick = function(){ abrirAppCompleto_(achaOrg(lac.getAttribute('data-app-completo'))); };
+  var lto = document.getElementById('link-trocar-org'); if (lto) lto.onclick = paraALista;
   var br = document.getElementById('btn-receber'); if (br) br.onclick = function(){ TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render(); };
   var ba = document.getElementById('btn-abrir'); if (ba) ba.onclick = function(){ TELA = { nome:'abrir', form:{ etapa:'', lotes:{}, obs:'' } }; render(); };
   var bf = document.getElementById('btn-fechar'); if (bf) bf.onclick = function(){ TELA = { nome:'fechar', form:{ op:'', pesoSaida:'', principal:'', subs:['','',''], obs:'' } }; render(); };
@@ -1115,8 +1238,7 @@ function autoDesligado(){ try { return localStorage.getItem('estoque_auto_off') 
 /* o que o automático enviaria agora: 'fila' | 'cadastros' | '' (nada) */
 function autoPrecisa(){
   if (autoDesligado() || sess('estoque_auto') || !navigator.onLine || TELA.nome !== 'inicio') return '';
-  var db = ler(); if (!db.modoOffline) return '';
-  var org = orgAtual(), cad = org && db.cadastros && db.cadastros[org.id]; if (!cad || !org.offline) return '';
+  var db = ler(), org = orgAtual(), cad = org && db.cadastros && db.cadastros[org.id]; if (!cad || !org.offline) return '';
   if ((db.fila || []).some(function(i){ return i.org === org.id && i.estado === 'guardado'; })) return 'fila';
   var idade = Date.now() - Date.parse(cad.geradoEm);
   return (idade <= CADASTROS_VELHOS_H * 3600e3) ? '' : 'cadastros';            /* data ilegível = velho */
@@ -1315,9 +1437,9 @@ function infoLoteDaFila_(cad, cod, produtoPadrao){
 function linhaFila(i, fila, fuso){
   var p = i.payload || {}, cad = (ler().cadastros || {})[i.org] || {}, titulo = '', det = '', detH = null;
   if (i.tipo === 'receber') {
-    var tr = p.itens.reduce(function(a, x){ return a + x.kg; }, 0);
-    titulo = 'Receber · ' + p.produto + ' · ' + kgTxt(tr) + ' kg';
-    det = p.itens.length + ' família(s) · ' + (p.comunidadeNome || '');
+    var its = p.itens || [], tr = its.reduce(function(a, x){ return a + (Number(x.kg) || 0); }, 0);      /* B3 · o Início agora abre para todo aparelho: item antigo ou torto na fila não pode derrubar a tela */
+    titulo = 'Receber · ' + (p.produto || 'entrega') + ' · ' + kgTxt(tr) + ' kg';
+    det = its.length + ' família(s) · ' + (p.comunidadeNome || '');
   } else if (i.tipo === 'abrir') {
     var ta = (p.lotes || []).reduce(function(a, x){ return a + (Number(x.kg) || 0); }, 0);
     titulo = 'Abrir ' + (p.etapaNome || p.etapa) + ' · ' + kgTxt(ta) + ' kg';
@@ -1710,9 +1832,10 @@ function telaFicha(db){
   var cad = db.cadastros && db.cadastros[org.id];
   var atualizar = rede ? '<div class="col-acoes"><button class="grande sec" id="btn-atualizar">Atualizar agora</button></div>' : '<p class="aviso">Sem rede agora. Quando o sinal voltar, toque em «Atualizar agora» para buscar os cadastros mais novos.</p>';
   if (!cad) {                                                                           /* este navegador nunca guardou os cadastros daquela organização */
+    /* B3 · sem o botão «Buscar os cadastros»: com sinal, o aparelho se prepara sozinho (a mesma preparação do Início) e volta para esta ficha */
     return h + '<p class="aviso" id="ficha-msg">Este aparelho (neste navegador) ainda não guardou os cadastros de ' + esc(org.nome) + ', então não tenho de onde tirar a ficha do lote.</p>' +
-      '<p class="aviso" id="ficha-iphone">No iPhone, a câmera do celular abre o link no Safari, que não é a lançadora que você usa. <b>Abra a lançadora que você usa (a da tela de início) e toque em «Ler QR».</b></p>' +
-      (rede ? '<div class="col-acoes"><button class="grande" id="btn-buscar">Buscar os cadastros</button></div>' : '<p class="aviso">Sem rede agora: para buscar os cadastros é preciso sinal.</p>') + ler_outro;
+      preparoHtml_(db, org, 'ficha') +
+      '<p class="aviso" id="ficha-iphone">No iPhone, a câmera do celular abre o link no Safari, que não é a lançadora que você usa. <b>Abra a lançadora que você usa (a da tela de início) e toque em «Ler QR».</b></p>' + ler_outro;
   }
   var ret = quandoTxt(cad.geradoEm, fusoDe(cad));
   h += '<div class="faixa"><span class="pill laranja">' + esc(org.nome) + '</span><span class="pill ' + (rede ? 'on' : 'off') + '">' + (rede ? 'com rede' : 'sem rede') + '</span><span class="pill" id="ficha-retrato">retrato de ' + esc(ret) + '</span></div>';
@@ -1786,7 +1909,7 @@ function ligarFicha(){
   var sair = function(){ limparEndereco(); TELA = { nome: via === 'estoque' ? 'estoque' : 'inicio' }; render(); };
   document.getElementById('btn-voltar').onclick = sair;
   var ba = document.getElementById('btn-atualizar'); if (ba) ba.onclick = function(){ enviar(true); };
-  var bb = document.getElementById('btn-buscar'); if (bb) bb.onclick = function(){ enviar(true); };
+  if (luEl('prep') && org && org.offline && !org.historico) ligarPreparo_(org);                       /* B3 · a ficha sem cadastros se prepara sozinha */
   var bq = document.getElementById('btn-lerqr'); if (bq) bq.onclick = function(){ limparEndereco(); abrirLeitor(); };
   var bu = document.getElementById('btn-usar-abrir'); if (bu) bu.onclick = function(){ limparEndereco(); TELA = { nome:'abrir', form:{ etapa:'', lotes:{}, obs:'', pre: cod } }; render(); };
   var bf = document.getElementById('btn-fechar-op'); if (bf) bf.onclick = function(){ limparEndereco(); TELA = { nome:'fechar', form:{ op: cod, pesoSaida:'', principal:'', subs:['','',''], obs:'' } }; render(); };
@@ -2053,15 +2176,24 @@ function entrar(o){
   if (!o) return;
   if (o.pendente) { toast(o.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
   marcarRecebida(o, true);
-  var db = ler();
-  if (db.modoOffline && o.offline) { mudar(function(d){ d.orgOffline = o.id; }); TELA = { nome:'inicio' }; try { history.replaceState(null, '', location.pathname); } catch(e){} render(); return; }
+  /* B3 · «Abrir» leva ao Galpão/Campo DESTE aparelho (que se prepara sozinho); a base antiga (histórica) nunca vira a organização do aparelho: só abre o app */
+  if (o.offline && !o.historico) { mudar(function(d){ d.orgOffline = o.id; }); paraOInicio_(); return; }
+  abrirAppCompleto_(o);
+}
+/* a porta para o app inteiro (online, todas as telas): a mesma navegação de sempre ao /exec da organização, com a tela «Abrindo» */
+function abrirAppCompleto_(o){
+  if (!o) return;
+  if (o.pendente) { toast(o.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
+  if (!navigator.onLine) { toast('Sem sinal agora. O app completo só abre com sinal.'); return; }
+  pararAuto(true);
   TELA = { nome:'abrindo', org:o.id }; render();
   clearTimeout(entrar._t);
   entrar._t = setTimeout(function(){ if (TELA.nome === 'abrindo' && TELA.org === o.id) location.href = o.url; }, 900);
 }
+function paraOInicio_(){ try { history.replaceState(null, '', location.pathname); } catch(e){} TELA = { nome:'inicio', form:null }; render(); try { window.scrollTo(0, 0); } catch(e){} }
 
 /* ── 1 · LISTA GERAL (Início quando não há versão offline escolhida) ──────────────────────────────── */
-function telaGeral(db, chkOff){
+function telaGeral(db){
   var disp = disponiveis(), adm = ehAdmin(), h = '';
   h += '<div class="faixa"><span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
        (adm ? '<span class="pill laranja" id="pill-admin">administrador</span>' : '') +
@@ -2088,7 +2220,7 @@ function telaGeral(db, chkOff){
        (bg.length ? '<optgroup label="Beta · só para a equipe testar">' + bg.map(opt).join('') + '</optgroup>' : '') + '</select>';
   if (ult && disp.indexOf(ult) >= 0 && db.ultimaEm) h += '<p class="lu-aviso" id="ultima-usada">Última usada: <b>' + esc(ult.nome) + '</b> · ' + esc(quandoTxt(db.ultimaEm, FUSO_PADRAO)) + '</p>';
   h += '<button class="grande lu-gap" id="btn-abrir-geral">Abrir</button>';
-  h += '<div class="lu-gap"></div>' + chkOff;
+  h += '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="btn-app-geral">Abrir o app completo ›</button></p>';
   h += avisoSemSW();
   if (LISTA_ORIGEM === 'fila') h += '<div class="lu-caixa" id="lista-so-fila"><b class="t">Este aparelho saiu da conta</b>Aparecem só as organizações com lançamento esperando envio. Para ver as suas organizações, entre com o Google (com sinal).</div>' + entrarHtml_();
   h += sairHtml_();
@@ -2098,6 +2230,7 @@ function telaGeral(db, chkOff){
 }
 function ligarGeral(){
   var ba = luEl('btn-abrir-geral'); if (ba) ba.onclick = function(){ entrar(achaOrg(luEl('sel-geral').value)); };
+  var bg = luEl('btn-app-geral'); if (bg) bg.onclick = function(){ var o = achaOrg(luEl('sel-geral').value); if (o && !o.pendente) marcarRecebida(o, true); abrirAppCompleto_(o); };
   var lp = luEl('link-painel'); if (lp) lp.onclick = function(){ irPara('?painel=administrador', { nome:'painel' }); };
   var le = luEl('link-equipe'); if (le) le.onclick = function(){ irPara('?painel=administrador', { nome:'painel' }); };   /* H10-277 · a saída do aparelho sem organização para quem é da equipe */
   var ls = luEl('link-sair-admin'); if (ls) ls.onclick = sairAdmin;
@@ -2128,17 +2261,11 @@ function telaSub(db){
       '<div class="lu-caixa" id="sub-desconhecida"><b class="t">Este aparelho ainda não conhece esta organização</b>Entre com a conta Google que a cooperativa cadastrou. É só uma vez: o aparelho passa a lembrar até alguém tocar em «Sair».</div>') +
     (LISTA_ORIGEM !== 'aparelho' ? entrarHtml_() : '') + '<button class="grande sec lu-gap" id="sub-lista">Ver a lista deste aparelho</button>';
   var recebida = (db.recebidas || []).indexOf(o.id) >= 0, direto = recebida || modoIcone();
-  var rede = navigator.onLine, offlinePronto = db.modoOffline && o.offline && db.cadastros && db.cadastros[o.id];
   h += seloBeta(o) ? '<div class="faixa">' + seloBeta(o) + '</div>' : '';
   if (o.pendente) return h + '<p class="lbl" style="margin-top:0">Sua organização</p><p class="lu-nomegrande" id="sub-nome">' + esc(o.nome) + '</p><p class="lu-sub">' + esc(o.local) + '</p>' +
     '<div class="lu-caixa" id="sub-aguardando"><b class="t">Aguardando o app</b>O Estoque desta organização ainda não foi publicado. Quando estiver pronto, este mesmo link passa a abrir. Nada a fazer por enquanto.</div>' +
     '<button class="grande sec lu-gap" id="sub-lista">Ver a lista deste aparelho</button>';
-  if (!rede && !offlinePronto) {
-    return h + '<div class="faixa"><span class="pill off" id="pill-rede">sem rede</span></div><p class="lu-nomegrande" id="sub-nome">' + esc(o.nome) + '</p>' +
-      '<p style="margin:10px 0 0;font-size:16px;font-weight:700" id="sub-sem-sinal">O Estoque precisa de sinal para abrir.</p>' +
-      '<p class="lu-aviso">Quando o sinal voltar, toque em «Tentar de novo». Nada foi perdido.</p><button class="grande sec lu-gap" id="sub-tentar">Tentar de novo</button>' + avisoSemSW();
-  }
-  if (direto) {
+  if (direto) {                                                    /* B3 · só a base antiga chega aqui pelo endereço: as demais vão direto ao Início (`rotaInicial`) */
     return '<div class="lu-abrindo" id="sub-direto"><img alt="Mandū" src="' + GLIFO_URI + '">' + seloBeta(o) + '<p class="q">Abrindo</p><p class="nome" id="sub-nome">' + esc(o.nome) + '</p><p class="cid">' + esc(o.local) + '</p>' +
       '<div class="lu-barra"><i></i></div>' +
       '<button class="lu-linkpeq" id="sub-outra">Trocar de organização</button>' +
@@ -2160,7 +2287,6 @@ function ligarSub(){
   var o = achaOrg(TELA.org); if (o && !o.pendente) manifestoDaOrg(o);
   var sl = luEl('sub-lista'); if (sl) sl.onclick = paraALista;
   var so = luEl('sub-outra'); if (so) so.onclick = function(){ clearTimeout(entrar._t); paraALista(); };
-  var st = luEl('sub-tentar'); if (st) st.onclick = function(){ if (navigator.onLine) render(); else toast('Ainda sem sinal.'); };
   var sa = luEl('sub-abrir'); if (sa) sa.onclick = function(){ entrar(o); };
   var si = luEl('sub-inst'); if (si) si.onclick = function(){
     if (PROMPT_INSTALAR) { PROMPT_INSTALAR.prompt(); PROMPT_INSTALAR = null; return; }
@@ -2176,8 +2302,7 @@ function ligarSub(){
 /* a entrada automática da sub-lançadora: sem passar pela tela «Abrindo» de novo, e SEM deixar a sub-lançadora no histórico */
 function entrarDireto(o){
   marcarRecebida(o, true);
-  var db = ler();
-  if (db.modoOffline && o.offline) { mudar(function(d){ d.orgOffline = o.id; }); paraALista(); return; }
+  if (o.offline && !o.historico) { mudar(function(d){ d.orgOffline = o.id; }); paraOInicio_(); return; }
   location.replace(o.url);
 }
 
@@ -2373,21 +2498,24 @@ function rotaInicial(){
   if (paramDaUrl(q, 'sonda')) { TELA = { nome:'sonda' }; return; }
   if (paramDaUrl(q, 'painel') === 'administrador' || paramDaUrl(q, 'admin') === '1') { entrarAdmin(); aplicarNomes(); TELA = { nome:'painel' }; return; }
   var org = paramDaUrl(q, 'org');
-  if (org && !paramDaUrl(q, 'lote')) { TELA = { nome:'sub', org:org }; return; }
-  if (!paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista') && !ler().modoOffline) {
-    /* H10-284 · nas próximas visitas abre direto na organização escolhida (guardada neste aparelho); `?lista=1` mostra a lista de novo.
-       A organização histórica e a que ainda não tem app nunca abrem sozinhas. */
-    if (ehAdmin()) { aplicarNomes(); TELA = { nome:'painel' }; return; }   /* H10-341 · aparelho do administrador abre o Painel, nunca uma organização sozinho */
-    var u = achaOrg(ultima);
-    if (u && !u.pendente && !u.historico && disponiveis().indexOf(u) >= 0) { TELA = { nome:'sub', org:u.id }; return; }
+  if (org && !paramDaUrl(q, 'lote')) {
+    /* B3 · o link (ou o ícone) de uma organização que o aparelho JÁ recebeu abre direto o Galpão/Campo dela, sem a espera do «Abrindo».
+       1ª vez (ainda não recebida, fora do ícone), base antiga e «aguardando o app» seguem pela sub-lançadora. */
+    var oo = achaOrg(org);
+    if (oo && oo.offline && !oo.historico && ((ler().recebidas || []).indexOf(oo.id) >= 0 || modoIcone())) {
+      marcarRecebida(oo, true); mudar(function(d){ d.orgOffline = oo.id; }); TELA = { nome:'inicio', form:null }; return;
+    }
+    TELA = { nome:'sub', org:org }; return;
   }
-  TELA = { nome:'inicio', form:null };
+  /* H10-341 · aparelho do administrador abre o Painel, nunca uma organização sozinho (o que já usava o Galpão/Campo com a caixa marcada segue no Galpão/Campo) */
+  if (!paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista') && ehAdmin() && ler().modoOffline !== true) { aplicarNomes(); TELA = { nome:'painel' }; return; }
+  TELA = { nome:'inicio', form:null };                             /* o Início decide: o Galpão/Campo da organização do aparelho (`orgDoInicio_`) ou a lista */
 }
 function classeDaTela(nome){
   if (nome === 'painel') return 'cartao lu-largo';
   if (nome === 'sonda') return 'cartao lu-medio';
   if (nome === 'sub' || nome === 'abrindo') return 'cartao lu-estreito';
-  if (nome === 'inicio') { var db = ler(); return (db.modoOffline && orgAtual()) ? ((db.cadastros && db.cadastros[orgAtual().id] && b2Ativo()) ? 'cartao lu-largo' : 'cartao') : 'cartao lu-estreito'; }
+  if (nome === 'inicio') { var db = ler(), o = paramDaUrl(location.search, 'lista') ? null : orgDoInicio_(db), c = o && db.cadastros && db.cadastros[o.id] && !prepConferindo_(o); return c ? (b2Ativo() ? 'cartao lu-largo' : 'cartao') : 'cartao lu-estreito'; }
   return 'cartao';
 }
 
