@@ -887,7 +887,7 @@ function prepPct_(e){
 }
 function prepEstado_(org){
   var m = prepMarca_(), meu = m && m.org === org.id, c = PREP && PREP.org === org.id ? PREP : null, total = 0, okk = 0;
-  if (c) c.grupos.forEach(function(g){ total += g.total; okk += g.ok; });
+  if (c) c.grupos.forEach(function(g){ total += g.total; okk += g.i; });
   return { sinal: !!navigator.onLine || !!c, pediu: !!c || !!(meu && m.fase === 'pediu'), chegou: !!c, total: total, conferidos: okk, fim: !!(c && c.fim),
            fase: c ? (c.fim ? 'pronto' : 'conferindo') : (meu && m.fase === 'falhou') ? 'falhou' : (meu && m.fase === 'parou') ? 'parou' : (meu && m.fase === 'cheio') ? 'cheio' : !navigator.onLine ? 'sem-sinal' : (meu && m.fase === 'pediu') ? 'falhou' : 'indo' };
 }
@@ -898,19 +898,21 @@ function prepVolta_(orgId, chegou, cheio){
   if (cheio) { prepMarca_({ org:orgId, fase:'cheio' }); return; }
   if (!chegou) { prepMarca_({ org:orgId, fase:'falhou' }); return; }
   var cad = (ler().cadastros || {})[orgId] || {};
-  PREP = { org:orgId, fim:false, visto:false, grupos: PREP_GRUPOS.map(function(g){ return { id:g[0], nome:g[1], um:g[2], total: Array.isArray(cad[g[0]]) ? cad[g[0]].length : 0, ok:0 }; }) };
+  PREP = { org:orgId, fim:false, visto:false, grupos: PREP_GRUPOS.map(function(g){ return { id:g[0], nome:g[1], um:g[2], total: Array.isArray(cad[g[0]]) ? cad[g[0]].length : 0, i:0, ok:0 }; }) };
   prepMarca_(null);
   if (!PREP.grupos.some(function(g){ return g.total > 0; })) PREP.fim = true;
 }
-/* um passo da conferência: lê de volta do aparelho e conta os próximos PREP_FATIA itens que estão lá, inteiros. Devolve true enquanto falta. */
+/* um passo da conferência: lê de volta do aparelho e passa pelos próximos PREP_FATIA itens (`i` = conferidos, `ok` = os que estão lá, inteiros, com identificação).
+   O que o aparelho não tem não é contado: se a leitura de volta traz menos do que chegou, o total encolhe. Devolve true enquanto falta. */
 function prepPasso_(){
   if (!PREP || PREP.fim) return false;
   var cad = (ler().cadastros || {})[PREP.org] || {}, resta = PREP_FATIA;
   PREP.grupos.forEach(function(g){
     var arr = Array.isArray(cad[g.id]) ? cad[g.id] : [];
-    while (resta > 0 && g.ok < g.total) { var x = arr[g.ok]; if (!(Array.isArray(x) && String(x[0] == null ? '' : x[0]).trim())) { PREP.falhou = true; g.total = g.ok; break; } g.ok++; resta--; }
+    if (arr.length < g.total) g.total = Math.max(arr.length, g.i);
+    while (resta > 0 && g.i < g.total) { var x = arr[g.i]; if (Array.isArray(x) && String(x[0] == null ? '' : x[0]).trim()) g.ok++; g.i++; resta--; }
   });
-  if (PREP.grupos.every(function(g){ return g.ok >= g.total; })) PREP.fim = true;
+  if (PREP.grupos.every(function(g){ return g.i >= g.total; })) PREP.fim = true;
   return !PREP.fim;
 }
 function prepContagem_(){ return PREP ? PREP.grupos.map(function(g){ return g.ok + ' ' + (g.ok === 1 ? g.um : g.nome); }).join(' · ') : ''; }
