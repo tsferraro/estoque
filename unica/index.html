@@ -175,8 +175,19 @@
   .erro-txt{color:var(--erro);font-weight:700}
   .col-acoes{display:flex;flex-direction:column;gap:10px;margin:12px 0 0}
   /* OFF5 · a Básica no aparelho (mockup 07/10) */
-  .sync{display:flex;align-items:center;justify-content:center;width:100%;border:1.5px solid var(--orange);background:var(--orange-bg);color:var(--orange-dark);border-radius:12px;padding:13px 10px;font-weight:700;font-size:15px;position:sticky;top:8px;z-index:6;margin:0 0 12px;box-shadow:0 2px 10px rgba(14,42,71,.10);line-height:1.25;text-align:center}
-  .sync.pend{background:var(--orange);color:#fff}
+  /* c54 · revisão de uso de 19/11 (rec. 1) · o «Sincronizar» se lê como BOTÃO: ícone (pelo CSS, o rótulo segue começando por «Sincronizar»), UMA linha, a contagem numa
+     etiqueta separada do verbo (a hora dos dados fica na pílula de baixo, uma vez só). Cheio no laranja-escuro só quando há o que enviar E há sinal (branco sobre #B24D00 = 5,31 : 1;
+     o laranja da marca dava 2,81 : 1). Sem sinal ele deixa de parecer acionável (tracejado, sem sombra, ícone riscado): o toque segue respondendo com o aviso de «sem rede». */
+  .sync{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:1.5px solid var(--orange-dark);background:#fff;color:var(--orange-dark);border-radius:12px;padding:13px 10px;font-weight:700;font-size:15px;position:sticky;top:8px;z-index:6;margin:0 0 12px;box-shadow:0 2px 10px rgba(14,42,71,.14);line-height:1.25;text-align:center;white-space:nowrap}
+  .sync::before{content:"";flex:none;width:20px;height:20px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B24D00' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3C/svg%3E")}
+  .sync-n{flex:none;border-radius:999px;padding:2px 10px;font-size:14px;line-height:1.3;background:var(--orange-bg);color:var(--orange-dark)}
+  .sync.pend{background:var(--orange-dark);color:#fff}
+  .sync.pend::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3C/svg%3E")}
+  .sync.pend .sync-n{background:#fff}
+  .sync.sem-sinal{background:var(--bg);border:1.5px dashed #8A93A0;color:var(--text2);box-shadow:none}
+  .sync.sem-sinal::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6472' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3Cpath d='M4 4l16 16' stroke='%23F7F8FA' stroke-width='6'/%3E%3Cpath d='M4 4l16 16'/%3E%3C/svg%3E")}
+  .sync.sem-sinal .sync-n{background:var(--orange-bg)}
+  .sync:not(.sem-sinal):active{filter:brightness(.9)}
   .faixa-auto{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--orange);background:#fff;border-radius:12px;padding:9px 12px;margin:0 0 12px;font-size:14px;font-weight:700;color:var(--orange-dark)}
   .faixa-auto button{border:1.5px solid var(--orange);background:var(--orange-bg);color:var(--orange-dark);border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px}
   .sec{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:12px 0 0;background:#fff}
@@ -1135,9 +1146,9 @@ function reguaHtml(rows){
 }
 function telaInicioBasica(db, org, cad, pend, fila, lista){
   var proj = projecao(db, org), fuso = fusoDe(cad), h = '';
-  var ret = quandoTxt(cad.geradoEm, fuso), hora = horaTxt(cad.geradoEm, fuso);
+  var ret = quandoTxt(cad.geradoEm, fuso);
   /* B7 · o botão do TOPO, sempre visível: um toque = Enviar + Atualizar cadastros numa ida só ao /exec (a página de envio já manda os cadastros depois dos itens) */
-  h += '<button class="sync' + (pend.length ? ' pend' : '') + '" id="btn-enviar">Sincronizar · ' + (pend.length ? pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + ' · ' : '') + 'retrato de ' + esc(hora) + '</button>';
+  h += '<button class="sync' + (pend.length ? ' pend' : '') + (navigator.onLine ? '' : ' sem-sinal') + '" id="btn-enviar">Sincronizar' + (pend.length ? ' <span class="sync-n" id="sync-n">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>' : '') + '</button>';
   h += '<div id="slot-auto"></div>';
   if (lista.length > 1) h += '<select class="txt" id="sel-org" style="margin:0 0 10px">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>';
   h += '<div class="faixa">' + seloBeta(org) + '<span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
