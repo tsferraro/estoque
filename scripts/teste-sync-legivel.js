@@ -8,6 +8,8 @@
  *       Agora: ícone pelo CSS, UMA linha, a contagem numa etiqueta separada do verbo (sem a hora, que já está na pílula), contraste ≥ 4,5 : 1 nos 3 estados,
  *       e sem sinal ele deixa de ficar cheio (o toque segue respondendo «Sem rede»).
  *   2 · 3 textos mandavam tocar em «Atualizar cadastros», botão que não existe no Início (a ação se chama «Sincronizar»); e «1 lançamento guardado… continua aqui e vão».
+ *   3 · no celular, 5 alvos ficavam abaixo do piso de 44 px do próprio projeto (filtros de 25 px, «Estoque por etapa» de 40, «Cancelar» de 30, «‹ voltar» de 25, links do rodapé
+ *       de 32 a 37) e o aviso flutuante engolia o toque. As regras que o tablet já tinha saíram de dentro do `min-width:768px`: valem em toda largura.
  * O contraste é calculado aqui pelas cores declaradas no CSS (fórmula da WCAG); a altura e a quebra de linha de verdade saem nos prints da prévia (`scripts/previa-c53.js`).
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho. */
 const fs = require('fs'), path = require('path');
@@ -24,11 +26,14 @@ const b64url = t => Buffer.from(t, 'utf8').toString('base64').replace(/\+/g, '-'
 const vis = h => String(h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* o CSS declarado de um seletor (a 1ª regra `sel{…}` do <style>), as variáveis do `:root` e o contraste da WCAG entre duas cores declaradas */
-const regra = (css, sel) => { const m = new RegExp('(?:^|[}\\s])' + sel.replace(/[.#:]/g, '\\$&') + '\\{([^}]*)\\}').exec(css); return m ? m[1] : ''; };
+const regra = (css, sel) => { const m = new RegExp('(?:^|[}\\s])' + sel.replace(/[.#:+]/g, '\\$&') + '\\{([^}]*)\\}').exec(css); return m ? m[1] : ''; };
 const prop = (r, p) => { const m = new RegExp('(?:^|;)' + p + ':([^;]+)').exec(r); return m ? m[1].trim() : ''; };
 const px = (r, p) => { const m = /^([\d.]+)px/.exec(prop(r, p)); return m ? +m[1] : null; };
 const hex = (css, v) => { const m = /^var\((--[\w-]+)\)/.exec(v); if (m) { const d = new RegExp(m[1] + ':(#[0-9A-Fa-f]{3,6})').exec(regra(css, ':root')); v = d ? d[1] : ''; }
   const h = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})\b/.exec(v); return h ? (h[1].length === 3 ? h[1].replace(/./g, '$&$&') : h[1]).toUpperCase() : ''; };
+/* o CSS que vale em TODA largura (sem os blocos `@media`) e a maior `min-height` declarada para um seletor, sozinho ou em lista (`.bt,.tudo{…}`) */
+const semMedia = css => { let o = '', i = 0; for (;;) { const k = css.indexOf('@media', i); if (k < 0) return o + css.slice(i); o += css.slice(i, k); let j = css.indexOf('{', k), n = 1; for (j++; j < css.length && n; j++) { if (css[j] === '{') n++; else if (css[j] === '}') n--; } i = j; } };
+const piso = (css, sel) => { let m, alt = 0; const re = /([^{}]+)\{([^{}]*)\}/g; while ((m = re.exec(css))) if (m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',').map(x => x.trim()).indexOf(sel) >= 0) alt = Math.max(alt, px(m[2], 'min-height') || 0); return alt; };
 const luz = h => { const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const contraste = (a, b) => { if (!a || !b) return 0; const x = luz(a), y = luz(b); return Math.round((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) * 100) / 100; };
 
@@ -82,6 +87,19 @@ async function roda(indexTxt) {
     eq('2 · a nota da preparação concorda: 1 continua e vai · 2 continuam e vão', [await prep(1), await prep(2)],
       ['1 lançamento guardado neste aparelho continua aqui e vai para a planilha no próximo envio.', '2 lançamentos guardados neste aparelho continuam aqui e vão para a planilha no próximo envio.']);
   });
+
+  /* 3 · piso de toque de 44 px no celular (o CSS que vale fora do `@media` do tablet) */
+  await secao('3', async () => {
+    const base = semMedia(css), ALVOS = [['.chip', 'filtros de cadeia'], ['.bt', '«Estoque por etapa»'], ['.faixa-auto button', '«Cancelar» do envio automático'], ['.link', '«‹ voltar», «descartar»'], ['.lu-linkpeq', 'links do rodapé']];
+    const med = ALVOS.map(a => [a[1], piso(base, a[0])]);
+    ok(med.every(m => m[1] >= 44), '3 · alvo de toque ≥ 44 px no celular: ' + med.map(m => m[0] + ' ' + m[1] + ' px').join(' · '));
+    const h = (await abre({ onLine: true })).inicio();
+    ok(/<button class="chip on" data-cadeia="">Todas<\/button>/.test(h) && /<button class="bt" id="btn-estoque">/.test(h) && /<button class="lu-linkpeq" id="link-app-completo"/.test(h), '3 · e são essas as classes que o Início do celular usa (filtro, «Estoque por etapa», rodapé)');
+    ok(px(regra(base, '.lu-centro + .lu-centro'), 'margin-top') >= 12, '3 · 12 px entre os links do rodapé («Abrir o app completo» · «Hub Mandū» · «Sair deste aparelho»)');
+    ok(/pointer-events:none/.test(regra(base, '.toast')), '3 · o aviso flutuante não engole o toque no que está embaixo (`pointer-events:none`)');
+    const q = regra(css, '.qr-grande'), larg = 360 - 2 * 16 - 2 * 18;
+    ok(px(q, 'min-height') * larg > piso(base, '.bt') * (larg - 26), '3 · «Ler QR» segue o maior alvo do Início: ' + px(q, 'min-height') * larg + ' px² contra ' + piso(base, '.bt') * (larg - 26) + ' do «Estoque por etapa»');
+  });
   return { falhas, log };
 }
 
@@ -101,6 +119,12 @@ async function roda(indexTxt) {
     ['o «Abrir» sem etapas manda tocar em «Atualizar cadastros»', 'Volte e toque em «Sincronizar», com sinal.', 'Volte e toque em «Atualizar cadastros», com sinal.'],
     ['o «Fechar» sem operação manda tocar em «Atualizar cadastros»', 'volte e toque em «Sincronizar», com sinal, para ela aparecer aqui.', 'toque em «Atualizar cadastros», com sinal, para ela aparecer aqui.'],
     ['«1 lançamento… continua aqui e vão»', "(guardados === 1 ? 'continua aqui e vai' : 'continuam aqui e vão')", "(guardados === 1 ? 'continua aqui e vão' : 'continuam aqui e vão')"],
+    ['o filtro volta a 25 px no celular', 'padding:0 16px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;background:#fff;color:var(--navy);flex:none}', 'padding:5px 11px;white-space:nowrap;background:#fff;color:var(--navy);flex:none}'],
+    ['os botões pequenos voltam para dentro do tablet', '  .bt,.tudo,.faixa-auto button{min-height:44px}', '  @media (min-width:768px){ .bt,.tudo,.faixa-auto button{min-height:44px} }'],
+    ['o «‹ voltar» volta a 25 px', 'padding:4px 0;font-size:13px;min-height:44px;display:inline-flex;align-items:center}', 'padding:4px 0;font-size:13px}'],
+    ['os links do rodapé voltam a 37 px', 'font-size:14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}', 'font-size:14px;cursor:pointer}'],
+    ['os links do rodapé voltam a encostar', '.lu-centro + .lu-centro{margin-top:12px}', '.lu-centro + .lu-centro{margin-top:5px}'],
+    ['o aviso flutuante volta a engolir o toque', 'display:none;z-index:9;pointer-events:none}', 'display:none;z-index:9}'],
     ['a regra do sem sinal perde para a do cheio', '.sync.sem-sinal{background:var(--bg);', '.sync.sem-sinal{background:var(--orange-dark);']
   ];
   let ruim = 0;

@@ -90,7 +90,7 @@
   ul.fila li.guardado{border-color:var(--orange)} ul.fila li.enviado{border-color:var(--ok)} ul.fila li.recusado{border-color:var(--erro)}
   .st{font-size:13px;font-weight:700;margin-top:4px}
   li.guardado .st{color:var(--orange-dark)} li.enviado .st{color:var(--ok)} li.recusado .st{color:var(--erro)}
-  .link{background:none;border:0;color:var(--navy);text-decoration:underline;padding:4px 0;font-size:13px}
+  .link{background:none;border:0;color:var(--navy);text-decoration:underline;padding:4px 0;font-size:13px;min-height:44px;display:inline-flex;align-items:center}   /* c54 · rec. 3 · «‹ voltar», «descartar», «tentar de novo»: 44 px de alvo no celular também */
   .grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .opc{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:14px 10px;font-weight:700;text-align:left}
   .opc.on{border-color:var(--orange);background:var(--orange-bg)}
@@ -118,7 +118,7 @@
   .instalar-ios{margin:0 0 14px;border:1.5px solid var(--orange);background:var(--orange-bg);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;color:var(--text)}
   .instalar-ios b.t{display:block;color:var(--orange-dark);font-size:15px;margin:0 0 4px}
   .instalar-ios ol{margin:6px 0 6px;padding-left:20px} .instalar-ios li{margin:3px 0} .instalar-ios p{margin:6px 0 0;font-size:13px}
-  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.2);display:none;z-index:9}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.2);display:none;z-index:9;pointer-events:none}   /* c54 · rec. 3 · o aviso flutuante não engole o toque no que está embaixo dele */
   select.txt{background:#fff}
   ul.fila li.alerta{border-color:var(--orange);background:var(--orange-bg)} li.alerta .st{color:var(--orange-dark)}
   ul.fila li.espera{border-color:var(--text2)} li.espera .st{color:var(--text2)}
@@ -188,12 +188,12 @@
   .sync.sem-sinal::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6472' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3Cpath d='M4 4l16 16' stroke='%23F7F8FA' stroke-width='6'/%3E%3Cpath d='M4 4l16 16'/%3E%3C/svg%3E")}
   .sync.sem-sinal .sync-n{background:var(--orange-bg)}
   .sync:not(.sem-sinal):active{filter:brightness(.9)}
-  .faixa-auto{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--orange);background:#fff;border-radius:12px;padding:9px 12px;margin:0 0 12px;font-size:14px;font-weight:700;color:var(--orange-dark)}
-  .faixa-auto button{border:1.5px solid var(--orange);background:var(--orange-bg);color:var(--orange-dark);border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px}
+  .faixa-auto{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--orange);background:#fff;border-radius:12px;padding:6px 6px 6px 12px;margin:0 0 12px;font-size:14px;font-weight:700;color:var(--orange-dark)}
+  .faixa-auto button{border:1.5px solid var(--orange);background:var(--orange-bg);color:var(--orange-dark);border-radius:8px;padding:6px 16px;font-weight:700;font-size:14px}
   .sec{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:12px 0 0;background:#fff}
   .sec .lbl{margin:0 0 8px}
   .chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0 0;padding-bottom:2px}
-  .chip{font-size:12px;border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap;background:#fff;color:var(--navy);flex:none}
+  .chip{font-size:14px;border:1.5px solid var(--line);border-radius:999px;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;background:#fff;color:var(--navy);flex:none}   /* c54 · rec. 3 · piso de toque de 44 px também no celular (era 25 px; a regra vivia só no tablet) */
   .chip.on{border-color:var(--orange);background:var(--orange-bg);color:var(--orange-dark);font-weight:700}
   .regua{display:flex;flex-direction:column;gap:9px}
   .rl{display:grid;grid-template-columns:minmax(112px,1.5fr) minmax(40px,1fr) 62px;gap:8px;align-items:center;font-size:12.5px}
@@ -212,6 +212,7 @@
   .botoes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0}
   .bt{border:1.5px solid var(--line);border-radius:11px;padding:11px 8px;font-weight:700;color:var(--navy);background:#fff;text-align:center;font-size:14px}
   .bt.lar{background:var(--orange);border-color:var(--orange);color:#fff}
+  .bt,.tudo,.faixa-auto button{min-height:44px}   /* c54 · rec. 3 · «Estoque por etapa» (40 px), «todo o lote» e o «Cancelar» do envio automático (30 px) no piso de 44 px */
   .grupo{display:flex;flex-direction:column;gap:6px;margin:0 0 6px}
   .grupo h3{margin:8px 0 0;font-size:13.5px;display:flex;justify-content:space-between;gap:8px;color:var(--navy)}
   .grupo h3 span{font-weight:400;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -269,7 +270,8 @@
   .lu-caixa.erro{border-color:var(--erro);background:var(--erro-bg)}
   .lu-caixa.erro b.t{color:var(--erro)}
   .lu-caixa.neutra{border-color:var(--line);background:var(--bg)} .lu-caixa.neutra b.t{color:var(--navy)}   /* r1 · P3-3 · instrução não é alerta */
-  .lu-linkpeq{background:none;border:0;color:var(--navy);text-decoration:underline;padding:8px 0;font-size:14px;cursor:pointer}
+  .lu-linkpeq{background:none;border:0;color:var(--navy);text-decoration:underline;padding:8px 0;font-size:14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+  .lu-centro + .lu-centro{margin-top:12px}   /* c54 · rec. 3 · os links do rodapé («Abrir o app completo», «Hub Mandū», «Sair deste aparelho»): 44 px de alvo e 12 px entre um e outro */
   .lu-centro{text-align:center}
   .lu-gap{margin-top:12px}
   /* painel do administrador */
@@ -382,10 +384,7 @@
     .b2-ficha .cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:16px;color:var(--navy);overflow-wrap:anywhere}
     .b2-ficha dl{margin:8px 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px} .b2-ficha dt{color:var(--text2)} .b2-ficha dd{margin:0;font-weight:700}
     .b2-ficha .bt{min-height:44px;display:inline-block;padding:0 18px;line-height:44px}
-    .chip{min-height:44px;padding:0 16px;font-size:14px;display:inline-flex;align-items:center}
-    .bt,.tudo,.faixa-auto button{min-height:44px}
-    .link{min-height:44px;display:inline-flex;align-items:center}
-    .opc,.sug button{min-height:48px}
+    .opc,.sug button{min-height:48px}   /* c54 · os pisos de 44 px do filtro, dos botões pequenos e dos links saíram daqui: valem em toda largura */
   }
   @media (min-width:1000px) and (orientation:landscape){
     .b2{grid-template-columns:minmax(300px,2fr) 3fr}
