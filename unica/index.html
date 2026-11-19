@@ -801,7 +801,7 @@ function lerRetorno(){
   var daPrep = prepVolta_(r.org, chegouCad && gravou, !gravou);     /* B3 · a volta da 1ª preparação: confere o que ficou guardado e a tela da preparação diz o resultado */
   if (daPrep && !(r.resultados || []).length) return;               /* r1 · P3-1 · sem aviso flutuante por cima da preparação (ele dizia «preparado» antes de a tela dizer) */
   toast(!gravou ? 'O aparelho recusou guardar o retorno — confira o espaço livre.' :
-        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (deNovo ? ' · ' + deNovo + ' para tentar de novo (continuam guardados)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Atualizar cadastros»')) :
+        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (deNovo ? ' · ' + deNovo + ' para tentar de novo (continuam guardados)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Sincronizar»')) :
         chegouCad ? 'Galpão/Campo preparado · cadastros guardados no aparelho' : 'Os cadastros não vieram desta vez. Tente de novo, com sinal.');
 }
 
@@ -983,7 +983,7 @@ function prepListaTxt_(a){ return a.length < 2 ? (a[0] || '') : a.slice(0, -1).j
 function preparoHtml_(db, org, onde){
   var e = prepEstado_(org), nome = esc(org.nome), h = '<section class="prep" id="prep" data-fase="' + e.fase + '" data-passos="' + e.feitos + '">';
   var guardados = (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; }).length;
-  var fila = guardados ? '<p class="prep-nota" id="prep-fila"><b>' + guardados + (guardados === 1 ? ' lançamento guardado' : ' lançamentos guardados') + '</b> neste aparelho ' + (guardados === 1 ? 'continua' : 'continuam') + ' aqui e vão para a planilha no próximo envio.</p>' : '';
+  var fila = guardados ? '<p class="prep-nota" id="prep-fila"><b>' + guardados + (guardados === 1 ? ' lançamento guardado' : ' lançamentos guardados') + '</b> neste aparelho ' + (guardados === 1 ? 'continua aqui e vai' : 'continuam aqui e vão') + ' para a planilha no próximo envio.</p>' : '';
   /* r1 · P2-5 · o que acontece na página do Google, dito ANTES de ir (ela pode pedir a conta; «aparece por uns segundos» era falso nesse caso) */
   var google = '<p class="prep-nota" id="prep-google">Se o Google pedir, escolha a conta da cooperativa. Depois a página volta sozinha para cá.</p>';
   if (e.fase === 'indo' || e.fase === 'saindo' || e.fase === 'pronto') {
@@ -1586,7 +1586,7 @@ function telaAbrir(db){
   var org = orgAtual(), cad = db.cadastros[org.id], f = TELA.form, proj = projecao(db, org);
   var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Abrir</h2>';
   if (!(cad.etapas || []).length)
-    return h + '<p class="aviso">O aparelho ainda não guardou as etapas desta organização. Volte e toque em «Atualizar cadastros», com sinal.</p>';
+    return h + '<p class="aviso">O aparelho ainda não guardou as etapas desta organização. Volte e toque em «Sincronizar», com sinal.</p>';
   if (!f.etapa) {
     /* OFF4 · veio da ficha de um lote: só as etapas onde ELE entra (a mesma elegibilidade do Abrir), e o lote já sobe na operação */
     var pre = f.pre ? proj.lotes[f.pre] : null;
@@ -1787,7 +1787,7 @@ function telaFechar(db){
     return h + (ops.length ? '<p class="lbl">Qual operação terminou?</p>' + ops.map(function(o){
       return '<button class="card" data-op="' + esc(o.chave) + '"><span class="m"><b>' + esc(nomeDaEtapa(cad, o.etapa)) + ' · ' + esc(o.produto) + '</b>' +
              '<small' + (o.local ? ' class="local"' : '') + '>' + esc(rotuloOp(o)) + '</small></span><span class="kg">' + kgTxt(o.kg) + ' kg</span><span class="mais">›</span></button>';
-    }).join('') : '<p class="aviso">Nenhuma operação aberta no aparelho. Se você abriu uma, toque em «Atualizar cadastros», com sinal, para ela aparecer aqui.</p>');
+    }).join('') : '<p class="aviso">Nenhuma operação aberta no aparelho. Se você abriu uma, volte e toque em «Sincronizar», com sinal, para ela aparecer aqui.</p>');
   }
   var et = etapaDeCad(cad, op.etapa), cfg = cfgDe(et, op.cadeia, op.produto);
   var multi = !!(cfg && (cfg[3] || cfg[4] || cfg[5]));

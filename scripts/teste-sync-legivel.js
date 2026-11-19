@@ -7,6 +7,7 @@
  *   1 · «Sincronizar» era botão no código e faixa de aviso na tela: rótulo de 3 partes em 2 linhas, branco sobre o laranja da marca (2,81 : 1) e cheio mesmo sem sinal.
  *       Agora: ícone pelo CSS, UMA linha, a contagem numa etiqueta separada do verbo (sem a hora, que já está na pílula), contraste ≥ 4,5 : 1 nos 3 estados,
  *       e sem sinal ele deixa de ficar cheio (o toque segue respondendo «Sem rede»).
+ *   2 · 3 textos mandavam tocar em «Atualizar cadastros», botão que não existe no Início (a ação se chama «Sincronizar»); e «1 lançamento guardado… continua aqui e vão».
  * O contraste é calculado aqui pelas cores declaradas no CSS (fórmula da WCAG); a altura e a quebra de linha de verdade saem nos prints da prévia (`scripts/previa-c53.js`).
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho. */
 const fs = require('fs'), path = require('path');
@@ -19,6 +20,7 @@ const CAD = extra => Object.assign({ etapas: [{ id: 'QUE', nome: 'Quebra', tipo:
 const item = (tk, estado) => ({ token: tk, tipo: 'receber', org: ORG, estado, quando: agora(), enviadoEm: estado === 'enviado' ? agora() : undefined, codigo: estado === 'enviado' ? 'REC-20261001-00' + tk.slice(-1) : undefined,
   payload: { produto: 'Produto Teste', itens: [{ familia: 'F1', kg: 5 }] } });
 const LOJA = (fila, cad) => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: UMA, em: agora(), quem: 'org' }), estoque_offline_v1: JSON.stringify({ fila, cadastros: { [ORG]: cad || CAD() }, operador: {}, orgOffline: ORG, recebidas: [ORG] }) });
+const b64url = t => Buffer.from(t, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const vis = h => String(h).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* o CSS declarado de um seletor (a 1ª regra `sel{…}` do <style>), as variáveis do `:root` e o contraste da WCAG entre duas cores declaradas */
@@ -61,6 +63,25 @@ async function roda(indexTxt) {
     const Q = await abre(); Q.inicio(); Q.run('ligarInicio()'); Q.el('btn-enviar').onclick(); await Q.pronto();
     eq('1 · sem sinal o toque segue respondendo (não navega; diz que está guardado)', [Q.nav.length, /Sem rede/.test(Q.el('toast').textContent), /guardado no aparelho/.test(Q.el('toast').textContent)], [0, true, true]);
   });
+
+  /* 2 · um nome só para a ação, e a concordância */
+  await secao('2', async () => {
+    const telas = h => Object.keys(BOTOES).filter(n => new RegExp('«' + n + '»').test(h));
+    const BOTOES = { 'Atualizar cadastros': 0, 'Sincronizar': 1 };
+    eq('2 · o Início tem o botão «Sincronizar» e nenhum «Atualizar cadastros»', [/id="btn-enviar">Sincronizar/.test((await abre()).inicio()), /Atualizar cadastros<\/button>/.test(indexTxt)], [true, false]);
+    { const P = await abre({ loja: LOJA([], CAD({ etapas: [] })) }); P.run("TELA = { nome:'abrir', form:{ etapa:'', lotes:{} } }; render();");
+      const v = vis(P.html()); eq('2 · «Abrir» sem as etapas guardadas manda tocar no botão que existe', [/ainda não guardou as etapas/.test(v), telas(v)], [true, ['Sincronizar']]); }
+    { const P = await abre(); P.run("TELA = { nome:'fechar', form:{ op:'' } }; render();");
+      const v = vis(P.html()); eq('2 · «Fechar» sem operação aberta, idem (e diz «volte»: o botão fica no Início)', [/Nenhuma operação aberta/.test(v), /volte e toque em «Sincronizar»/.test(v), telas(v)], [true, true, ['Sincronizar']]); }
+    { const volta = '#r=' + b64url(JSON.stringify({ org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, codigos: ['REC-20261001-009'], codigo: 'REC-20261001-009' }] }));
+      const P = await abre({ hash: volta }), t = String(P.el('toast').textContent);
+      eq('2 · a volta do envio SEM os cadastros diz o que houve e manda tocar em «Sincronizar»', [/1 na planilha/.test(t), /cadastros NÃO atualizados/.test(t), telas(t)], [true, true, ['Sincronizar']]); }
+    ok(!/«Atualizar cadastros»/.test(js), '2 · nenhum texto da página cita «Atualizar cadastros» entre aspas (o nome de um botão que não existe)');
+    const prep = async n => { const P = await abre({ loja: { lu_lista_porteiro_v1: JSON.stringify({ orgs: UMA, em: agora(), quem: 'org' }), estoque_offline_v1: JSON.stringify({ fila: Array.from({ length: n }, (_, i) => item('tk-' + i, 'guardado')), cadastros: {}, operador: {} }) } });
+      return (/<p class="prep-nota" id="prep-fila">([\s\S]*?)<\/p>/.exec(P.html()) || ['', ''])[1].replace(/<[^>]*>/g, ''); };
+    eq('2 · a nota da preparação concorda: 1 continua e vai · 2 continuam e vão', [await prep(1), await prep(2)],
+      ['1 lançamento guardado neste aparelho continua aqui e vai para a planilha no próximo envio.', '2 lançamentos guardados neste aparelho continuam aqui e vão para a planilha no próximo envio.']);
+  });
   return { falhas, log };
 }
 
@@ -76,6 +97,10 @@ async function roda(indexTxt) {
     ['a contagem volta a ser texto corrido do rótulo', "' <span class=\"sync-n\" id=\"sync-n\">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>'", "' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados')"],
     ['o rótulo volta a quebrar em 2 linhas', 'line-height:1.25;text-align:center;white-space:nowrap}', 'line-height:1.25;text-align:center}'],
     ['o ícone some', '.sync::before{content:"";', '.sync-x::before{content:"";'],
+    ['a volta do envio manda tocar em «Atualizar cadastros»', "' · cadastros NÃO atualizados — toque em «Sincronizar»'", "' · cadastros NÃO atualizados — toque em «Atualizar cadastros»'"],
+    ['o «Abrir» sem etapas manda tocar em «Atualizar cadastros»', 'Volte e toque em «Sincronizar», com sinal.', 'Volte e toque em «Atualizar cadastros», com sinal.'],
+    ['o «Fechar» sem operação manda tocar em «Atualizar cadastros»', 'volte e toque em «Sincronizar», com sinal, para ela aparecer aqui.', 'toque em «Atualizar cadastros», com sinal, para ela aparecer aqui.'],
+    ['«1 lançamento… continua aqui e vão»', "(guardados === 1 ? 'continua aqui e vai' : 'continuam aqui e vão')", "(guardados === 1 ? 'continua aqui e vão' : 'continuam aqui e vão')"],
     ['a regra do sem sinal perde para a do cheio', '.sync.sem-sinal{background:var(--bg);', '.sync.sem-sinal{background:var(--orange-dark);']
   ];
   let ruim = 0;
