@@ -10,6 +10,7 @@
  *   2 · 3 textos mandavam tocar em «Atualizar cadastros», botão que não existe no Início (a ação se chama «Sincronizar»); e «1 lançamento guardado… continua aqui e vão».
  *   3 · no celular, 5 alvos ficavam abaixo do piso de 44 px do próprio projeto (filtros de 25 px, «Estoque por etapa» de 40, «Cancelar» de 30, «‹ voltar» de 25, links do rodapé
  *       de 32 a 37) e o aviso flutuante engolia o toque. As regras que o tablet já tinha saíram de dentro do `min-width:768px`: valem em toda largura.
+ *   4 · «O aparelho NÃO guardou», o aviso da única situação em que o dado se perde, sumia sozinho em 4,2 s. Agora fica até a pessoa tocar em «Fechar».
  * O contraste é calculado aqui pelas cores declaradas no CSS (fórmula da WCAG); a altura e a quebra de linha de verdade saem nos prints da prévia (`scripts/previa-c53.js`).
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho. */
 const fs = require('fs'), path = require('path');
@@ -100,6 +101,26 @@ async function roda(indexTxt) {
     const q = regra(css, '.qr-grande'), larg = 360 - 2 * 16 - 2 * 18;
     ok(px(q, 'min-height') * larg > piso(base, '.bt') * (larg - 26), '3 · «Ler QR» segue o maior alvo do Início: ' + px(q, 'min-height') * larg + ' px² contra ' + piso(base, '.bt') * (larg - 26) + ' do «Estoque por etapa»');
   });
+
+  /* 4 · «O aparelho NÃO guardou» fica na tela até a pessoa fechar */
+  await secao('4', async () => {
+    const P = await abre({ loja: LOJA([]) }), t = P.el('toast');
+    P.run("TELA = { nome:'receber', form:{ itens:[{ familia:'F1', nome:'Família Teste 1', kg:'5' }], busca:'', comunidade:'C1', produto:'Produto Teste', obs:'' } }; render();");
+    P.el('sel-op').value = 'OP-1'; P.ctx.localStorage.setItem = () => { throw new Error('cota'); };            /* aparelho sem espaço ou em modo privado */
+    const r = P.run('guardar()');
+    eq('4 · o aparelho recusou guardar: a tela avisa, o formulário segue aberto e nada entrou na fila', [r === undefined, /O aparelho NÃO guardou/.test(t.textContent), t.style.display, P.run('TELA.nome'), JSON.parse(P.loja['estoque_offline_v1']).fila.length], [true, true, 'block', 'receber', 0]);
+    P.avanca(60000);
+    eq('4 · 60 s depois o aviso CONTINUA na tela (antes sumia em 4,2 s)', [t.style.display, t.className], ['block', 'toast fixo']);
+    ok(typeof t.onclick === 'function', '4 · e tem como fechar: o toque no aviso'); if (typeof t.onclick === 'function') t.onclick();
+    eq('4 · tocou em «Fechar»: o aviso sai', [t.style.display, t.className], ['none', 'toast']);
+    P.run("toast('aviso comum')"); const antes = [t.style.display, t.className, t.onclick]; P.avanca(4300);
+    eq('4 · o aviso comum segue como era: aparece, não tem «Fechar» e some em 4,2 s', [antes, t.style.display], [['block', 'toast', null], 'none']);
+    P.run("toast('fica', true); toast('Guardado no aparelho ✓ — ainda não está na planilha.')"); P.avanca(4300);
+    eq('4 · um aviso novo (o «Guardado ✓» da nova tentativa) toma o lugar do fixo e some sozinho', [t.className, t.style.display], ['toast', 'none']);
+    eq('4 · os 3 formulários (Receber, Abrir, Fechar) usam o aviso fixo', (js.match(/toast\('O aparelho NÃO guardou \(sem espaço ou modo privado\)\. Anote no papel\.', true\);/g) || []).length, 3);
+    const fx = regra(css, '.toast.fixo'), bt = regra(css, '.toast.fixo::after'), c = contraste('FFFFFF', hex(css, prop(fx, 'background'))), cb = contraste(hex(css, prop(bt, 'color')), hex(css, prop(bt, 'background')));
+    ok(/pointer-events:auto/.test(fx) && c >= 4.5 && /content:"Fechar"/.test(bt) && px(bt, 'min-height') >= 44 && cb >= 4.5, '4 · o aviso fixo recebe o toque, é vermelho com texto que se lê (' + String(c).replace('.', ',') + ' : 1) e traz «Fechar» de ' + px(bt, 'min-height') + ' px (' + String(cb).replace('.', ',') + ' : 1)');
+  });
   return { falhas, log };
 }
 
@@ -125,6 +146,11 @@ async function roda(indexTxt) {
     ['os links do rodapé voltam a 37 px', 'font-size:14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}', 'font-size:14px;cursor:pointer}'],
     ['os links do rodapé voltam a encostar', '.lu-centro + .lu-centro{margin-top:12px}', '.lu-centro + .lu-centro{margin-top:5px}'],
     ['o aviso flutuante volta a engolir o toque', 'display:none;z-index:9;pointer-events:none}', 'display:none;z-index:9}'],
+    ['«NÃO guardou» volta a sumir sozinho', "toast._t = fixo ? 0 : setTimeout(", "toast._t = setTimeout("],
+    ['os formulários voltam ao aviso que some', "Anote no papel.', true);", "Anote no papel.');"],
+    ['o aviso fixo não tem como fechar', "t.onclick = fixo ? fecharToast_ : null;", "t.onclick = null;"],
+    ['o aviso fixo não recebe o toque', '.toast.fixo{background:var(--erro);pointer-events:auto;', '.toast.fixo{background:var(--erro);'],
+    ['o aviso comum herda o vermelho do fixo', "t.className = fixo ? 'toast fixo' : 'toast';", "if (fixo) t.className = 'toast fixo';"],
     ['a regra do sem sinal perde para a do cheio', '.sync.sem-sinal{background:var(--bg);', '.sync.sem-sinal{background:var(--orange-dark);']
   ];
   let ruim = 0;

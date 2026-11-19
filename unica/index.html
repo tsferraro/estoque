@@ -119,6 +119,8 @@
   .instalar-ios b.t{display:block;color:var(--orange-dark);font-size:15px;margin:0 0 4px}
   .instalar-ios ol{margin:6px 0 6px;padding-left:20px} .instalar-ios li{margin:3px 0} .instalar-ios p{margin:6px 0 0;font-size:13px}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.2);display:none;z-index:9;pointer-events:none}   /* c54 · rec. 3 · o aviso flutuante não engole o toque no que está embaixo dele */
+  .toast.fixo{background:var(--erro);pointer-events:auto;cursor:pointer;width:calc(100% - 32px);max-width:428px;padding:14px 14px 12px;font-size:16px;font-weight:700;line-height:1.35;z-index:12}   /* c54 · o aviso que fica até a pessoa fechar (branco sobre #B3261E = 6,54 : 1) */
+  .toast.fixo::after{content:"Fechar";display:flex;align-items:center;justify-content:center;min-height:44px;margin:12px 0 0;border-radius:9px;background:#fff;color:var(--erro);font-size:15px}
   select.txt{background:#fff}
   ul.fila li.alerta{border-color:var(--orange);background:var(--orange-bg)} li.alerta .st{color:var(--orange-dark)}
   ul.fila li.espera{border-color:var(--text2)} li.espera .st{color:var(--text2)}
@@ -721,7 +723,11 @@ function quandoTxt(iso, fuso){
   try { o.timeZone = fuso || FUSO_PADRAO; return new Date(iso).toLocaleString('pt-BR', o); }
   catch(e){ delete o.timeZone; return new Date(iso).toLocaleString('pt-BR', o); }
 }
-function toast(msg){ var t = document.getElementById('toast'); t.textContent = codigoExibicao(msg); t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(function(){ t.style.display = 'none'; }, 4200); }
+/* c54 · revisão de uso de 19/11 (3.3) · `fixo` = o aviso que NÃO pode passar batido («O aparelho NÃO guardou»): vermelho, não some sozinho, só sai quando a pessoa toca em «Fechar»
+   (ou quando outro aviso toma o lugar, por exemplo o «Guardado ✓» da nova tentativa). O aviso comum segue sumindo em 4,2 s e não engole toque. */
+function toast(msg, fixo){ var t = document.getElementById('toast'); t.textContent = codigoExibicao(msg); t.className = fixo ? 'toast fixo' : 'toast'; t.onclick = fixo ? fecharToast_ : null; t.setAttribute('role', fixo ? 'alert' : 'status');
+  t.style.display = 'block'; clearTimeout(toast._t); toast._t = fixo ? 0 : setTimeout(function(){ t.style.display = 'none'; }, 4200); }
+function fecharToast_(){ var t = document.getElementById('toast'); clearTimeout(toast._t); t.style.display = 'none'; t.className = 'toast'; t.onclick = null; }
 
 var TELA = { nome:'inicio', form:null };
 var ultima = null; try { ultima = localStorage.getItem('estoque_org'); } catch(e){}
@@ -1770,7 +1776,7 @@ function guardarAbrir(){
   }
   var ok = mudar(function(d){ d.fila.push(item); d.operador[org.id] = op; });
   var confere = ok && ler().fila.some(function(i){ return i.token === item.token; });
-  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.'); return; }
+  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true); return; }
   TELA = { nome:'inicio' }; render();
   if (!enviarAgora_()) toast('Guardado no aparelho ✓ — ainda não está na planilha.');   /* LS · com rede o gesto já sobe; sem rede fica como sempre */
 }
@@ -1865,7 +1871,7 @@ function guardarFechar(){
   }
   var ok = mudar(function(d){ d.fila.push(item); d.operador[org.id] = sop; });
   var confere = ok && ler().fila.some(function(i){ return i.token === item.token; });
-  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.'); return; }
+  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true); return; }
   TELA = { nome:'inicio' }; render();
   if (!enviarAgora_()) toast('Guardado no aparelho ✓ — ainda não está na planilha.');   /* LS · com rede o gesto já sobe; sem rede fica como sempre */
 }
@@ -2245,7 +2251,7 @@ function guardar(){
   }
   var ok = mudar(function(d){ d.fila.push(item); d.operador[org.id] = op; });
   var confere = ok && ler().fila.some(function(i){ return i.token === item.token; });   // lê de volta: guardar que não lança não é guardar que deu certo
-  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.'); return; }
+  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true); return; }
   TELA = { nome:'inicio' }; render();
   if (!enviarAgora_()) toast('Guardado no aparelho ✓ — ainda não está na planilha.');   /* LS · com rede o gesto já sobe; sem rede fica como sempre */
 }
