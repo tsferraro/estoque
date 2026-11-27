@@ -79,6 +79,22 @@ async function roda(indexTxt) {
     const P = await abre({ onLine: true, search: '?org=org-teste-nova', loja: loja2 });
     eq('8 · reabrir o link minutos depois de uma ida sem volta: não manda de novo sozinho; a tela oferece «Entrar com o Google»',
       [P.nav.filter(aoPorteiro).length, /btn-entrar-porteiro/.test(tela(P)), /Organização não encontrada/.test(tela(P))], [0, true, false]); }
+  /* r1 · consertos da crítica de 27/11 */
+  { const P = await abre({ onLine: true, search: '?org=org-teste-nova', loja: guardada() });
+    P.evento('pageshow', { persisted: true });
+    eq('r1 (L1) · «Voltar» da página do Google restaurado do cache: sai do «Conferindo…» e oferece «Entrar com o Google»',
+      [/sub-renovando/.test(tela(P)), /btn-entrar-porteiro/.test(tela(P))], [false, true]); }
+  { const P = await abre({ onLine: true, search: '?org=org-teste-nova&lote=REC-20261125-001', loja: guardada() });
+    eq('r1 (L2) · QR de organização nova: enquanto vai, a tela é a do «Conferindo…», nunca a ficha «Confira o QR»',
+      [/sub-renovando/.test(tela(P)), /ficha-msg/.test(tela(P))], [true, false]); }
+  { const v = volta(VELHA, { org: 'org-teste-nova', lote: '' }, false);
+    const P = await abre(Object.assign({ onLine: true }, v));
+    ok(/sub-aviso-porteiro/.test(tela(P)) && /Não consegui confirmar a sua conta/.test(tela(P)), 'r1 (L3) · a volta que não confirmou a conta diz o porquê na tela do link'); }
+  { const P = await abre({ onLine: true, search: '?org=camtaua&lote=REC-20250101-001', loja: guardada() });
+    eq('r1 (L6) · QR da base antiga (`camtaua`): não vai ao Google', P.nav.filter(aoPorteiro).length, 0); }
+  { const P = await abre({ onLine: true, search: '', loja: guardada() });
+    P.run("history.pushState(null, '', '/gestao-operacional/?org=org-teste-nova'); iniciarTela(); render();");
+    eq('r1 (L7) · rota refeita depois da carga (o «Voltar» interno): não vai ao Google sem gesto', P.nav.filter(aoPorteiro).length, 0); }
   return { falhas, log };
 }
 
@@ -93,6 +109,10 @@ async function roda(indexTxt) {
     ['sem a trava do laço (a volta vai de novo)', 'if (achaOrg(org) || VOLTOU_DO_PORTEIRO ||', 'if (achaOrg(org) ||'],
     ['sem a trava da ida recente', 'if (tentouHaPouco_(org)) return false;', ''],
     ['renova também sem sinal', "if (!navigator.onLine) return false;   /* H10-1021 */", ''],
+    ['o «Voltar» do cache fica preso no «Conferindo…»', 'if (TELA.renovando) { delete TELA.renovando; render(); return; }', ''],
+    ['a ficha do QR cobre a renovação', 'if (!renovando) abrirDoEndereco(); }', 'abrirDoEndereco(); }'],
+    ['a base antiga também vai ao Google', "if (HISTORICO_IDS.indexOf(String(org).trim().toLowerCase()) >= 0) return false;", ''],
+    ['renova também no «Voltar» interno', "LISTA_ORIGEM !== 'aparelho' || !PRIMEIRA_ROTA) return false;", "LISTA_ORIGEM !== 'aparelho') return false;"],
     ['o erro duro volta para toda lista guardada', "var naoAchou = LISTA_ORIGEM === 'aparelho' && VOLTOU_DO_PORTEIRO && !AVISO_PORTEIRO;", "var naoAchou = LISTA_ORIGEM === 'aparelho';"]
   ];
   let ruim = 0;

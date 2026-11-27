@@ -603,11 +603,13 @@ function lerVoltaDoPorteiro(){
  * no «Voltar», a página que navegou sem toque, e reabrir o link cairia na mesma página do Google; aí a tela oferece o botão «Entrar com o Google»;
  * (c) só com a lista do Porteiro guardada (aparelho novo ou depois do «Sair» segue pedindo o toque, como antes) e com sinal. */
 function tentouHaPouco_(org){ var t = lsGet_(CH_RENOVOU), idade = t ? idadeMs_(t.em) : -1; return !!(t && t.org === org && idade >= 0 && idade < STATE_MIN * 60e3); }
+var PRIMEIRA_ROTA = true;                         /* r1 (L7) · só a CARGA da página renova; o «Voltar» interno (`popstate` → `iniciarTela`) nunca vai ao Google sem gesto */
 function renovarListaPara_(org){
-  if (achaOrg(org) || VOLTOU_DO_PORTEIRO || LISTA_ORIGEM !== 'aparelho') return false;
+  if (achaOrg(org) || VOLTOU_DO_PORTEIRO || LISTA_ORIGEM !== 'aparelho' || !PRIMEIRA_ROTA) return false;
+  if (HISTORICO_IDS.indexOf(String(org).trim().toLowerCase()) >= 0) return false;   /* r1 (L6) · a base antiga não está em lista nova nenhuma: o saco antigo segue dizendo na hora */
   if (!navigator.onLine) return false;   /* H10-1021 */
   if (tentouHaPouco_(org)) return false;
-  lsSet_(CH_RENOVOU, { org:String(org), em:new Date().toISOString() });
+  if (!lsSet_(CH_RENOVOU, { org:String(org), em:new Date().toISOString() })) return false;   /* r1 (L5) · sem guardar a trava dos 10 min, não vai sozinho (o botão continua) */
   TELA = { nome:'sub', org:org, renovando:true };
   irAoPorteiro();
   return true;
@@ -2436,6 +2438,7 @@ function telaSub(db){
   /* H10-1021 · «não encontrada» só quando a lista acabou de ser RENOVADA e continua sem a organização; antes disso, o aparelho só «ainda não conhece» */
   var naoAchou = LISTA_ORIGEM === 'aparelho' && VOLTOU_DO_PORTEIRO && !AVISO_PORTEIRO;
   if (!o && TELA.renovando) return h + '<div class="lu-caixa" id="sub-renovando"><b class="t">Conferindo a sua conta Google…</b>Esta organização é nova neste aparelho. Vou buscar a lista atualizada das suas organizações.</div>';
+  if (!o && VOLTOU_DO_PORTEIRO && AVISO_PORTEIRO) h += '<div class="lu-caixa erro" id="sub-aviso-porteiro"><b class="t">Não foi desta vez</b>' + esc(AVISO_PORTEIRO) + '</div>';   /* r1 (L3) · o porquê da volta que não trouxe lista */
   if (!o) return h + (naoAchou ?
       '<div class="lu-caixa erro" id="sub-desconhecida"><b class="t">Organização não encontrada</b>Este link é de uma organização que a sua conta não tem («' + esc(TELA.org) + '»). Confira o link com quem enviou, ou veja a lista deste aparelho.</div>' :
       LISTA_ORIGEM === 'aparelho' ?
@@ -2720,12 +2723,13 @@ window.addEventListener('offline', function(){ pararAuto(true); PREP_SAINDO = ''
 window.addEventListener('pageshow', function(ev){
   if (!ev || !ev.persisted) return;
   if (TELA.nome === 'abrindo') { paraALista(); return; }           /* voltou do app pelo botão Voltar: não deixa «Abrindo…» preso */
+  if (TELA.renovando) { delete TELA.renovando; render(); return; }   /* r1 (L1) · voltou da página do Google sem entrar (Safari restaura do cache): sai do «Conferindo…» e oferece o botão */
   /* r1 · P2-6 · voltou da página do Google pelo Voltar (página restaurada do cache): a preparação não fica presa em «abrindo a página da planilha…» —
      a marca da ida leva a «Não deu para preparar agora · Tentar de novo» (e o «Buscar de novo» que ficou travado volta a responder) */
   PREP_SAINDO = ''; PREP_LENTO = false;
   if ((TELA.nome === 'inicio' || TELA.nome === 'ficha') && luEl('prep')) render();
 });
-function iniciarTela(){ rotaInicial(); abrirDoEndereco(); }
+function iniciarTela(){ rotaInicial(); var renovando = !!TELA.renovando; PRIMEIRA_ROTA = false; if (!renovando) abrirDoEndereco(); }   /* r1 (L2) · indo renovar a lista, a ficha do QR não cobre a tela de «Conferindo…» */
 /* LU · a lista de organizações vem do arquivo: primeiro ela, depois a rota e a tela */
 try { if (ler().admin !== undefined) mudar(function(db){ delete db.admin; }); } catch(e){}   /* R1A-3 · aparelho que já guardava «administrador» para sempre: apaga a marca antiga */
 lerVoltaDoPorteiro();                                                                  /* a volta do Porteiro (`?via=porteiro#hub=`) antes do retorno do envio (`#r=`) */
