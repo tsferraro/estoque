@@ -503,6 +503,8 @@ var HISTORICO_IDS = ['camtaua'];                 /* a base antiga de produção:
 var BETA_ROW = { id:'beta', nome:'SGO Mandū · Beta', nomeAdmin:'SGO Mandū · Beta (desenvolvimento da equipe)', local:'Ambiente de testes da equipe Mandū · nunca é a produção',
   grupo:'beta', ambiente:'beta', deployment:BETA_DEP, apelidos:[], listada:false, historico:false };
 var AVISO_PORTEIRO = '';                         /* o que a tela diz depois de uma volta do Porteiro que não trouxe lista */
+var VOLTOU_DO_PORTEIRO = false;                  /* H10-1021 · esta abertura é a volta do Porteiro (certa ou não): não se vai de novo sozinho */
+var CH_RENOVOU = 'lu_renovou_v1';                /* H10-1021 · a última ida SOZINHA ao Porteiro para renovar a lista: {org, em} */
 function lsGet_(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
 function lsSet_(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
 function lsDel_(k){ try { localStorage.removeItem(k); } catch(e){} }
@@ -575,6 +577,7 @@ function irAoPorteiro(){
 /* a volta (antes de `lerRetorno`): confere o `state`, guarda a lista, limpa o endereço e devolve a intenção do QR */
 function lerVoltaDoPorteiro(){
   if (paramDaUrl(location.search, 'via') !== 'porteiro') return;
+  VOLTOU_DO_PORTEIRO = true;
   var st = lsGet_(CH_STATE), idade = st ? idadeMs_(st.em) : -1;
   var certo = !!(st && st.s && idade >= 0 && idade < STATE_MIN * 60e3 && paramDaUrl(location.search, 'state') === st.s);
   var q = paramDaUrl(location.search, 'quem'), hash = location.hash, intencao = lsGet_(CH_INTENCAO);
@@ -592,6 +595,22 @@ function lerVoltaDoPorteiro(){
   var volta = location.pathname;
   if (intencao && (intencao.org || intencao.lote)) volta += '?' + [intencao.org ? 'org=' + encodeURIComponent(intencao.org) : '', intencao.lote ? 'lote=' + encodeURIComponent(intencao.lote) : ''].filter(Boolean).join('&');
   try { history.replaceState(null, '', volta); } catch(e){}                  /* o `#hub=` e os parâmetros saem do endereço */
+}
+/* H10-1021 (c55 · 27/11/2026) · LINK DE ORGANIZAÇÃO NOVA COM A LISTA VELHA DO APARELHO.
+ * Desde o B1 a lista recebida não vence; quem a recebeu antes de uma organização nascer (a Camtauá Oficial, 25/11) abria o link dela e via «Organização não encontrada».
+ * Agora: `?org=` (link ou QR) que a lista guardada não tem, com sinal, leva a aba ao Porteiro UMA vez para renovar a lista (a intenção `org`/`lote` volta junto).
+ * Travas: (a) a volta do Porteiro nunca vai de novo sozinha (sem laço); (b) a ida sozinha não se repete para a mesma organização por STATE_MIN minutos — o Chrome pula,
+ * no «Voltar», a página que navegou sem toque, e reabrir o link cairia na mesma página do Google; aí a tela oferece o botão «Entrar com o Google»;
+ * (c) só com a lista do Porteiro guardada (aparelho novo ou depois do «Sair» segue pedindo o toque, como antes) e com sinal. */
+function tentouHaPouco_(org){ var t = lsGet_(CH_RENOVOU), idade = t ? idadeMs_(t.em) : -1; return !!(t && t.org === org && idade >= 0 && idade < STATE_MIN * 60e3); }
+function renovarListaPara_(org){
+  if (achaOrg(org) || VOLTOU_DO_PORTEIRO || LISTA_ORIGEM !== 'aparelho') return false;
+  if (!navigator.onLine) return false;   /* H10-1021 */
+  if (tentouHaPouco_(org)) return false;
+  lsSet_(CH_RENOVOU, { org:String(org), em:new Date().toISOString() });
+  TELA = { nome:'sub', org:org, renovando:true };
+  irAoPorteiro();
+  return true;
 }
 function entrarHtml_(){
   return navigator.onLine ? '<button class="grande lu-gap" id="btn-entrar-porteiro" data-porteiro="1">Entrar com o Google</button>' :
@@ -2414,10 +2433,15 @@ function manifestoDaOrg(o){
 }
 function telaSub(db){
   var o = achaOrg(TELA.org), h = luCab();
-  if (!o) return h + (LISTA_ORIGEM === 'aparelho' ?
+  /* H10-1021 · «não encontrada» só quando a lista acabou de ser RENOVADA e continua sem a organização; antes disso, o aparelho só «ainda não conhece» */
+  var naoAchou = LISTA_ORIGEM === 'aparelho' && VOLTOU_DO_PORTEIRO && !AVISO_PORTEIRO;
+  if (!o && TELA.renovando) return h + '<div class="lu-caixa" id="sub-renovando"><b class="t">Conferindo a sua conta Google…</b>Esta organização é nova neste aparelho. Vou buscar a lista atualizada das suas organizações.</div>';
+  if (!o) return h + (naoAchou ?
       '<div class="lu-caixa erro" id="sub-desconhecida"><b class="t">Organização não encontrada</b>Este link é de uma organização que a sua conta não tem («' + esc(TELA.org) + '»). Confira o link com quem enviou, ou veja a lista deste aparelho.</div>' :
+      LISTA_ORIGEM === 'aparelho' ?
+      '<div class="lu-caixa" id="sub-desconhecida"><b class="t">Este aparelho ainda não conhece esta organização</b>A lista deste aparelho é de antes dela. Entre com o Google para atualizar a lista (com sinal).</div>' :
       '<div class="lu-caixa" id="sub-desconhecida"><b class="t">Este aparelho ainda não conhece esta organização</b>Entre com a conta Google que a cooperativa cadastrou. É só uma vez: o aparelho passa a lembrar até alguém tocar em «Sair».</div>') +
-    (LISTA_ORIGEM !== 'aparelho' ? entrarHtml_() : '') + '<button class="grande sec lu-gap" id="sub-lista">Ver a lista deste aparelho</button>';
+    (naoAchou ? '' : entrarHtml_()) + '<button class="grande sec lu-gap" id="sub-lista">Ver a lista deste aparelho</button>';
   var recebida = (db.recebidas || []).indexOf(o.id) >= 0, direto = recebida || modoIcone();
   h += seloBeta(o) ? '<div class="faixa">' + seloBeta(o) + '</div>' : '';
   if (o.pendente) return h + '<p class="lbl" style="margin-top:0">Sua organização</p><p class="lu-nomegrande" id="sub-nome">' + esc(o.nome) + '</p><p class="lu-sub">' + esc(o.local) + '</p>' +
@@ -2656,6 +2680,7 @@ function rotaInicial(){
   if (paramDaUrl(q, 'sonda')) { TELA = { nome:'sonda' }; return; }
   if (paramDaUrl(q, 'painel') === 'administrador' || paramDaUrl(q, 'admin') === '1') { entrarAdmin(); aplicarNomes(); TELA = { nome:'painel' }; return; }
   var org = paramDaUrl(q, 'org');
+  if (org && renovarListaPara_(org)) return;                     /* H10-1021 · organização que a lista guardada não tem: renova a lista uma vez */
   if (org && !paramDaUrl(q, 'lote')) {
     /* B3 · o link (ou o ícone) de uma organização que o aparelho JÁ recebeu abre direto o Galpão/Campo dela, sem a espera do «Abrindo».
        1ª vez (ainda não recebida, fora do ícone), base antiga e «aguardando o app» seguem pela sub-lançadora. */
