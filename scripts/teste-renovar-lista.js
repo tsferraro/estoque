@@ -19,7 +19,7 @@ const { pagina, jsDe, REPO } = require('./lib-pagina.js');
 const agora = () => new Date().toISOString();
 const VELHA = [{ id: 'org-teste-a', nome: 'Organização Teste A', grupo: 'producao' }];
 const NOVA = VELHA.concat([{ id: 'org-teste-nova', nome: 'Organização Teste Nova', grupo: 'producao' }]);
-const guardada = extra => Object.assign({ lu_lista_porteiro_v1: JSON.stringify({ orgs: VELHA, em: '2026-11-20T10:00:00.000Z', quem: 'org' }) }, extra || {});
+const guardada = extra => Object.assign({ lu_lista_porteiro_v1: JSON.stringify({ orgs: VELHA, em: '2026-11-20T10:00:00.000Z', quem: 'org' }), lu_lista_min_v1: JSON.stringify('2026-11-27T18:41:00Z') }, extra || {});   /* r1 (G2 · c56): a renovação única da lista anterior a 27/11 19h41 já foi feita; aqui o assunto é a organização nova */
 const ST = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
 const volta = (orgs, intencao, stateCerto) => ({
   search: '?via=porteiro&quem=org&state=' + (stateCerto === false ? 'ffffffffffffffffffffffffffffffff' : ST),

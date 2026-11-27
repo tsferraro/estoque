@@ -27,7 +27,7 @@ const CAD = { etapas: [{ id: 'QUE', nome: 'Quebra', tipo: 'Beneficiamento', cad:
   fichas: { 'REC-20261001-002': ['Produto Teste', 'REC', 'Recebido', '2026-10-01', 150, 128, [['Comunidade Teste 1', 150]], [['Família Teste 1', 150]], 1, 22, 0, null, null, 0] } };
 const item = (estado, tok) => ({ token: tok, tipo: 'receber', org: ORG, estado, quando: agora(), payload: { operador: 'x', kg: 1 } });
 const dbCom = (fila, extra) => JSON.stringify(Object.assign({ fila, cadastros: { [ORG]: CAD }, operador: {}, orgOffline: ORG, recebidas: [ORG] }, extra || {}));
-const guardada = (ms, extra) => Object.assign({ lu_lista_porteiro_v1: JSON.stringify({ orgs: ORGS_PORTEIRO, em: faz(ms), quem: 'org' }) }, extra || {});
+const guardada = (ms, extra) => Object.assign({ lu_lista_porteiro_v1: JSON.stringify({ orgs: ORGS_PORTEIRO, em: faz(ms), quem: 'org' }), lu_lista_min_v1: JSON.stringify('2026-11-27T18:41:00Z') }, extra || {});   /* r1 (G2 · c56): a marca diz que este aparelho já fez a renovação única da lista anterior a 27/11 19h41; aqui o assunto é a lista não vencer pelo relógio (B1) */
 const b64url = t => Buffer.from(t, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const retorno = resultados => '#r=' + b64url(JSON.stringify({ org: ORG, quando: agora(), resultados }));
 

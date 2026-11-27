@@ -455,9 +455,11 @@ function seloBeta(o){ return (o && o.ambiente === 'beta') ? '<span class="pill b
    Regra: ambiente ≠ «producao» OU o nome contém «teste» (sem caixa, sem acento) — a «Camtauá · Teste» está como «producao» no Registro, só o nome a entrega.
    A Beta fica de fora: ela já tem o selo «Beta» dela (D77) e não se mistura. `orgDaTela_()` diz de quem é a tela que o `render` vai desenhar. */
 var TARJA_TXT = 'Aqui é para treinar. Os lançamentos daqui não valem para a organização oficial.';
+var TARJA_DEMO_TXT = 'Aqui é para treinar e demonstrar. Os lançamentos daqui não valem.';   /* r1 (m5) · a demonstração não tem «organização oficial» */
+function tarjaTxt_(o){ return o && o.ambiente === 'demonstracao' ? TARJA_DEMO_TXT : TARJA_TXT; }
 function ehTeste_(o){
   if (!o || o.ambiente === 'beta') return false;
-  return o.ambiente !== 'producao' || [o.nome, o.nomeCoop, o.nomeAdm].some(function(n){ return /teste/.test(semAcento(n)); });
+  return o.ambiente !== 'producao' || [o.nome, o.nomeCoop, o.nomeAdm].some(function(n){ return /\bteste\b/.test(semAcento(n)); });   /* r1 (m1) · a palavra «teste», não um pedaço dela («Testemunhas», «Contestado») */
 }
 function orgDaTela_(){
   var n = TELA.nome;
@@ -470,7 +472,7 @@ function orgDaTela_(){
 function pintarTarja_(){
   var t = document.getElementById('tarja-teste'); if (!t) return;
   var o = orgDaTela_(), on = ehTeste_(o);
-  t.innerHTML = on ? '<b>Teste</b>' + esc(TARJA_TXT) : '';
+  t.innerHTML = on ? '<b>Teste</b>' + esc(tarjaTxt_(o)) : '';
   t.hidden = !on;
   try { document.body.classList.toggle('em-teste', on); document.documentElement.style.setProperty('--tarja-h', (on ? t.offsetHeight || 62 : 0) + 'px'); } catch(e){}
 }
@@ -484,6 +486,7 @@ function pintarTarja_(){
      · sem nenhum                            → pergunta.
    A tela usa só o que a lançadora já tinha (`.grande`, `label.fam`, `.lu-linkpeq`): a porta acolhedora é da outra sessão; os textos daqui são provisórios até ela. */
 var CH_MODO = 'modo', MODOS = ['galpao', 'completo'];
+var CH_AUTO_FEITO = 'modo_auto_feito';         /* r1 (M1) · esta aba já foi ao app completo: a carga nova (o Voltar sem cache) não abre sozinha de novo */
 var VOLTOU_DO_ENVIO = false;                     /* esta carga é a volta do /exec (`#r=`): a pessoa já estava no Galpão/Campo */
 function modoValido_(v){ v = String(v == null ? '' : v).trim().toLowerCase(); return MODOS.indexOf(v) >= 0 ? v : ''; }
 function modoLembrado_(){ var v = ''; try { v = localStorage.getItem(CH_MODO); } catch(e){} return modoValido_(v); }
@@ -492,6 +495,7 @@ function modoDeEntrada_(semLembrado){
   return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO) === 'galpao' ? 'galpao' : '') || (semLembrado ? '' : modoLembrado_());
 }
 var ABRINDO_MS = 900, ABRINDO_LEMBRADO_MS = 2500;   /* o «Abrindo» que começa SOZINHO porque o aparelho lembra `completo` fica 2,5 s na tela: dá para ler e tocar «‹ voltar» (quem se arrependeu do «lembrar» não fica preso) */
+function filaDe_(o){ return (o && resumoFila_().por[o.id]) || 0; }   /* r1 (G1) · lançamentos desta organização esperando envio neste aparelho */
 function querEscolha_(o){ return !!(o && o.offline && !o.historico && !o.pendente && o.ambiente !== 'beta'); }
 function lembrarModo_(modo, lembrar){ try { if (lembrar) localStorage.setItem(CH_MODO, modo); else localStorage.removeItem(CH_MODO); } catch(e){} }
 function entrarNoGalpao_(o){ marcarRecebida(o, true); mudar(function(d){ d.orgOffline = o.id; }); sess(CH_MODO, 'galpao'); paraOInicio_(); }
@@ -501,22 +505,23 @@ function rotaDaEscolha_(o, doLink){
   var m = modoDeEntrada_();
   if (m === 'galpao') {
     if (doLink) { marcarRecebida(o, true); mudar(function(d){ d.orgOffline = o.id; }); }
-    sess(CH_MODO, 'galpao'); TELA = { nome:'inicio', form:null }; return;
+    sess(CH_MODO, 'galpao'); semModoNaUrl_(); TELA = { nome:'inicio', form:null }; return;   /* r1 · o `modo` lido sai do endereço (a aba guarda a escolha) */
   }
   TELA = { nome:'escolha', org:o.id };
-  if (m === 'completo' && PRIMEIRA_ROTA) { TELA.auto = 'completo'; TELA.autoMs = modoValido_(paramDaUrl(location.search, CH_MODO)) ? ABRINDO_MS : ABRINDO_LEMBRADO_MS; }
+  if (m === 'completo' && PRIMEIRA_ROTA && !filaDe_(o) && !sess(CH_AUTO_FEITO)) { TELA.auto = 'completo'; TELA.autoMs = modoValido_(paramDaUrl(location.search, CH_MODO)) ? ABRINDO_MS : ABRINDO_LEMBRADO_MS; }
 }
 function telaEscolha_(db){
   var o = achaOrg(TELA.org), h = luCab(); if (!o) return h;
   h += '<div class="faixa"><span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span></div>';
   h += '<p class="lbl" style="margin-top:0">Sua organização</p><p class="lu-nomegrande" id="esc-nome">' + esc(o.nome) + '</p>' + (o.local ? '<p class="lu-sub">' + esc(o.local) + '</p>' : '');
+  h += filaHtml_();                                                 /* r1 (G1) · a fila nunca fica invisível: a mesma caixa da lista, com «Enviar N de …» */
   h += '<p class="lbl" id="esc-pergunta">Escolha por onde abrir</p>';
   h += '<button class="grande qr" id="porta-galpao" data-modo="galpao">Galpão/Campo</button>' +
        '<p class="lu-sub" id="porta-galpao-txt" style="margin:8px 0 0">Para lançar no galpão e no campo. Funciona sem sinal.</p>';
   h += '<button class="grande qr" id="porta-completo" data-modo="completo" style="margin-top:20px">App completo</button>' +
        '<p class="lu-sub" id="porta-completo-txt" style="margin:8px 0 0">Cadastros, análises e relatórios. Precisa de internet.</p>';
-  h += '<label class="fam" id="esc-lembrar-rot" style="margin-top:14px;padding-left:0;border-bottom:0"><input type="checkbox" id="esc-lembrar"' + (modoLembrado_() ? ' checked' : '') + '><span>Lembrar neste aparelho</span></label>' +
-       '<p class="lu-aviso" id="esc-lembrar-txt" style="margin:0 0 0 34px">Marcado, este aparelho abre direto da próxima vez, sem perguntar.</p>';
+  h += '<label class="fam" id="esc-lembrar-rot" style="margin-top:14px;padding-left:0;border-bottom:0"><input type="checkbox" id="esc-lembrar"' + (modoLembrado_() ? ' checked' : '') + '><span>Lembrar esta escolha neste aparelho</span></label>' +
+       '<p class="lu-aviso" id="esc-lembrar-txt" style="margin:0 0 0 34px">Marcado, o aparelho guarda o botão que você tocar agora e abre direto por ele da próxima vez, sem perguntar.</p>';
   var links = [];
   if (orgsOffline().length > 1) links.push('<button class="lu-linkpeq" id="esc-trocar-org">Trocar de organização</button>');
   if (!modoIcone()) links.push('<button class="lu-linkpeq" id="sub-inst">Instalar na tela de início</button>');
@@ -527,6 +532,10 @@ function escolherModo_(o, modo){
   var c = luEl('esc-lembrar'), lembrar = !!(c && c.checked);
   if (modo === 'completo') {
     if (!navigator.onLine) { toast('Sem sinal agora. O app completo só abre com sinal.'); return; }   /* sem sinal nada é gravado: a pergunta fica na tela */
+    var n = filaDe_(o);
+    if (n && confirm('Há ' + n + ' lançamento(s) esperando envio neste aparelho.\n\nEnviar antes de abrir o app completo?\n\n«OK» envia agora. «Cancelar» abre o app completo sem enviar (eles continuam guardados aqui).')) {   /* r1 (G1) */
+      lembrarModo_(modo, lembrar); marcarRecebida(o, true); enviarFila_(o.id); return;
+    }
     lembrarModo_(modo, lembrar); marcarRecebida(o, true); abrirAppCompleto_(o); return;
   }
   lembrarModo_(modo, lembrar); entrarNoGalpao_(o);
@@ -668,9 +677,9 @@ function sortearState_(){
 }
 function irAoPorteiro(){
   if (!navigator.onLine) { toast('Sem sinal agora. Para entrar com o Google, abra esta página com sinal.'); return; }
-  AVISO_SAIU = ''; var st = sortearState_(), org = paramDaUrl(location.search, 'org'), lote = paramDaUrl(location.search, 'lote');
+  AVISO_SAIU = ''; var st = sortearState_(), org = paramDaUrl(location.search, 'org'), lote = paramDaUrl(location.search, 'lote'), modo = modoValido_(paramDaUrl(location.search, CH_MODO));
   lsSet_(CH_STATE, { s:st, em:new Date().toISOString() });
-  if (org || lote) lsSet_(CH_INTENCAO, { org:org, lote:lote }); else lsDel_(CH_INTENCAO);
+  if (org || lote || modo) lsSet_(CH_INTENCAO, modo ? { org:org, lote:lote, modo:modo } : { org:org, lote:lote }); else lsDel_(CH_INTENCAO);   /* r1 (G2) · o `modo` do link volta junto */
   toast('Conferindo a sua conta Google…');
   location.assign(urlDoPorteiro_(st));
 }
@@ -693,7 +702,7 @@ function lerVoltaDoPorteiro(){
   else if (q === 'vazio') AVISO_PORTEIRO = 'Não consegui ler a sua conta Google.';
   else AVISO_PORTEIRO = 'Não consegui ler a sua conta Google.';
   var volta = location.pathname;
-  if (intencao && (intencao.org || intencao.lote)) volta += '?' + [intencao.org ? 'org=' + encodeURIComponent(intencao.org) : '', intencao.lote ? 'lote=' + encodeURIComponent(intencao.lote) : ''].filter(Boolean).join('&');
+  if (intencao && (intencao.org || intencao.lote || modoValido_(intencao.modo))) volta += '?' + [intencao.org ? 'org=' + encodeURIComponent(intencao.org) : '', intencao.lote ? 'lote=' + encodeURIComponent(intencao.lote) : '', modoValido_(intencao.modo) ? 'modo=' + modoValido_(intencao.modo) : ''].filter(Boolean).join('&');
   try { history.replaceState(null, '', volta); } catch(e){}                  /* o `#hub=` e os parâmetros saem do endereço */
 }
 /* H10-1021 (c55 · 27/11/2026) · LINK DE ORGANIZAÇÃO NOVA COM A LISTA VELHA DO APARELHO.
@@ -711,6 +720,23 @@ function renovarListaPara_(org){
   if (tentouHaPouco_(org)) return false;
   if (!lsSet_(CH_RENOVOU, { org:String(org), em:new Date().toISOString() })) return false;   /* r1 (L5) · sem guardar a trava dos 10 min, não vai sozinho (o botão continua) */
   TELA = { nome:'sub', org:org, renovando:true };
+  irAoPorteiro();
+  return true;
+}
+/* r1 (G2 · crítica c56) · LISTA GUARDADA ANTES DO NOME NOVO. A «Camtauá · Teste» (`camtaua-oficial`) só entrou com esse nome no índice em 27/11/2026 às 19h41 (hora de Paris,
+ * 18h41 UTC). O aparelho que guardou a lista antes disso tem «Camtauá» e «producao» para ela, e a tarja «Teste» não liga. A lista guardada antes de `LISTA_MIN_EM`
+ * vai ao Porteiro UMA vez para renovar, pelo mesmo caminho do H10-1021 (a intenção `org`/`lote`/`modo` volta junto) e com as mesmas travas: só a carga da página,
+ * nunca a volta do Porteiro nem a do envio, só com sinal e só com a lista do Porteiro guardada. «Uma vez» por aparelho: a marca `lu_lista_min_v1` guarda o
+ * `LISTA_MIN_EM` antes de ir (sem conseguir guardar, não vai) e, com ela, a ida não se repete nem se a volta falhar (aí o «Entrar com o Google» continua). */
+var LISTA_MIN_EM = '2026-11-27T18:41:00Z', CH_LISTA_MIN = 'lu_lista_min_v1';
+function renovarListaVelha_(){
+  if (VOLTOU_DO_PORTEIRO || VOLTOU_DO_ENVIO || LISTA_ORIGEM !== 'aparelho' || !PRIMEIRA_ROTA || !navigator.onLine) return false;
+  var g = lsGet_(CH_LISTA); if (!listaGuardada_(g)) return false;
+  var em = Date.parse(g.em || 0); if (isFinite(em) && em >= Date.parse(LISTA_MIN_EM)) return false;
+  if (lsGet_(CH_LISTA_MIN) === LISTA_MIN_EM) return false;
+  var org = paramDaUrl(location.search, 'org'); if (org && HISTORICO_IDS.indexOf(org.toLowerCase()) >= 0) return false;   /* como o L6: o saco antigo segue direto */
+  if (!lsSet_(CH_LISTA_MIN, LISTA_MIN_EM)) return false;
+  TELA = { nome:'sub', org:'', renovando:true, listaVelha:true };
   irAoPorteiro();
   return true;
 }
@@ -984,7 +1010,7 @@ function enviar(soCadastros, orgEnvio){                              /* `orgEnvi
   if (!org.offline) { toast(org.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
   var pend = soCadastros ? [] : (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; });
   if (!navigator.onLine) { toast('Sem rede agora. Está tudo guardado no aparelho — envie quando o sinal voltar.'); return; }
-  var pacote = { volta: location.origin + location.pathname + voltaDaFicha(), org: org.id, orgApp: org.orgApp || '', fuso: (db.cadastros && db.cadastros[org.id] && db.cadastros[org.id].fuso) || FUSO_PADRAO,
+  var pacote = { volta: location.origin + location.pathname + juntaParam(voltaDaFicha(), 'modo=galpao'), org: org.id, orgApp: org.orgApp || '', fuso: (db.cadastros && db.cadastros[org.id] && db.cadastros[org.id].fuso) || FUSO_PADRAO,
                  fila: pend.map(function(i){ return { token:i.token, tipo:i.tipo, quando:i.quando, payload:i.payload }; }) };
   location.href = juntaParam(org.offline, 'modo=sincronizar') + '#f=' + b64url(JSON.stringify(pacote));
 }
@@ -2457,7 +2483,7 @@ function entrar(o){
     var m = modoDeEntrada_(true);                                /* na lista a pessoa veio ESCOLHER: o «lembrar» do aparelho só vale na carga da página */
     if (m === 'galpao') { entrarNoGalpao_(o); return; }
     paraAEscolha_(o);
-    if (m === 'completo' && navigator.onLine) abrirAppCompleto_(o);
+    if (m === 'completo' && navigator.onLine && !filaDe_(o)) abrirAppCompleto_(o);   /* r1 (G1) · com fila desta organização, fica na escolha (a caixa «Enviar» à vista) */
     return;
   }
   /* B3 · «Abrir» leva ao Galpão/Campo DESTE aparelho (que se prepara sozinho); a base antiga (histórica) nunca vira a organização do aparelho: só abre o app */
@@ -2472,8 +2498,10 @@ function abrirAppCompleto_(o, ms){
   pararAuto(true);
   TELA = { nome:'abrindo', org:o.id, de:(TELA.nome === 'escolha' ? 'escolha' : '') }; render();   /* H10-1031 · quem veio da escolha volta a ela */
   clearTimeout(entrar._t);
-  entrar._t = setTimeout(function(){ if (TELA.nome === 'abrindo' && TELA.org === o.id) location.href = o.url; }, ms || ABRINDO_MS);
+  entrar._t = setTimeout(function(){ if (TELA.nome === 'abrindo' && TELA.org === o.id) { semModoNaUrl_(); sess(CH_AUTO_FEITO, '1'); location.href = o.url; } }, ms || ABRINDO_MS);
 }
+/* r1 (M1) · antes de ir ao app completo, o `modo` sai do endereço: o Voltar sem cache recarrega a lançadora sem o `?modo=completo` (que mandaria de volta) */
+function semModoNaUrl_(){ try { var p = new URLSearchParams(location.search); if (!p.has(CH_MODO)) return; p.delete(CH_MODO); var q = p.toString(); history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch(e){} }
 function paraOInicio_(){ try { history.replaceState(null, '', location.pathname); } catch(e){} TELA = { nome:'inicio', form:null }; render(); try { window.scrollTo(0, 0); } catch(e){} }
 
 /* ── 1 · LISTA GERAL (Início quando não há versão offline escolhida) ──────────────────────────────── */
@@ -2552,7 +2580,7 @@ function telaSub(db){
   var o = achaOrg(TELA.org), h = luCab();
   /* H10-1021 · «não encontrada» só quando a lista acabou de ser RENOVADA e continua sem a organização; antes disso, o aparelho só «ainda não conhece» */
   var naoAchou = LISTA_ORIGEM === 'aparelho' && VOLTOU_DO_PORTEIRO && !AVISO_PORTEIRO;
-  if (!o && TELA.renovando) return h + '<div class="lu-caixa" id="sub-renovando"><b class="t">Conferindo a sua conta Google…</b>Esta organização é nova neste aparelho. Vou buscar a lista atualizada das suas organizações.</div>';
+  if (!o && TELA.renovando) return h + '<div class="lu-caixa" id="sub-renovando"><b class="t">Conferindo a sua conta Google…</b>' + (TELA.listaVelha ? 'A lista deste aparelho é antiga. Vou buscar a lista atualizada das suas organizações (uma vez só).' : 'Esta organização é nova neste aparelho. Vou buscar a lista atualizada das suas organizações.') + '</div>';
   if (!o && VOLTOU_DO_PORTEIRO && AVISO_PORTEIRO) h += '<div class="lu-caixa erro" id="sub-aviso-porteiro"><b class="t">Não foi desta vez</b>' + esc(AVISO_PORTEIRO) + '</div>';   /* r1 (L3) · o porquê da volta que não trouxe lista */
   if (!o) return h + (naoAchou ?
       '<div class="lu-caixa erro" id="sub-desconhecida"><b class="t">Organização não encontrada</b>Este link é de uma organização que a sua conta não tem («' + esc(TELA.org) + '»). Confira o link com quem enviou, ou veja a lista deste aparelho.</div>' :
@@ -2799,6 +2827,7 @@ function rotaInicial(){
   if (paramDaUrl(q, 'painel') === 'administrador' || paramDaUrl(q, 'admin') === '1') { entrarAdmin(); aplicarNomes(); TELA = { nome:'painel' }; return; }
   var org = paramDaUrl(q, 'org');
   if (org && renovarListaPara_(org)) return;                     /* H10-1021 · organização que a lista guardada não tem: renova a lista uma vez */
+  if (renovarListaVelha_()) return;                              /* r1 (G2) · lista guardada antes do nome «Camtauá · Teste»: renova uma vez */
   if (org && !paramDaUrl(q, 'lote')) {
     /* B3 · o link (ou o ícone) de uma organização que o aparelho JÁ recebeu abre direto o Galpão/Campo dela, sem a espera do «Abrindo».
        1ª vez (ainda não recebida, fora do ícone), base antiga e «aguardando o app» seguem pela sub-lançadora. */
@@ -2839,9 +2868,11 @@ luEl('qr-impr').onclick = function(){ document.body.classList.add('lu-imprimindo
 
 window.addEventListener('online', function(){ sess('estoque_auto', null); if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque' || TELA.nome === 'escolha') render(); });   /* a rede VOLTOU: nova volta, nova tentativa */
 window.addEventListener('offline', function(){ pararAuto(true); PREP_SAINDO = ''; PREP_LENTO = false; if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque' || TELA.nome === 'escolha') render(); });
+window.addEventListener('resize', function(){ pintarTarja_(); });   /* r1 (m3) · girou o celular: a tarja muda de altura e o «Sincronizar» preso acompanha */
 window.addEventListener('pageshow', function(ev){
   if (!ev || !ev.persisted) return;
   if (TELA.nome === 'abrindo') { voltarDoAbrindo_(); return; }     /* voltou do app pelo botão Voltar: não deixa «Abrindo…» preso (quem veio da escolha volta a ela) */
+  if (TELA.listaVelha) { iniciarTela(); render(); return; }       /* r1 (G2) · voltou do Google sem entrar: segue com a lista que tem (a ida não se repete) */
   if (TELA.renovando) { delete TELA.renovando; render(); return; }   /* r1 (L1) · voltou da página do Google sem entrar (Safari restaura do cache): sai do «Conferindo…» e oferece o botão */
   /* r1 · P2-6 · voltou da página do Google pelo Voltar (página restaurada do cache): a preparação não fica presa em «abrindo a página da planilha…» —
      a marca da ida leva a «Não deu para preparar agora · Tentar de novo» (e o «Buscar de novo» que ficou travado volta a responder) */

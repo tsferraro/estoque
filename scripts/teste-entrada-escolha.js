@@ -129,7 +129,7 @@ async function roda(indexTxt) {
   { const P = await abre({ search: '?org=' + ORG + '&modo=sincronizar', loja: guardada(UMA, db(ORG)) });
     eq('4 · `modo` com valor que não é dos dois: ignorado, pergunta', tela(P), 'escolha'); }
   { const P = await abre({ loja: guardada(UMA, db(ORG)) });
-    ok(/<input type="checkbox" id="esc-lembrar"><span>Lembrar neste aparelho<\/span>/.test(P.html()), '4 · «Lembrar neste aparelho» existe e nasce DESMARCADO');
+    ok(/<input type="checkbox" id="esc-lembrar"><span>Lembrar esta escolha neste aparelho<\/span>/.test(P.html()), '4 · «Lembrar esta escolha neste aparelho» existe e nasce DESMARCADO (r1 · m6: o texto diz que guarda a escolha)');
     P.el('esc-lembrar').checked = true; P.el('porta-galpao').onclick();
     eq('4 · marcado + «Galpão/Campo»: grava a mesma chave estável no aparelho (`modo=galpao`)', P.loja.modo, 'galpao');
     const Q = await abre({ loja: Object.assign({}, P.loja) });
@@ -235,7 +235,7 @@ async function roda(indexTxt) {
     ['a aba esquece a escolha (a volta pergunta de novo)', "mudar(function(d){ d.orgOffline = o.id; }); sess(CH_MODO, 'galpao'); paraOInicio_(); }", "mudar(function(d){ d.orgOffline = o.id; }); paraOInicio_(); }"],
     ['a volta do «Sincronizar» cai na pergunta', "  if (VOLTOU_DO_ENVIO) return 'galpao';\n", ""],
     ['«App completo» sem sinal grava o «lembrar»', "    if (!navigator.onLine) { toast('Sem sinal agora. O app completo só abre com sinal.'); return; }   /* sem sinal nada é gravado: a pergunta fica na tela */\n", ""],
-    ['o «completo» lembrado dispara de novo no Voltar interno', "  if (m === 'completo' && PRIMEIRA_ROTA) { TELA.auto = 'completo';", "  if (m === 'completo') { TELA.auto = 'completo';"],
+    ['o «completo» lembrado dispara de novo no Voltar interno', "  if (m === 'completo' && PRIMEIRA_ROTA && !filaDe_(o)", "  if (m === 'completo' && !filaDe_(o)"],
     ['o «completo» lembrado sai em 0,9 s (não dá para se arrepender)', "var ABRINDO_MS = 900, ABRINDO_LEMBRADO_MS = 2500;", "var ABRINDO_MS = 900, ABRINDO_LEMBRADO_MS = 900;"],
     ['a lista entra sozinha pelo modo lembrado', "    var m = modoDeEntrada_(true); ", "    var m = modoDeEntrada_(); "],
     ['o «Abrindo» volta para a lista, não para a escolha', "var o = TELA.de === 'escolha' ? achaOrg(TELA.org) : null; clearTimeout(entrar._t);", "var o = null; clearTimeout(entrar._t);"],
