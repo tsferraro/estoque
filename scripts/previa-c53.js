@@ -33,6 +33,9 @@ const b64url = t => Buffer.from(t, 'utf8').toString('base64').replace(/\+/g, '-'
 const lista = orgs => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs, em: hoje, quem: 'org' }) });
 const db = (comCad, extra) => ({ estoque_offline_v1: JSON.stringify(Object.assign({ fila: FILA, cadastros: comCad ? { [ORG]: CAD } : {}, operador: {}, orgOffline: ORG, recebidas: [ORG] }, extra || {})) });
 const PRONTO = Object.assign({}, lista([ORGS[0]]), db(true)), NOVO = Object.assign({}, lista([ORGS[0]]), db(false, { fila: [FILA[0]] }));
+/* c56 (H10-1031 · H10-1030): a escolha «Galpão/Campo × App completo» e a tarja «Teste». A organização de treino está como «producao»: só o nome a entrega */
+const TREINO = { id: 'org-exemplo-treino', nome: 'Cooperativa Exemplo · Teste', grupo: 'producao' };
+const PRONTO_TREINO = Object.assign({}, lista([TREINO]), { estoque_offline_v1: JSON.stringify({ fila: FILA.map(i => Object.assign({}, i, { org: TREINO.id })), cadastros: { [TREINO.id]: CAD }, operador: {}, orgOffline: TREINO.id, recebidas: [TREINO.id] }) });
 const MARCA = { lu_prep_v1: JSON.stringify({ org: ORG, fase: 'pediu', em: hoje }) };
 const VOLTA = '#r=' + b64url(JSON.stringify({ org: ORG, quando: hoje, resultados: [], cadastros: CAD }));
 const VOLTA_VAZIA = '#r=' + b64url(JSON.stringify({ org: ORG, quando: hoje, resultados: [], cadastros: Object.assign({}, CAD, { familias: [] }) }));
@@ -46,6 +49,13 @@ const MEDIDA = "setTimeout(function(){ var bs = [].slice.call(document.querySele
 /* estado → { loja, sinal, hash, antes (JS antes da página), depois (JS depois), espera (texto que aparece quando a tela está pronta) } */
 const ESTADOS = {
   'inicio':          { loja: PRONTO, sinal: false, espera: 'Ler QR' },
+  /* c56 · `escolha: true` = a aba ainda NÃO escolheu por onde entrar (as outras prévias nascem com a aba no Galpão/Campo, como depois do toque) */
+  'escolha':         { loja: PRONTO, sinal: true, escolha: true, espera: 'Escolha por onde abrir' },
+  'escolha-sem-sinal': { loja: PRONTO, sinal: false, escolha: true, espera: 'sem rede' },
+  'escolha-teste':   { loja: PRONTO_TREINO, sinal: true, escolha: true, espera: 'Aqui é para treinar' },
+  'inicio-teste':    { loja: PRONTO_TREINO, sinal: true, depois: 'pararAuto(true); agendarAuto = function(){};', espera: 'Aqui é para treinar' },
+  'receber-teste':   { loja: PRONTO_TREINO, sinal: true, depois: "pararAuto(true); TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render();", espera: 'Aqui é para treinar' },
+  'abrindo-teste':   { loja: PRONTO_TREINO, sinal: true, escolha: true, depois: "TELA = { nome:'abrindo', org:'" + TREINO.id + "', de:'escolha' }; render();", espera: 'Abrindo' },
   'medida-inicio':   { loja: PRONTO, sinal: false, depois: MEDIDA, espera: 'maior alvo' },
   'qr-camera':       { loja: PRONTO, sinal: false, antes: CAMERA_OK, depois: 'abrirLeitor();', espera: 'Aponte para o QR da etiqueta.' },
   'qr-ficha':        { loja: PRONTO, sinal: false, antes: CAMERA_OK, depois: "abrirLeitor(); abrirFicha('" + ORG + "', '" + LOTE + "', 'leitor');", espera: 'Ler outro' },
@@ -59,7 +69,7 @@ const ESTADOS = {
   'vazio':           { loja: Object.assign({}, NOVO, MARCA), sinal: true, hash: VOLTA_VAZIA, depois: PARA_PREP + " ligarPreparo_ = function(){}; TELA = { nome:'inicio', form:null }; render();", espera: 'Os cadastros chegaram incompletos' },
   'sem-sinal':       { loja: NOVO, sinal: false, espera: 'Falta sinal para preparar este aparelho' },
   'nao-deu':         { loja: Object.assign({}, NOVO, MARCA), sinal: true, espera: 'Não deu para preparar agora' },
-  'lista':           { loja: Object.assign({}, lista(ORGS), { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: {}, operador: {} }) }), sinal: true, espera: 'Abrir o Galpão/Campo' },
+  'lista':           { loja: Object.assign({}, lista(ORGS), { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: {}, operador: {} }) }), sinal: true, espera: 'Continuar' },
   'entrar':          { loja: {}, sinal: true, espera: 'Entre com a sua conta Google' }
 };
 fs.mkdirSync(saida, { recursive: true });
@@ -68,6 +78,7 @@ Object.keys(ESTADOS).forEach(nome => {
   const e = ESTADOS[nome];
   const antes = '<script>/* bancada da prévia c53 · estado «' + nome + '» · fixture sintética */\n' +
     'try { localStorage.clear(); sessionStorage.clear(); } catch (x) {}\n' +
+    (e.escolha ? '' : 'try { sessionStorage.setItem("modo", "galpao"); } catch (x) {}\n') +
     'var __loja = ' + JSON.stringify(e.loja) + '; Object.keys(__loja).forEach(function(k){ (k === "lu_prep_v1" ? sessionStorage : localStorage).setItem(k, __loja[k]); });\n' +
     'try { Object.defineProperty(navigator, "onLine", { get: function(){ return ' + (e.sinal ? 'true' : 'false') + '; }, configurable: true }); } catch (x) {}\n' +
     'try { Object.defineProperty(navigator, "serviceWorker", { get: function(){ return { register: function(){ return Promise.resolve({ scope: location.href }); } }; }, configurable: true }); } catch (x) {}\n' +

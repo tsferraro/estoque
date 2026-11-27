@@ -1,5 +1,8 @@
 /* PORTÃO DA LANÇADORA · B3 · A ENTRADA SEM A CAIXA «Galpão/Campo» (c53 · 18/11/2026 · H10-980 · Mesa r4 `r4-galpao-caixa` = S).
  *
+ * c56 (27/11/2026 · H10-1031): a B3 mudou num ponto — antes de entrar, quem chega com a organização conhecida ESCOLHE «Galpão/Campo» ou «App completo»
+ * (`teste-entrada-escolha.js`). Daqui para baixo vale o que acontece DEPOIS de escolher o Galpão/Campo; as seções 2, 6, 7 e 9 passam pela escolha.
+ *
  *   node scripts/teste-entrada-sem-caixa.js                       (de dentro do repositório da lançadora; sai 0 se verde)
  *   node scripts/teste-entrada-sem-caixa.js <outro-index.html>    roda sobre outro arquivo (o «antes», para ver vermelho)
  *
@@ -83,7 +86,9 @@ async function roda(indexTxt) {
     P.avanca(60000);
     eq('2 · e, com a lista na tela, nada sai sozinho nem depois de 60 s', P.nav.length, 0);
     P.el('sel-geral').value = 'org-teste-b'; P.run('ligarGeral()'); P.el('btn-abrir-geral').onclick();
-    eq('2 · «Abrir» na lista: escolhe a organização e vai ao Galpão/Campo dela (a preparação)', [dbDe(P).orgOffline, P.run('TELA.nome'), fase(P)], ['org-teste-b', 'inicio', 'indo']); }
+    eq('2 · «Continuar» na lista: a escolha «Galpão/Campo × App completo» da organização (c56)', [P.run('TELA.nome'), P.run('TELA.org'), P.nav.length], ['escolha', 'org-teste-b', 0]);
+    P.el('porta-galpao').onclick();
+    eq('2 · «Galpão/Campo» na escolha: grava a organização e vai ao Galpão/Campo dela (a preparação)', [dbDe(P).orgOffline, P.run('TELA.nome'), fase(P)], ['org-teste-b', 'inicio', 'indo']); }
   { const P = await abre({ onLine: true, loja: guardada(TRES, { estoque_org: 'org-teste-c' }) });
     eq('2 · várias, com «última usada»: o Início é o dela', P.run('orgAtual().id'), 'org-teste-c'); }
   { const P = await abre({ onLine: true, search: '?lista=1', loja: guardada(UMA, { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: { [ORG]: CAD() }, operador: {}, orgOffline: ORG }) }) });
@@ -209,8 +214,8 @@ async function roda(indexTxt) {
   }
   { const antes = { fila: FILA(), cadastros: {}, operador: {} };
     const P = await abre({ onLine: true, loja: guardada(TRES, { estoque_offline_v1: JSON.stringify(antes) }) });
-    P.el('sel-geral').value = ORG; P.run('ligarGeral()'); P.el('btn-abrir-geral').onclick(); P.avanca(5000);
-    eq('6 · escolher a organização na lista e ir à preparação não mexe na fila', [P.nav.length, dbDe(P).fila], [1, antes.fila]); }
+    P.el('sel-geral').value = ORG; P.run('ligarGeral()'); P.el('btn-abrir-geral').onclick(); P.el('porta-galpao').onclick(); P.avanca(5000);
+    eq('6 · escolher a organização na lista, o Galpão/Campo na escolha e ir à preparação não mexe na fila', [P.nav.length, dbDe(P).fila], [1, antes.fila]); }
   });
   /* 7 · o app completo e o link da organização */
   await secao('7', async () => {
@@ -223,10 +228,13 @@ async function roda(indexTxt) {
     eq('7 · sem sinal, ela avisa e fica onde está', [Q.run('TELA.nome'), Q.nav.length, /só abre com sinal/.test(Q.el('toast').textContent)], ['inicio', 0, true]); }
   { const P = await abre({ onLine: true, search: '?org=' + ORG, loja: guardada(TRES, { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: { [ORG]: CAD() }, operador: {}, recebidas: [ORG] }) }) });
     P.run('rotaInicial()');
-    eq('7 · o link `?org=` de organização JÁ recebida abre direto o Galpão/Campo dela (sem a espera do «Abrindo»)', [P.run('TELA.nome'), dbDe(P).orgOffline], ['inicio', ORG]);
+    eq('7 · o link `?org=` de organização JÁ recebida para na escolha (c56); nada é gravado antes do toque', [P.run('TELA.nome'), P.run('TELA.org'), dbDe(P).orgOffline], ['escolha', ORG, undefined]);
+    const D = await abre({ onLine: true, search: '?org=' + ORG + '&modo=galpao', loja: guardada(TRES, { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: { [ORG]: CAD() }, operador: {}, recebidas: [ORG] }) }) });
+    D.run('rotaInicial()');
+    eq('7 · com `&modo=galpao` o mesmo link abre direto o Galpão/Campo dela (sem a espera do «Abrindo»)', [D.run('TELA.nome'), dbDe(D).orgOffline], ['inicio', ORG]);
     const Q = await abre({ onLine: true, search: '?org=' + ORG, loja: guardada(TRES) });
     Q.run('rotaInicial()');
-    eq('7 · 1ª vez (ainda não recebida): a sub-lançadora apresenta a organização', Q.run('TELA.nome'), 'sub'); }
+    eq('7 · 1ª vez (ainda não recebida): a mesma escolha apresenta a organização (não mais a sub-lançadora)', Q.run('TELA.nome'), 'escolha'); }
   });
   /* 8 · UMA organização só: cabeçalho, formulários e envio (G1 da crítica r1 — a sonda dela virou este portão) */
   await secao('8', async () => {
@@ -269,11 +277,11 @@ async function roda(indexTxt) {
   /* 9 · a lista diz o que abre · a tela «Entrar» sem repetição (P3-2, P3-3) */
   await secao('9', async () => {
   { const P = await abre({ onLine: true, loja: guardada([ANTIGA].concat(TRES)) });
-    ok(/<button class="grande lu-gap" id="btn-abrir-geral">Abrir o Galpão\/Campo<\/button>/.test(P.html()) && /id="p-app-geral"><button class="lu-linkpeq" id="btn-app-geral">Abrir o app completo ›/.test(P.html()), '9 · na lista, o botão principal diz «Abrir o Galpão/Campo» e o link, «Abrir o app completo ›»');
+    ok(/<button class="grande lu-gap" id="btn-abrir-geral">Continuar<\/button>/.test(P.html()) && /id="p-app-geral" hidden>/.test(P.html()), '9 · na lista, um botão só: «Continuar» (as duas portas ficam na escolha; o link «Abrir o app completo ›» não se repete aqui)');
     P.run('ligarGeral()'); P.el('sel-geral').value = 'camtaua'; P.el('sel-geral').onchange();
     eq('9 · escolhida a base antiga (que só tem o app): o botão passa a dizer «Abrir o app completo» e o link repetido some', [P.el('btn-abrir-geral').textContent, P.el('p-app-geral').hidden], ['Abrir o app completo', true]);
     P.el('sel-geral').value = 'org-teste-b'; P.el('sel-geral').onchange();
-    eq('9 · de volta a uma organização do Galpão/Campo: o rótulo volta', [P.el('btn-abrir-geral').textContent, P.el('p-app-geral').hidden], ['Abrir o Galpão/Campo', false]); }
+    eq('9 · de volta a uma organização com as duas portas: o rótulo volta a «Continuar»', [P.el('btn-abrir-geral').textContent, P.el('p-app-geral').hidden], ['Continuar', true]); }
   { const P = await abre({ onLine: true, loja: {} });
     ok(/<div class="lu-caixa neutra" id="sem-lista">/.test(P.html()) && !/id="nota-conta"/.test(P.html()) && (vis(P.html()).match(/cooperativa cadastrou/g) || []).length === 1, '9 · aparelho novo: a caixa «Entre com a sua conta Google» é neutra (não é alerta) e a instrução aparece UMA vez'); }
   });
@@ -294,7 +302,7 @@ function abreRapido(js) { return pagina(js, { semLista: true }); }
     ['sem sinal a preparação tenta sair', "!navigator.onLine ? 'sem-sinal' : (meu && m.fase === 'pediu')", "false ? 'sem-sinal' : (meu && m.fase === 'pediu')"],
     ['o Início volta a depender da caixa marcada', "var org0 = paramDaUrl(location.search, 'lista') ? null : orgAtual(), cad0", "var org0 = paramDaUrl(location.search, 'lista') ? null : (db.modoOffline ? orgAtual() : null), cad0"],
     ['o botão «Preparar o Galpão/Campo» volta', "<button class=\"grande sec\" id=\"prep-parar\">Agora não</button>", "<button class=\"grande\" id=\"btn-preparar\">Preparar o Galpão/Campo</button>"],
-    ['escolher a organização apaga a fila', "  if (o.offline && !o.historico) { mudar(function(d){ d.orgOffline = o.id; }); paraOInicio_(); return; }\n  abrirAppCompleto_(o);", "  if (o.offline && !o.historico) { mudar(function(d){ d.orgOffline = o.id; d.fila = []; }); paraOInicio_(); return; }\n  abrirAppCompleto_(o);"],
+    ['escolher o Galpão/Campo apaga a fila', "function entrarNoGalpao_(o){ marcarRecebida(o, true); mudar(function(d){ d.orgOffline = o.id; });", "function entrarNoGalpao_(o){ marcarRecebida(o, true); mudar(function(d){ d.orgOffline = o.id; d.fila = []; });"],
     ['com várias organizações o aparelho escolhe uma sozinho', "  return lista.length === 1 ? lista[0] : null;", "  return lista[0];"],
     ['o aparelho que recusou guardar diz «pronto»', "  if (cheio) { prepMarca_({ org:orgId, fase:'cheio' }); return true; }\n", ""],
     ['a ida sai em 1 s (não dá para ler nem tocar «Agora não»)', "PREP_CONT.falta = AUTO_SEG; PREP_CONT.pintura = PINTURA;", "PREP_CONT.falta = 1; PREP_CONT.pintura = PINTURA;"],
@@ -314,7 +322,7 @@ function abreRapido(js) { return pagina(js, { semLista: true }); }
     ['G1 · a volta do envio da base antiga troca a organização do aparelho', "    if (!ehHistorica_(r.org)) db.orgOffline = r.org;", "    db.orgOffline = r.org;"],
     ['G1 · enviar a fila da base antiga troca a organização do aparelho', "  if (!o.historico && o.offline) mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o);", "  mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o);"],
     ['G1 · «Enviar N de <outra>» manda a fila da organização do aparelho', "  enviar(false, o);\n}", "  enviar(false);\n}"],
-    ['o botão da lista volta a dizer só «Abrir»', "(soApp ? 'Abrir o app completo' : 'Abrir o Galpão/Campo') + '</button>';", "'Abrir</button>';"],
+    ['o botão da lista volta a dizer só «Abrir»', "h += '<button class=\"grande lu-gap\" id=\"btn-abrir-geral\">' + rotuloAbrirGeral_(sel) + '</button>';", "h += '<button class=\"grande lu-gap\" id=\"btn-abrir-geral\">Abrir</button>';"],
     ['a tela «Entrar» volta a repetir a instrução no rodapé', "h += telaGeral(db) + (semLista_() ? '' : '<p class=\"aviso\" id=\"nota-conta\">", "h += telaGeral(db) + (false ? '' : '<p class=\"aviso\" id=\"nota-conta\">"]
   ];
   let ruim = 0;

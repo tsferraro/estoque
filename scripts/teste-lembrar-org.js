@@ -37,7 +37,7 @@ async function roda(indexTxt) {
   const eq = (m, g, e) => ok(JSON.stringify(g) === JSON.stringify(e), m + ' → ' + JSON.stringify(g) + (JSON.stringify(g) === JSON.stringify(e) ? '' : '  (esperado ' + JSON.stringify(e) + ')'));
   const js = jsDe(indexTxt);
   const abre = async opc => { const pedidos = []; const spy = u => { pedidos.push(String(u)); const p = Promise.reject(new Error('sem rede')); p.catch(() => {}); return p; };
-    const P = pagina(js, Object.assign({ semLista: true, fetch: spy }, opc)); await P.pronto(); P.pedidos = pedidos; return P; };
+    const P = pagina(js, Object.assign({ semLista: true, fetch: spy, sessao: { modo: 'galpao' } }, opc));   /* H10-1031 (c56) · a aba já escolheu o Galpão/Campo (`sessionStorage.modo`): sem isso a carga da página para na escolha «Galpão/Campo × App completo» (teste-entrada-escolha.js) */ await P.pronto(); P.pedidos = pedidos; return P; };
   const naoBeta = P => P.run("ORGS.filter(function(o){ return o.grupo !== 'beta'; }).map(function(o){ return o.id; })");
   const dbDe = P => { try { return JSON.parse(P.loja['estoque_offline_v1']); } catch (e) { return null; } };
   const estadoDe = (P, tok) => { const d = dbDe(P), i = d && (d.fila || []).filter(x => x.token === tok)[0]; return i ? i.estado : null; };

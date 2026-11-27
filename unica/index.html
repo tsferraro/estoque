@@ -9,12 +9,12 @@
 /* H10-341 (Tobia, 19/10 ~17h: «Vamos republicar o ZIP só qdo estiver terminado, enqto isso vai usando https://tsferraro.github.io/estoque pra eu ir visualizando»): o GitHub Pages é a PRÉVIA até o ZIP novo subir — não leva mais para o endereço da Mandū. */
 </script>
 <title>Sistema de Gestão Operacional · SGO Mandū</title>
-<meta name="description" content="SGO Mandū: Sistema de Gestão Operacional da Mandū Inovação Social para cooperativas e grupos produtivos. Escolha a sua organização e abra o Estoque pelo celular, mesmo com sinal fraco.">
+<meta name="description" content="Sistema de Gestão Operacional da Mandū Inovação Social: abra o SGO da sua organização pelo celular, mesmo com sinal fraco.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SGO Mandū">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="SGO Mandū · Sistema de Gestão Operacional">
-<meta property="og:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: escolha a sua organização e abra o Estoque pelo celular, mesmo com sinal fraco.">
+<meta property="og:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: abra o SGO da sua organização pelo celular, mesmo com sinal fraco.">
 <meta property="og:url" content="https://mandu-apps.lp.agentesamanda.com/gestao-operacional/">
 <meta property="og:image" content="https://mandu-apps.lp.agentesamanda.com/gestao-operacional/og-sgo-mandu.png">
 <meta property="og:image:width" content="1200">
@@ -22,7 +22,7 @@
 <meta property="og:image:type" content="image/png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SGO Mandū · Sistema de Gestão Operacional">
-<meta name="twitter:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: escolha a sua organização e abra o Estoque pelo celular.">
+<meta name="twitter:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: abra o SGO da sua organização pelo celular, mesmo com sinal fraco.">
 <meta name="twitter:image" content="https://mandu-apps.lp.agentesamanda.com/gestao-operacional/og-sgo-mandu.png">
 <meta name="application-name" content="SGO Mandū">
 <meta name="apple-mobile-web-app-title" content="SGO Mandū">
@@ -75,6 +75,16 @@
   .faixa{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
   .pill{font-size:12px;font-weight:700;border-radius:999px;padding:5px 10px;background:var(--bg);color:var(--text2)}
   .pill.beta{background:var(--navy);color:#fff}
+  /* H10-1030 (c56 · Tobia 27/11: «pode ter uma tarja ou algo avisando que é Teste, assim eles não confundem») · A TARJA «TESTE»: fora do #app (o re-render não a apaga), presa no topo
+     em toda tela de organização de teste. Âmbar = «isto não é o dado de verdade» (a mesma família do selo «dados de exemplo»); nunca o laranja da marca nem o marinho do selo «Beta».
+     #1A1A1A sobre #E8A33D (o `--amber-faixa` do app, «amarelo de semáforo») = 8,0 : 1; a palavra «Teste» e a fita listrada dizem o mesmo sem depender da cor. `--tarja-h` (medida no `pintarTarja_`) desce o «Sincronizar» preso. */
+  .tarja-teste{position:sticky;top:0;z-index:8;margin:-16px -16px 14px;padding:calc(9px + env(safe-area-inset-top,0px)) 16px 14px;background:#E8A33D;color:#1A1A1A;font-size:14px;line-height:1.4;text-align:center;text-wrap:balance}
+  .tarja-teste[hidden]{display:none}
+  .tarja-teste b{display:inline-block;margin:0 6px 0 0;padding:1px 9px;border-radius:6px;background:#1A1A1A;color:#E8A33D;font-size:14px;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
+  .tarja-teste::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(135deg,#1A1A1A 0 8px,#E8A33D 8px 16px)}
+  body.em-teste #btn-enviar{top:calc(var(--tarja-h,62px) + 8px)}
+  @media (min-width:768px){.tarja-teste{margin:-24px -32px 20px}}   /* a tarja vai de borda a borda: acompanha o respiro do `body` no tablet e no computador */
+  @media print{.tarja-teste{position:static}}
   .pill.on{background:var(--ok-bg);color:var(--ok)} .pill.off{background:var(--erro-bg);color:var(--erro)} .pill.laranja{background:var(--orange-bg);color:var(--orange-dark)}
   button{font:inherit;cursor:pointer}
   .grande{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-weight:700;font-size:17px;background:var(--orange);color:#fff}
@@ -395,6 +405,7 @@
 </style>
 </head>
 <body>
+<div class="tarja-teste" id="tarja-teste" role="note" aria-label="Aviso: organização de teste" hidden></div>
 <main class="cartao" id="app"></main>
 <div class="toast" id="toast" role="status"></div>
 <div class="lu-veu" id="lu-veu" hidden role="dialog" aria-modal="true" aria-labelledby="qr-tit">
@@ -440,6 +451,95 @@ var LISTA_ORIGEM = '';                         /* 'aparelho' (a lista que este a
 var AMB_TXT = { producao:'Produção', demonstracao:'Demonstração', teste:'Teste', beta:'Beta' };
 /* C3 · H10-510 (D77): a Beta é a 6ª cópia do MESMO código, num projeto Apps Script próprio (organização fixa `beta`) — a equipe testa por aqui; o selo «Beta» fica sempre à vista e a Beta nunca se mistura com a produção */
 function seloBeta(o){ return (o && o.ambiente === 'beta') ? '<span class="pill beta" id="pill-beta" data-beta="1">Beta · teste da equipe, não é a produção</span>' : ''; }
+/* ══ H10-1030 (c56 · 27/11/2026) · A TARJA «TESTE» ══════════════════════════════════════════════════════════════════════════════════════
+   Regra: ambiente ≠ «producao» OU o nome contém «teste» (sem caixa, sem acento) — a «Camtauá · Teste» está como «producao» no Registro, só o nome a entrega.
+   A Beta fica de fora: ela já tem o selo «Beta» dela (D77) e não se mistura. `orgDaTela_()` diz de quem é a tela que o `render` vai desenhar. */
+var TARJA_TXT = 'Aqui é para treinar. Os lançamentos daqui não valem para a organização oficial.';
+function ehTeste_(o){
+  if (!o || o.ambiente === 'beta') return false;
+  return o.ambiente !== 'producao' || [o.nome, o.nomeCoop, o.nomeAdm].some(function(n){ return /teste/.test(semAcento(n)); });
+}
+function orgDaTela_(){
+  var n = TELA.nome;
+  if (n === 'painel' || n === 'sonda') return null;
+  if (n === 'sub' || n === 'abrindo' || n === 'escolha') return achaOrg(TELA.org);
+  if (n === 'ficha') return orgDaFicha(TELA);
+  if (n === 'inicio' && paramDaUrl(location.search, 'lista')) return null;
+  return orgAtual();
+}
+function pintarTarja_(){
+  var t = document.getElementById('tarja-teste'); if (!t) return;
+  var o = orgDaTela_(), on = ehTeste_(o);
+  t.innerHTML = on ? '<b>Teste</b>' + esc(TARJA_TXT) : '';
+  t.hidden = !on;
+  try { document.body.classList.toggle('em-teste', on); document.documentElement.style.setProperty('--tarja-h', (on ? t.offsetHeight || 62 : 0) + 'px'); } catch(e){}
+}
+/* ══ H10-1031 (c56 · 27/11/2026) · A ESCOLHA «Galpão/Campo × App completo» ANTES DE ENTRAR ═════════════════════════════════════════════════
+   Tobia (27/11): «essa tela/lançadora é mto ruim, acho que precisava antes escolher entre App Galpão/Campo ou App Completo». Muda a B3 da c53 («o aparelho decide sozinho»):
+   quem chega com a organização conhecida (link `?org=`, QR sem lote, aparelho que lembra, a lista) vê as duas portas, do mesmo peso. QR COM lote segue direto à ficha; a Beta segue como era.
+   A ESCOLHA É DADO (emenda de 27/11, combinada com a «Porta de entrada», Lab 1089): `modo=galpao | modo=completo`.
+     · na URL (`?modo=`)                     → entra direto, sem perguntar;
+     · no aparelho (localStorage `modo`)     → só se a pessoa marcou «Lembrar neste aparelho» (desligado por padrão);
+     · na aba (sessionStorage `modo=galpao`) → quem já escolheu o Galpão/Campo nesta aba não é perguntado de novo (a volta do «Sincronizar» é uma carga nova da página);
+     · sem nenhum                            → pergunta.
+   A tela usa só o que a lançadora já tinha (`.grande`, `label.fam`, `.lu-linkpeq`): a porta acolhedora é da outra sessão; os textos daqui são provisórios até ela. */
+var CH_MODO = 'modo', MODOS = ['galpao', 'completo'];
+var VOLTOU_DO_ENVIO = false;                     /* esta carga é a volta do /exec (`#r=`): a pessoa já estava no Galpão/Campo */
+function modoValido_(v){ v = String(v == null ? '' : v).trim().toLowerCase(); return MODOS.indexOf(v) >= 0 ? v : ''; }
+function modoLembrado_(){ var v = ''; try { v = localStorage.getItem(CH_MODO); } catch(e){} return modoValido_(v); }
+function modoDeEntrada_(semLembrado){
+  if (VOLTOU_DO_ENVIO) return 'galpao';
+  return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO) === 'galpao' ? 'galpao' : '') || (semLembrado ? '' : modoLembrado_());
+}
+var ABRINDO_MS = 900, ABRINDO_LEMBRADO_MS = 2500;   /* o «Abrindo» que começa SOZINHO porque o aparelho lembra `completo` fica 2,5 s na tela: dá para ler e tocar «‹ voltar» (quem se arrependeu do «lembrar» não fica preso) */
+function querEscolha_(o){ return !!(o && o.offline && !o.historico && !o.pendente && o.ambiente !== 'beta'); }
+function lembrarModo_(modo, lembrar){ try { if (lembrar) localStorage.setItem(CH_MODO, modo); else localStorage.removeItem(CH_MODO); } catch(e){} }
+function entrarNoGalpao_(o){ marcarRecebida(o, true); mudar(function(d){ d.orgOffline = o.id; }); sess(CH_MODO, 'galpao'); paraOInicio_(); }
+function paraAEscolha_(o){ sess(CH_MODO, null); pararAuto(true); TELA = { nome:'escolha', org:o.id }; render(); try { window.scrollTo(0, 0); } catch(e){} }
+/* a carga da página (e o «Voltar» interno): entra direto pelo modo que já é dado, ou põe a pergunta. O `completo` sozinho só na carga, e passa pelo «Abrindo» (que tem «‹ voltar») */
+function rotaDaEscolha_(o, doLink){
+  var m = modoDeEntrada_();
+  if (m === 'galpao') {
+    if (doLink) { marcarRecebida(o, true); mudar(function(d){ d.orgOffline = o.id; }); }
+    sess(CH_MODO, 'galpao'); TELA = { nome:'inicio', form:null }; return;
+  }
+  TELA = { nome:'escolha', org:o.id };
+  if (m === 'completo' && PRIMEIRA_ROTA) { TELA.auto = 'completo'; TELA.autoMs = modoValido_(paramDaUrl(location.search, CH_MODO)) ? ABRINDO_MS : ABRINDO_LEMBRADO_MS; }
+}
+function telaEscolha_(db){
+  var o = achaOrg(TELA.org), h = luCab(); if (!o) return h;
+  h += '<div class="faixa"><span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span></div>';
+  h += '<p class="lbl" style="margin-top:0">Sua organização</p><p class="lu-nomegrande" id="esc-nome">' + esc(o.nome) + '</p>' + (o.local ? '<p class="lu-sub">' + esc(o.local) + '</p>' : '');
+  h += '<p class="lbl" id="esc-pergunta">Escolha por onde abrir</p>';
+  h += '<button class="grande qr" id="porta-galpao" data-modo="galpao">Galpão/Campo</button>' +
+       '<p class="lu-sub" id="porta-galpao-txt" style="margin:8px 0 0">Para lançar no galpão e no campo. Funciona sem sinal.</p>';
+  h += '<button class="grande qr" id="porta-completo" data-modo="completo" style="margin-top:20px">App completo</button>' +
+       '<p class="lu-sub" id="porta-completo-txt" style="margin:8px 0 0">Cadastros, análises e relatórios. Precisa de internet.</p>';
+  h += '<label class="fam" id="esc-lembrar-rot" style="margin-top:14px;padding-left:0;border-bottom:0"><input type="checkbox" id="esc-lembrar"' + (modoLembrado_() ? ' checked' : '') + '><span>Lembrar neste aparelho</span></label>' +
+       '<p class="lu-aviso" id="esc-lembrar-txt" style="margin:0 0 0 34px">Marcado, este aparelho abre direto da próxima vez, sem perguntar.</p>';
+  var links = [];
+  if (orgsOffline().length > 1) links.push('<button class="lu-linkpeq" id="esc-trocar-org">Trocar de organização</button>');
+  if (!modoIcone()) links.push('<button class="lu-linkpeq" id="sub-inst">Instalar na tela de início</button>');
+  if (links.length) h += '<p class="lu-aviso lu-centro" id="rodape-escolha">' + links.join(' &nbsp;·&nbsp; ') + '</p>';
+  return h + (TELA.instrucao ? instrucaoInstalar() : '') + avisoSemSW() + hubHtml(o) + sairHtml_();
+}
+function escolherModo_(o, modo){
+  var c = luEl('esc-lembrar'), lembrar = !!(c && c.checked);
+  if (modo === 'completo') {
+    if (!navigator.onLine) { toast('Sem sinal agora. O app completo só abre com sinal.'); return; }   /* sem sinal nada é gravado: a pergunta fica na tela */
+    lembrarModo_(modo, lembrar); marcarRecebida(o, true); abrirAppCompleto_(o); return;
+  }
+  lembrarModo_(modo, lembrar); entrarNoGalpao_(o);
+}
+function ligarEscolha_(){
+  var o = achaOrg(TELA.org); if (!o) { paraALista(); return; }
+  manifestoDaOrg(o);                                                /* o ícone instalado daqui nasce desta organização */
+  var g = luEl('porta-galpao'); if (g) g.onclick = function(){ escolherModo_(o, 'galpao'); };
+  var a = luEl('porta-completo'); if (a) a.onclick = function(){ escolherModo_(o, 'completo'); };
+  var t = luEl('esc-trocar-org'); if (t) t.onclick = paraALista;
+  var si = luEl('sub-inst'); if (si) si.onclick = function(){ if (PROMPT_INSTALAR) { PROMPT_INSTALAR.prompt(); PROMPT_INSTALAR = null; return; } TELA.instrucao = true; render(); };
+  if (TELA.auto === 'completo') { var ms = TELA.autoMs; delete TELA.auto; delete TELA.autoMs; if (navigator.onLine) { marcarRecebida(o, true); abrirAppCompleto_(o, ms); } else toast('Sem sinal agora. O app completo só abre com sinal.'); }
+}
 /* H10-612 (Tobia 22/10: «botão pra voltar ao Hub em todas as páginas») · «Hub Mandū» no Galpão/Campo. Espelha o SGO (`hubDestino_`): a EQUIPE (o mesmo critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre a visão da equipe,
    `<hub>?equipe=1&hub=1`; quem é da organização abre a dela, `<hub>?org=<orgApp>&hub=1` (sem o id do app, `?hub=1`: nunca a Camtauá de quem não é dela). `<hub>` é fixo, com a barra final. */
 var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/hub/';
@@ -663,7 +763,7 @@ function limparAparelho_(db, manter){
   if (keep.length) gravar({ fila:keep, cadastros:{}, operador:{}, recebidas:Object.keys(orgs) }); else lsDel_(CHAVE);
   if (minimas.length) lsSet_(CH_FILA_ORGS, minimas); else lsDel_(CH_FILA_ORGS);
   [CH_LISTA, CHAVE_LEGADA, CH_STATE, CH_INTENCAO, 'estoque_org', 'lu_admin_aparelho', 'estoque_auto_off'].forEach(lsDel_);
-  sess('estoque_auto', null); sess('lu_admin', null);
+  sess('estoque_auto', null); sess('lu_admin', null); lsDel_(CH_MODO); sess(CH_MODO, null);
   ultima = null; ADMIN_MEM = false; AVISO_PORTEIRO = '';
 }
 function sairDoAparelho(){
@@ -798,6 +898,7 @@ function orgAtual(){
 /* ── RETORNO do /exec?modo=sincronizar (#r=…) ─────────────────────────────── */
 function lerRetorno(){
   var h = location.hash; if (h.indexOf('#r=') !== 0) return;
+  VOLTOU_DO_ENVIO = true;                                          /* H10-1031 · quem volta do «Sincronizar» não é perguntado de novo por onde entrar */
   history.replaceState(null, '', location.pathname + location.search);
   sess('estoque_auto', 'tentou');                                  /* OFF5 · B6 · voltou do envio: o automático não tenta de novo nesta volta da rede */
   var r; try { r = JSON.parse(deB64url(h.slice(3))); } catch(e){ toast('O retorno do envio veio ilegível — nada foi marcado; envie de novo.'); return; }
@@ -905,6 +1006,7 @@ function enviarAgora_(){
 function render(){
   var db = ler(), app = document.getElementById('app');
   PINTURA++;
+  pintarTarja_();                                                  /* H10-1030 · a tarja «Teste» acompanha a tela que vai ser desenhada */
   app.className = classeDaTela(TELA.nome);                         /* LU · estreita na lista, larga no painel, esticada nas telas do offline (tablet) */
   clearTimeout(entrar._t);
   if (TELA.nome === 'sub')     { app.innerHTML = textoVisivel_(telaSub(db));     ligarSub();     return; }
@@ -913,6 +1015,7 @@ function render(){
   if (TELA.nome === 'abrindo') { app.innerHTML = textoVisivel_(telaAbrindo());   ligarAbrindo(); return; }
   if (TELA.nome !== 'leitor') pararCamera();
   if (TELA.nome !== 'inicio') pararAuto(true);                     /* OFF5 · B6 · nunca conta o envio automático dentro de um formulário ou de outra tela */
+  if (TELA.nome === 'escolha') { app.innerHTML = textoVisivel_(telaEscolha_(db)); ligarEscolha_(); return; }   /* H10-1031 */
   if (TELA.nome === 'ficha')   { app.innerHTML = textoVisivel_(telaFicha(db));   ligarFicha();   return; }
   if (TELA.nome === 'estoque') { app.innerHTML = textoVisivel_(telaEstoque(db)); ligarEstoque(); return; }
   if (TELA.nome === 'leitor')  { app.innerHTML = textoVisivel_(telaLeitor());    ligarLeitor();  return; }
@@ -923,7 +1026,8 @@ function render(){
      se ainda não guardou os cadastros, guarda sozinho na 1ª abertura com sinal (com barra) e, sem sinal, diz o que falta. `?lista=1` mostra a lista («Trocar de organização»). */
   var org0 = paramDaUrl(location.search, 'lista') ? null : orgAtual(), cad0 = org0 && db.cadastros && db.cadastros[org0.id];
   var basica = !!cad0 && !prepConferindo_(org0);                /* OFF5 · com os cadastros no aparelho o Início é a Básica (mockup 07/10) */
-  var h = '<header><img class="marca-u" alt="Mandū" width="62" height="84" src="data:image/png;base64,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"><div><h1>' + (org0 ? esc(org0.nome) : 'SGO Mandū') + '</h1><small>' + (org0 ? 'Galpão/Campo · neste aparelho' : 'Sistema de Gestão Operacional') + '</small></div></header>' + avisoDoIcone();
+  var h = '<header><img class="marca-u" alt="Mandū" width="62" height="84" src="data:image/png;base64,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"><div><h1>' + (org0 ? esc(org0.nome) : 'SGO Mandū') + '</h1><small>' + (org0 ? 'Galpão/Campo · neste aparelho' : 'Sistema de Gestão Operacional') + '</small></div></header>' +
+          (querEscolha_(org0) ? '<p class="lu-aviso" id="p-volta-escolha" style="margin:-10px 0 6px"><button class="lu-linkpeq" id="volta-escolha">‹ Trocar: Galpão/Campo ou App completo</button></p>' : '') + avisoDoIcone();   /* H10-1031 · a volta à escolha, à vista no topo (não só no rodapé) */
   if (!org0) {                                                     /* LU · a lista de seleção no lugar da lista de links (D18 = S) */
     pararAuto(true);
     h += telaGeral(db) + (semLista_() ? '' : '<p class="aviso" id="nota-conta">Entre com uma conta Google (Gmail serve), a mesma que a cooperativa cadastrou no app.</p>');   /* r1 · P3-3 · sem lista, a caixa «Entre com a sua conta Google» já diz isto */
@@ -1272,6 +1376,7 @@ function ligarInicio(){
   var sel = document.getElementById('sel-org'); if (sel) sel.onchange = function(){ mudar(function(db){ db.orgOffline = sel.value; }); prepMarca_(null); render(); };
   var lac = document.getElementById('link-app-completo'); if (lac) lac.onclick = function(){ abrirAppCompleto_(achaOrg(lac.getAttribute('data-app-completo'))); };
   var lto = document.getElementById('link-trocar-org'); if (lto) lto.onclick = paraALista;
+  var ve = document.getElementById('volta-escolha'); if (ve) ve.onclick = function(){ var o = orgAtual(); if (o) paraAEscolha_(o); };   /* H10-1031 */
   var br = document.getElementById('btn-receber'); if (br) br.onclick = function(){ TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render(); };
   var ba = document.getElementById('btn-abrir'); if (ba) ba.onclick = function(){ TELA = { nome:'abrir', form:{ etapa:'', lotes:{}, obs:'' } }; render(); };
   var bf = document.getElementById('btn-fechar'); if (bf) bf.onclick = function(){ TELA = { nome:'fechar', form:{ op:'', pesoSaida:'', principal:'', subs:['','',''], obs:'' } }; render(); };
@@ -2347,19 +2452,27 @@ function entrar(o){
   if (!o) return;
   if (o.pendente) { toast(o.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
   marcarRecebida(o, true);
+  /* H10-1031 · a organização que tem as duas portas: entra pelo modo que já é dado (`?modo=`, a aba, o «lembrar») ou vê a pergunta. A Beta segue como era */
+  if (querEscolha_(o)) {
+    var m = modoDeEntrada_(true);                                /* na lista a pessoa veio ESCOLHER: o «lembrar» do aparelho só vale na carga da página */
+    if (m === 'galpao') { entrarNoGalpao_(o); return; }
+    paraAEscolha_(o);
+    if (m === 'completo' && navigator.onLine) abrirAppCompleto_(o);
+    return;
+  }
   /* B3 · «Abrir» leva ao Galpão/Campo DESTE aparelho (que se prepara sozinho); a base antiga (histórica) nunca vira a organização do aparelho: só abre o app */
   if (o.offline && !o.historico) { mudar(function(d){ d.orgOffline = o.id; }); paraOInicio_(); return; }
   abrirAppCompleto_(o);
 }
 /* a porta para o app inteiro (online, todas as telas): a mesma navegação de sempre ao /exec da organização, com a tela «Abrindo» */
-function abrirAppCompleto_(o){
+function abrirAppCompleto_(o, ms){
   if (!o) return;
   if (o.pendente) { toast(o.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
   if (!navigator.onLine) { toast('Sem sinal agora. O app completo só abre com sinal.'); return; }
   pararAuto(true);
-  TELA = { nome:'abrindo', org:o.id }; render();
+  TELA = { nome:'abrindo', org:o.id, de:(TELA.nome === 'escolha' ? 'escolha' : '') }; render();   /* H10-1031 · quem veio da escolha volta a ela */
   clearTimeout(entrar._t);
-  entrar._t = setTimeout(function(){ if (TELA.nome === 'abrindo' && TELA.org === o.id) location.href = o.url; }, 900);
+  entrar._t = setTimeout(function(){ if (TELA.nome === 'abrindo' && TELA.org === o.id) location.href = o.url; }, ms || ABRINDO_MS);
 }
 function paraOInicio_(){ try { history.replaceState(null, '', location.pathname); } catch(e){} TELA = { nome:'inicio', form:null }; render(); try { window.scrollTo(0, 0); } catch(e){} }
 
@@ -2392,8 +2505,8 @@ function telaGeral(db){
   if (ult && disp.indexOf(ult) >= 0 && db.ultimaEm) h += '<p class="lu-aviso" id="ultima-usada">Última usada: <b>' + esc(ult.nome) + '</b> · ' + esc(quandoTxt(db.ultimaEm, FUSO_PADRAO)) + '</p>';
   /* r1 · P3-2 · o botão diz O QUE abre: o Galpão/Campo deste aparelho; para a organização que só tem o app (base antiga, «aguardando o app»), o app completo */
   var soApp = soAppCompleto_(sel);
-  h += '<button class="grande lu-gap" id="btn-abrir-geral">' + (soApp ? 'Abrir o app completo' : 'Abrir o Galpão/Campo') + '</button>';
-  h += '<p class="lu-aviso lu-centro" id="p-app-geral"' + (soApp ? ' hidden' : '') + '><button class="lu-linkpeq" id="btn-app-geral">Abrir o app completo ›</button></p>';
+  h += '<button class="grande lu-gap" id="btn-abrir-geral">' + rotuloAbrirGeral_(sel) + '</button>';
+  h += '<p class="lu-aviso lu-centro" id="p-app-geral"' + (soApp || querEscolha_(sel) ? ' hidden' : '') + '><button class="lu-linkpeq" id="btn-app-geral">Abrir o app completo ›</button></p>';
   h += avisoSemSW();
   if (LISTA_ORIGEM === 'fila') h += '<div class="lu-caixa" id="lista-so-fila"><b class="t">Este aparelho saiu da conta</b>Aparecem só as organizações com lançamento esperando envio. Para ver as suas organizações, entre com o Google (com sinal).</div>' + entrarHtml_();
   h += sairHtml_();
@@ -2402,9 +2515,11 @@ function telaGeral(db){
   return h;
 }
 function soAppCompleto_(o){ return !(o && o.offline && !o.historico); }
+/* H10-1031 · o botão da lista diz o que faz: a organização que só tem o app abre o app; a que tem as duas portas segue para a escolha («Continuar»); a Beta segue como era */
+function rotuloAbrirGeral_(o){ return soAppCompleto_(o) ? 'Abrir o app completo' : querEscolha_(o) ? 'Continuar' : 'Abrir o Galpão/Campo'; }
 function ligarGeral(){
   var ba = luEl('btn-abrir-geral'); if (ba) ba.onclick = function(){ entrar(achaOrg(luEl('sel-geral').value)); };
-  var sg = luEl('sel-geral'); if (sg && ba) sg.onchange = function(){ var so = soAppCompleto_(achaOrg(sg.value)), pg = luEl('p-app-geral'); ba.textContent = so ? 'Abrir o app completo' : 'Abrir o Galpão/Campo'; if (pg) pg.hidden = so; };
+  var sg = luEl('sel-geral'); if (sg && ba) sg.onchange = function(){ var og = achaOrg(sg.value), pg = luEl('p-app-geral'); ba.textContent = rotuloAbrirGeral_(og); if (pg) pg.hidden = soAppCompleto_(og) || querEscolha_(og); };
   var bg = luEl('btn-app-geral'); if (bg) bg.onclick = function(){ var o = achaOrg(luEl('sel-geral').value); if (o && !o.pendente) marcarRecebida(o, true); abrirAppCompleto_(o); };
   var lp = luEl('link-painel'); if (lp) lp.onclick = function(){ irPara('?painel=administrador', { nome:'painel' }); };
   var le = luEl('link-equipe'); if (le) le.onclick = function(){ irPara('?painel=administrador', { nome:'painel' }); };   /* H10-277 · a saída do aparelho sem organização para quem é da equipe */
@@ -2688,6 +2803,7 @@ function rotaInicial(){
     /* B3 · o link (ou o ícone) de uma organização que o aparelho JÁ recebeu abre direto o Galpão/Campo dela, sem a espera do «Abrindo».
        1ª vez (ainda não recebida, fora do ícone), base antiga e «aguardando o app» seguem pela sub-lançadora. */
     var oo = achaOrg(org);
+    if (querEscolha_(oo)) { rotaDaEscolha_(oo, true); return; }      /* H10-1031 · o link (ou o QR sem lote, ou o ícone) da organização conhecida: a escolha, ou direto pelo `modo` */
     if (oo && oo.offline && !oo.historico && ((ler().recebidas || []).indexOf(oo.id) >= 0 || modoIcone())) {
       marcarRecebida(oo, true); mudar(function(d){ d.orgOffline = oo.id; }); TELA = { nome:'inicio', form:null }; return;
     }
@@ -2696,11 +2812,13 @@ function rotaInicial(){
   /* H10-341 · aparelho do administrador abre o Painel, nunca uma organização sozinho (o que já usava o Galpão/Campo com a caixa marcada segue no Galpão/Campo) */
   if (!paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista') && ehAdmin() && ler().modoOffline !== true) { aplicarNomes(); TELA = { nome:'painel' }; return; }
   TELA = { nome:'inicio', form:null };                             /* o Início decide: o Galpão/Campo da organização do aparelho (`orgAtual`) ou a lista */
+  /* H10-1031 · o aparelho que lembra a organização: a escolha antes de entrar (QR com lote segue direto à ficha; `?lista=1` segue na lista) */
+  if (!paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista')) { var oa = orgAtual(); if (querEscolha_(oa)) rotaDaEscolha_(oa, false); }
 }
 function classeDaTela(nome){
   if (nome === 'painel') return 'cartao lu-largo';
   if (nome === 'sonda') return 'cartao lu-medio';
-  if (nome === 'sub' || nome === 'abrindo') return 'cartao lu-estreito';
+  if (nome === 'sub' || nome === 'abrindo' || nome === 'escolha') return 'cartao lu-estreito';
   if (nome === 'inicio') { var db = ler(), o = paramDaUrl(location.search, 'lista') ? null : orgAtual(), c = o && db.cadastros && db.cadastros[o.id] && !prepConferindo_(o); return c ? (b2Ativo() ? 'cartao lu-largo' : 'cartao') : 'cartao lu-estreito'; }
   return 'cartao';
 }
@@ -2708,9 +2826,10 @@ function classeDaTela(nome){
 function telaAbrindo(){
   var o = achaOrg(TELA.org); if (!o) return '';
   return '<div class="lu-abrindo" id="abrindo"><img alt="Mandū" src="' + GLIFO_URI + '">' + seloBeta(o) + '<p class="q">Abrindo</p><p class="nome">' + esc(o.nome) + '</p><p class="cid">' + esc(o.local) + '</p><div class="lu-barra"><i></i></div>' +
-         '<button class="lu-linkpeq" id="abrindo-cancelar">‹ voltar à lista</button></div>';
+         '<button class="lu-linkpeq" id="abrindo-cancelar">' + (TELA.de === 'escolha' ? '‹ voltar' : '‹ voltar à lista') + '</button></div>';
 }
-function ligarAbrindo(){ var c = luEl('abrindo-cancelar'); if (c) c.onclick = function(){ clearTimeout(entrar._t); paraALista(); }; }
+function voltarDoAbrindo_(){ var o = TELA.de === 'escolha' ? achaOrg(TELA.org) : null; clearTimeout(entrar._t); if (o) paraAEscolha_(o); else paraALista(); }   /* H10-1031 */
+function ligarAbrindo(){ var c = luEl('abrindo-cancelar'); if (c) c.onclick = voltarDoAbrindo_; }
 /* os botões do véu do QR (um véu só, fora do #app, para o re-render não apagá-lo) */
 luEl('qr-fechar').onclick = fecharQR;
 luEl('lu-veu').addEventListener('click', function(ev){ if (ev.target === this) fecharQR(); });
@@ -2718,11 +2837,11 @@ document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !l
 luEl('qr-copiar').onclick = function(){ copiarTexto(QR_ATUAL, 'Endereço copiado'); };
 luEl('qr-impr').onclick = function(){ document.body.classList.add('lu-imprimindo'); window.print(); setTimeout(function(){ document.body.classList.remove('lu-imprimindo'); }, 500); };
 
-window.addEventListener('online', function(){ sess('estoque_auto', null); if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque') render(); });   /* a rede VOLTOU: nova volta, nova tentativa */
-window.addEventListener('offline', function(){ pararAuto(true); PREP_SAINDO = ''; PREP_LENTO = false; if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque') render(); });
+window.addEventListener('online', function(){ sess('estoque_auto', null); if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque' || TELA.nome === 'escolha') render(); });   /* a rede VOLTOU: nova volta, nova tentativa */
+window.addEventListener('offline', function(){ pararAuto(true); PREP_SAINDO = ''; PREP_LENTO = false; if (TELA.nome === 'inicio' || TELA.nome === 'ficha' || TELA.nome === 'estoque' || TELA.nome === 'escolha') render(); });
 window.addEventListener('pageshow', function(ev){
   if (!ev || !ev.persisted) return;
-  if (TELA.nome === 'abrindo') { paraALista(); return; }           /* voltou do app pelo botão Voltar: não deixa «Abrindo…» preso */
+  if (TELA.nome === 'abrindo') { voltarDoAbrindo_(); return; }     /* voltou do app pelo botão Voltar: não deixa «Abrindo…» preso (quem veio da escolha volta a ela) */
   if (TELA.renovando) { delete TELA.renovando; render(); return; }   /* r1 (L1) · voltou da página do Google sem entrar (Safari restaura do cache): sai do «Conferindo…» e oferece o botão */
   /* r1 · P2-6 · voltou da página do Google pelo Voltar (página restaurada do cache): a preparação não fica presa em «abrindo a página da planilha…» —
      a marca da ida leva a «Não deu para preparar agora · Tentar de novo» (e o «Buscar de novo» que ficou travado volta a responder) */

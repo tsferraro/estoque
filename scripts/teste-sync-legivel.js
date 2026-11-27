@@ -43,7 +43,7 @@ async function roda(indexTxt) {
   const ok = (c, m) => { if (!c) falhas++; log.push((c ? '  ✅ ' : '  ❌ ') + m); };
   const eq = (m, g, e) => ok(JSON.stringify(g) === JSON.stringify(e), m + ' → ' + JSON.stringify(g) + (JSON.stringify(g) === JSON.stringify(e) ? '' : '  (esperado ' + JSON.stringify(e) + ')'));
   const js = jsDe(indexTxt), css = (/<style>([\s\S]*?)<\/style>/.exec(indexTxt) || [])[1] || '';
-  const abre = async opc => { const P = pagina(js, Object.assign({ semLista: true, largura: 360, onLine: false, loja: LOJA([item('tk-1', 'guardado')]) }, opc || {})); await P.pronto();
+  const abre = async opc => { const P = pagina(js, Object.assign({ semLista: true, largura: 360, onLine: false, sessao: { modo: 'galpao' }, loja: LOJA([item('tk-1', 'guardado')]) }, opc || {}));   /* H10-1031 (c56) · a aba já escolheu o Galpão/Campo (`sessionStorage.modo`): sem isso a carga da página para na escolha «Galpão/Campo × App completo» (teste-entrada-escolha.js) */ await P.pronto();
     P.html = () => String(P.el('app').innerHTML); P.inicio = () => { P.run("TELA = { nome:'inicio', form:null }; render();"); return P.html(); }; return P; };
   const secao = async (n, f) => { try { await f(); } catch (e) { ok(false, n + ' · a seção estourou: ' + e.message); } };
   const botao = h => { const m = /<button class="([^"]*)" id="btn-enviar">([\s\S]*?)<\/button>/.exec(h) || []; return { classe: m[1] || '', dentro: m[2] || '', texto: vis(m[2] || '') }; };
