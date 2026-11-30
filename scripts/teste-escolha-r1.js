@@ -115,7 +115,7 @@ async function roda(indexTxt) {
     P.run("enviarFila_('" + ORG + "')");
     const m = /#f=(.*)$/.exec(P.nav[0] || ''); let pac = null; try { pac = JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8')); } catch (e) {}
     const volta = pac && pac.volta;
-    ok(/^https:\/\/x\/gestao-operacional\/\?modo=galpao$/.test(String(volta)), 'M3 · o endereço de volta do envio leva `modo=galpao` · ' + volta);
+    ok(/^https:\/\/x\/gestao-operacional\/\?org=[a-z0-9-]+&modo=galpao$/.test(String(volta)), 'M3 · o endereço de volta do envio leva a organização e `modo=galpao` (P0 30/11: sem `org` o administrador caía no Painel) · ' + volta);
     ok(/^https:\/\/mandu-apps\.lp\.agentesamanda\.com\/gestao-operacional\/[A-Za-z0-9._~\/-]*(?:\?[A-Za-z0-9._~=&-]*)?$/.test(String(volta).replace('https://x/', 'https://mandu-apps.lp.agentesamanda.com/')),
       'M3 · e continua dentro da lista fechada do servidor e da página (`VOLTA_PERMITIDA_`/`VOLTA_OK`: consulta simples)');
     const Q = await abre({ search: String(volta || '').replace(/^[^?]*/, ''), loja: P.loja });
@@ -158,7 +158,7 @@ async function roda(indexTxt) {
     ['M1 · o `modo` fica no endereço', "{ semModoNaUrl_(); sess(CH_AUTO_FEITO, '1'); location.href = o.url; }", "{ sess(CH_AUTO_FEITO, '1'); location.href = o.url; }"],
     ['M1 · a aba não fica marcada', "{ semModoNaUrl_(); sess(CH_AUTO_FEITO, '1'); location.href = o.url; }", "{ semModoNaUrl_(); location.href = o.url; }"],
     ['M1 · a marca da aba é ignorada', "!filaDe_(o) && !sess(CH_AUTO_FEITO)) { TELA.auto", "!filaDe_(o)) { TELA.auto"],
-    ['M3 · a volta do envio perde o `modo=galpao`', "juntaParam(voltaDaFicha(), 'modo=galpao')", "voltaDaFicha()"],
+    ['M3 · a volta do envio perde o `modo=galpao`', "juntaParam(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)), 'modo=galpao')", "(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)))"],
     ['m1 · «teste» volta a valer como pedaço de palavra', "return /\\bteste\\b/.test(semAcento(n)); });", "return /teste/.test(semAcento(n)); });"],
     ['m5 · a demonstração fala em «organização oficial»', "return o && o.ambiente === 'demonstracao' ? TARJA_DEMO_TXT : TARJA_TXT; }", "return TARJA_TXT; }"],
     ['m6 · o «Lembrar» não diz o que guarda', "Marcado, o aparelho guarda o botão que você tocar agora e abre direto por ele da próxima vez, sem perguntar.", "Marcado, este aparelho abre direto da próxima vez, sem perguntar."],
