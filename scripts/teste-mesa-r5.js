@@ -12,6 +12,11 @@
  *   G4 · «retrato de …» vira «dados de …», com a FAIXA DE ESTADO separada do «Sincronizar» (I3): «1 guardado · sem sinal: vai quando houver» acima do botão; o botão só age.
  * Do pacote: I2 · «Tentar de novo» dentro do aviso vermelho «NÃO guardou» (Receber, Abrir, Fechar) · E1 · a escolha diz «Este aparelho abre direto no App completo · Esquecer»
  *   quando o aparelho lembra o modo · E2 · o rodapé da escolha numa linha só («Instalar · Hub Mandū») e «Sair deste aparelho» separado, abaixo.
+ * CRÍTICA r1 (crítico independente, 30/11/2026; Início 26 → 32, escolha 27 → 29) · 3 consertos, cada um com asserts e mutante aqui (seções r1-1, r1-2, r1-3):
+ *   r1-1 (M1) · dados com mais de 6 h: a pílula «dados de …» fica âmbar e diz «antigos: toque em «Sincronizar»». Só avisa: o P0 de 30/11 tirou a ida automática e ela não volta.
+ *   r1-2 (M2) · a faixa de estado e o «Sincronizar» ficam num grupo preso só (`#sync-grupo`): a contagem «N guardado» segue à vista ao rolar.
+ *   r1-3 (m1) · «Enviar N de …» (a caixa da fila, na escolha e na lista) veste o papel «gravar»: laranja da marca com letra marinho.
+ *   `MUTANTES=<trecho> node scripts/teste-mesa-r5.js` roda só os mutantes cujo nome contém o trecho (para conferir um conserto; o portão é a rodada inteira, sem filtro).
  * A altura da tarja e a posição dos gestos DE VERDADE saem do navegador (prévia `scripts/previa-r5.js` + `prints.py`, `medidas.json`); aqui ficam a regra e os mutantes.
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Um mutante (ou mais) por item prova o vermelho. */
 const fs = require('fs'), path = require('path');
@@ -155,6 +160,21 @@ async function roda(indexTxt) {
     eq('G4 · nenhum texto do código (fora dos comentários e dos `id`) diz «retrato»', literais, []);
   });
 
+  /* r1-1 · crítica r1 (M1) · dado velho se vê: a pílula âmbar depois de 6 h; só avisa, nunca navega */
+  await secao('r1-1', async () => {
+    const ha = h => new Date(Date.now() - h * 3600e3).toISOString();
+    const pil = async (geradoEm, opc) => { const P = await abre(Object.assign({ onLine: true, loja: LOJA([], CAD({ geradoEm })) }, opc || {})), h = P.inicio(), m = /<span class="([^"]*)" id="pill-retrato">([\s\S]*?)<\/span>/.exec(h) || []; return { P, h, classe: m[1] || '', texto: vis(m[2] || '') }; };
+    const sete = await pil(ha(7)), uma = await pil(ha(1)), quase = await pil(ha(5.9)), dias = await pil(ha(96)), ruim = await pil('data ilegível'), tab = await pil(ha(7), { largura: 768, altura: 1024 });
+    eq('r1-1 · dados de 7 h atrás: a pílula fica âmbar (`pill velho`) e diz o que fazer', [sete.classe, /^dados de \d\d\/\d\d, \d\d:\d\d · antigos: toque em «Sincronizar»$/.test(sete.texto)], ['pill velho', true]);
+    eq('r1-1 · dados de 1 h e de 5,9 h: a pílula segue cinza, sem «antigos»', [uma.classe, /antigos/.test(uma.texto), quase.classe], ['pill', false, 'pill']);
+    eq('r1-1 · 4 dias, data ilegível e o tablet: âmbar também', [dias.classe, ruim.classe, tab.classe], ['pill velho', 'pill velho', 'pill velho']);
+    const k = cores('.pill.velho'), c = contraste(k.letra, k.fundo);
+    ok(c >= 4.5 && k.fundo !== hexDe(rs, prop(decl(rs, '.pill'), 'background')), 'r1-1 · o âmbar se lê (#' + k.letra + ' sobre #' + k.fundo + ' = ' + virg(c) + ' : 1) e a palavra «antigos» diz o mesmo sem depender da cor');
+    sete.P.run('ligarInicio()'); sete.P.avanca(10 * 60000); await sete.P.pronto();
+    eq('r1-1 · SÓ AVISA (P0 de 30/11): com sinal e dados de 7 h, 10 minutos depois o aparelho não foi a lugar nenhum, não há contagem de envio e a tela segue no Início', [sete.P.nav.length, sete.P.run('autoPrecisa()'), /id="faixa-auto"/.test(String(sete.P.el('slot-auto').innerHTML)), sete.P.run('TELA.nome')], [0, '', false, 'inicio']);
+    ok(/<span class="pill velho" id="pill-retrato">/.test(sete.h) && !/<(button|a) [^>]*id="pill-retrato"/.test(sete.h) && !/getElementById\('pill-retrato'\)/.test(js), 'r1-1 · a pílula é um <span>: não se toca e nenhum código liga gesto a ela');
+  });
+
   /* I2 · «Tentar de novo» dentro do aviso «NÃO guardou» */
   await secao('I2', async () => {
     const P = await abre({ loja: LOJA([]) }), t = P.el('toast');
@@ -233,6 +253,10 @@ async function roda(indexTxt) {
     ['I3 · a faixa de estado some', '  h += syncEstadoHtml_(pend.length);', '  h += \'\';'],
     ['I3 · a contagem volta para dentro do botão', "'\" id=\"btn-enviar\">Sincronizar</button>';", "'\" id=\"btn-enviar\">Sincronizar' + (pend.length ? ' · ' + pend.length + ' guardado' : '') + '</button>';"],
     ['I3 · sem sinal a faixa promete o que não é («ainda não está na planilha» sem dizer do sinal)', "'sem sinal: ' + (um ? 'vai' : 'vão') + ' quando houver')", "(um ? 'ainda não está na planilha' : 'ainda não estão na planilha'))"],
+    ['r1-1 · a pílula dos dados nunca fica âmbar', '  return !(idade <= CADASTROS_VELHOS_H * 3600e3);', '  return false;'],
+    ['r1-1 · o limite dos dados antigos vai a 8 h (7 h passa por novo)', '  return !(idade <= CADASTROS_VELHOS_H * 3600e3);', '  return !(idade <= 8 * 3600e3);'],
+    ['r1-1 · a pílula âmbar não diz o que fazer', "(velhos ? ' · antigos: toque em «Sincronizar»' : '')", "''"],
+    ['r1-1 · os cadastros velhos voltam a sair sozinhos (o que o P0 de 30/11 tirou)', "  return '';   /* P0 30/11 (Tobia: «após um tempo", "  return (idade <= CADASTROS_VELHOS_H * 3600e3) ? '' : 'cadastros';   /* P0 30/11 (Tobia: «após um tempo"],
     ['I2 · o Receber volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardar); return; }", "Anote no papel.', true); return; }"],
     ['I2 · o Abrir volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardarAbrir); return; }", "Anote no papel.', true); return; }"],
     ['I2 · o Fechar volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardarFechar); return; }", "Anote no papel.', true); return; }"],
@@ -245,8 +269,9 @@ async function roda(indexTxt) {
     ['E2 · «Instalar» volta ao rótulo comprido (o rodapé quebra em duas linhas)', 'aria-label="Instalar na tela de início">Instalar</button>', '>Instalar na tela de início</button>']
   ];
   let ruim = 0;
-  console.log('\n── mutantes ──');
-  for (const [nome, de, para] of M) {
+  const filtro = process.env.MUTANTES || '', LISTA = filtro ? M.filter(m => m[0].indexOf(filtro) >= 0) : M;
+  console.log('\n── mutantes' + (filtro ? ' (só os com «' + filtro + '»: ' + LISTA.length + ' de ' + M.length + ' · rodada PARCIAL, não é o portão)' : '') + ' ──');
+  for (const [nome, de, para] of LISTA) {
     const n = indexTxt.split(de).length - 1;
     if (n < 1) { console.log('  🔴 NÃO aplicou · ' + nome); ruim++; continue; }
     let r; try { r = await roda(indexTxt.split(de).join(para)); } catch (e) { r = { falhas: 1 }; }
@@ -254,6 +279,6 @@ async function roda(indexTxt) {
     console.log('  ' + (v ? '✅ vermelho ' : '❌ SOBREVIVEU') + ' · ' + nome + ' (' + r.falhas + ' ❌)');
   }
   const total = base.falhas + ruim;
-  console.log('\n' + (total ? '🔴 ' + base.falhas + ' falha(s), ' + ruim + ' mutante(s) vivo(s)' : '🟢 lançadora: Mesa r5 (laranja com letra marinho, dois papéis, tarja de uma linha, gestos em cima no celular, estado fora do «Sincronizar», «dados de») + I2, E1, E2 verdes · ' + M.length + ' mutantes vermelhos'));
+  console.log('\n' + (total ? '🔴 ' + base.falhas + ' falha(s), ' + ruim + ' mutante(s) vivo(s)' : '🟢 lançadora: Mesa r5 (laranja com letra marinho, dois papéis, tarja de uma linha, gestos em cima no celular, estado fora do «Sincronizar», «dados de») + I2, E1, E2 + crítica r1 verdes · ' + LISTA.length + ' mutantes vermelhos' + (filtro ? ' (PARCIAL: ' + LISTA.length + ' de ' + M.length + ')' : '')));
   process.exit(total ? 1 : 0);
 })();

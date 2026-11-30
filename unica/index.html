@@ -86,6 +86,8 @@
   body.em-teste #btn-enviar{top:calc(var(--tarja-h,36px) + 8px)}
   @media (min-width:768px){.tarja-teste{margin:-24px -32px 20px}}   /* a tarja vai de borda a borda: acompanha o respiro do `body` no tablet e no computador */
   @media print{.tarja-teste{position:static}}
+  /* crítica r1 da Mesa r5 (M1, 30/11/2026) · dados com mais de 6 h: a pílula fica âmbar (o mesmo par do selo «atenção» do Balanço: #8A5A00 sobre #FFF4D6 = 5,41 : 1) e diz «antigos»; pode quebrar em 2 linhas no celular */
+  .pill.velho{background:#FFF4D6;color:#8A5A00;border-radius:12px;line-height:1.35}
   .pill.on{background:var(--ok-bg);color:var(--ok)} .pill.off{background:var(--erro-bg);color:var(--erro)} .pill.laranja{background:var(--orange-bg);color:var(--orange-dark)}
   button{font:inherit;cursor:pointer}
   /* Mesa r5 (G1 = «Mantenha laranja Mandu e use letra azul-marinho!» · G5 = «marinho lê e laranja grava», Tobia 30/11/2026) · O BOTÃO PRINCIPAL TEM DOIS PAPÉIS, em toda tela:
@@ -1357,16 +1359,23 @@ function syncEstadoHtml_(n){
               : 'Nada esperando envio' + (sinal ? '' : ' · sem sinal');
   return '<p class="sync-estado' + (n ? ' pend' : '') + (sinal ? '' : ' sem-sinal') + '" id="sync-estado" role="status"><span>' + txt + '</span></p>';
 }
+/* crítica r1 da Mesa r5 (M1, 30/11/2026) · DADO VELHO TEM DE SE VER. O P0 de 30/11 tirou a ida automática dos cadastros velhos (decisão do dono: ela tirava a pessoa da tela);
+   sem ela, nada mais dizia que os números do aparelho eram de dias atrás. Agora a pílula «dados de …» fica âmbar e diz «antigos: toque em «Sincronizar»» depois de 6 h
+   (`CADASTROS_VELHOS_H`, a mesma régua de antes). ELA SÓ AVISA: é um <span>, sem toque e sem temporizador; quem atualiza é a pessoa, no «Sincronizar». Data ilegível = velho. */
+function dadosVelhos_(cad){
+  var idade = Date.now() - Date.parse(cad && cad.geradoEm);
+  return !(idade <= CADASTROS_VELHOS_H * 3600e3);
+}
 function telaInicioBasica(db, org, cad, pend, fila, lista){
   var proj = projecao(db, org), fuso = fusoDe(cad), h = '';
-  var ret = quandoTxt(cad.geradoEm, fuso);
+  var ret = quandoTxt(cad.geradoEm, fuso), velhos = dadosVelhos_(cad);
   /* B7 · o botão do TOPO, sempre visível: um toque = Enviar + Atualizar cadastros numa ida só ao /exec (a página de envio já manda os cadastros depois dos itens) */
   h += syncEstadoHtml_(pend.length);                                /* Mesa r5 (I3) · o estado, em texto, ACIMA do botão; o botão só age */
   h += '<button class="sync' + (pend.length ? ' pend' : '') + (navigator.onLine ? '' : ' sem-sinal') + '" id="btn-enviar">Sincronizar</button>';
   h += '<div id="slot-auto"></div>';
   if (lista.length > 1) h += '<select class="txt" id="sel-org" style="margin:0 0 10px">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>';
   h += '<div class="faixa">' + seloBeta(org) + '<span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
-       '<span class="pill" id="pill-retrato">dados de ' + esc(ret) + '</span>' +
+       '<span class="pill' + (velhos ? ' velho' : '') + '" id="pill-retrato">dados de ' + esc(ret) + (velhos ? ' · antigos: toque em «Sincronizar»' : '') + '</span>' +
        ((db.cadVelho || {})[org.id] ? '<span class="pill off" id="pill-velho">cadastros desatualizados · toque em «Sincronizar»</span>' : '') + '</div>';
   B2_ULTIMO = b2Ativo();
   /* B2 · «Ler QR» é o gesto mais frequente do galpão: no celular, o MAIOR alvo do Início, em cima, na largura toda (no tablet ele é a 4ª peça do «O que fazer agora») */
