@@ -794,7 +794,8 @@ function filaHtml_(){
   var h = '<div class="lu-caixa" id="fila-esperando"><b class="t">' + r.n + (r.n === 1 ? ' lançamento esperando envio' : ' lançamentos esperando envio') + '</b>Estão guardados neste aparelho e vão para a planilha quando você enviar (com sinal).';
   Object.keys(r.por).forEach(function(id){
     var o = achaOrg(id);
-    h += o ? '<button class="grande sec lu-gap" data-enviar-fila="' + esc(o.id) + '">Enviar ' + r.por[id] + ' de ' + esc(o.nome) + '</button>' :
+    /* crítica r1 da Mesa r5 (m1, 30/11/2026) · «Enviar N de …» faz o que o «Sincronizar» faz: GRAVA. Veste o laranja da marca com letra marinho (era branco, o papel de quem só lê) */
+    h += o ? '<button class="grande grava lu-gap" data-enviar-fila="' + esc(o.id) + '">Enviar ' + r.por[id] + ' de ' + esc(o.nome) + '</button>' :
              '<p class="lu-mini">' + r.por[id] + ' de uma organização que este aparelho não reconhece agora — entre com o Google para enviar.</p>';
   });
   return h + '</div>';

@@ -188,6 +188,19 @@ async function roda(indexTxt) {
     ok(cel.indexOf('id="slot-auto"') > cel.indexOf('id="sync-grupo"') && !/slot-auto|pill-rede/.test(g), 'r1-2 · no grupo só a contagem e o botão: a contagem do envio automático e as pílulas seguem fora (não ficam presas)');
   });
 
+  /* r1-3 · crítica r1 (m1) · «Enviar N de …» da caixa da fila veste o papel «gravar» */
+  await secao('r1-3', async () => {
+    const P = await abre({ escolha: true, onLine: true }), h = P.html();
+    const caixa = (/<div class="lu-caixa" id="fila-esperando">([\s\S]*?)<\/div>/.exec(h) || ['', ''])[1], bt = (/<button class="([^"]*)" data-enviar-fila="org-teste-a">([^<]*)<\/button>/.exec(caixa) || []);
+    eq('r1-3 · na escolha com lançamento esperando, «Enviar 1 de …» é laranja com letra marinho (`.grande.grava`), dentro da caixa da fila', [P.run('TELA.nome'), bt[1], bt[2]], ['escolha', 'grande grava lu-gap', 'Enviar 1 de Organização A']);
+    eq('r1-3 · as portas seguem marinho: só o que grava ficou laranja', [/<button class="grande qr" id="porta-galpao"/.test(h), /<button class="grande qr" id="porta-completo"/.test(h), (h.match(/class="grande grava/g) || []).length], [true, true, 1]);
+    ok(/<button class="grande grava lu-gap" data-enviar-fila="org-teste-a">/.test(String(P.run('filaHtml_()'))) && /\[data-enviar-fila\]/.test(js), 'r1-3 · a mesma caixa serve a lista de organizações (uma função só, `filaHtml_`) e o toque segue ligado pelo `data-enviar-fila`');
+    const k = cores('.grande.grava'), cx = hexDe(rs, prop(decl(rs, '.lu-caixa'), 'background'));
+    ok(contraste(k.letra, k.fundo) >= 4.5 && k.fundo !== cx, 'r1-3 · letra #' + k.letra + ' sobre #' + k.fundo + ' = ' + virg(contraste(k.letra, k.fundo)) + ' : 1, e o botão se destaca do creme da caixa (#' + cx + ')');
+    const N = await abre({ escolha: true, onLine: true, loja: LOJA([]) });
+    eq('r1-3 · sem fila, a escolha não tem botão laranja nenhum', [N.run('TELA.nome'), /class="grande grava/.test(N.html()), /id="fila-esperando"/.test(N.html())], ['escolha', false, false]);
+  });
+
   /* I2 · «Tentar de novo» dentro do aviso «NÃO guardou» */
   await secao('I2', async () => {
     const P = await abre({ loja: LOJA([]) }), t = P.el('toast');
@@ -274,6 +287,8 @@ async function roda(indexTxt) {
     ['r1-1 · o limite dos dados antigos vai a 8 h (7 h passa por novo)', '  return !(idade <= CADASTROS_VELHOS_H * 3600e3);', '  return !(idade <= 8 * 3600e3);'],
     ['r1-1 · a pílula âmbar não diz o que fazer', "(velhos ? ' · antigos: toque em «Sincronizar»' : '')", "''"],
     ['r1-1 · os cadastros velhos voltam a sair sozinhos (o que o P0 de 30/11 tirou)', "  return '';   /* P0 30/11 (Tobia: «após um tempo", "  return (idade <= CADASTROS_VELHOS_H * 3600e3) ? '' : 'cadastros';   /* P0 30/11 (Tobia: «após um tempo"],
+    ['r1-3 · «Enviar N de …» volta a branco (o papel de quem só lê)', '<button class="grande grava lu-gap" data-enviar-fila="', '<button class="grande sec lu-gap" data-enviar-fila="'],
+    ['r1-3 · «Enviar N de …» vira marinho (o papel de abrir)', '<button class="grande grava lu-gap" data-enviar-fila="', '<button class="grande lu-gap" data-enviar-fila="'],
     ['I2 · o Receber volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardar); return; }", "Anote no papel.', true); return; }"],
     ['I2 · o Abrir volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardarAbrir); return; }", "Anote no papel.', true); return; }"],
     ['I2 · o Fechar volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardarFechar); return; }", "Anote no papel.', true); return; }"],
