@@ -83,7 +83,7 @@
   .tarja-teste[hidden]{display:none}
   .tarja-teste b{font-weight:700;letter-spacing:.08em;text-transform:uppercase}
   .tarja-teste::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(135deg,#1A1A1A 0 8px,#E8A33D 8px 16px)}
-  body.em-teste #btn-enviar{top:calc(var(--tarja-h,36px) + 8px)}
+  body.em-teste #sync-grupo{top:var(--tarja-h,36px)}   /* crítica r1 (M2) · quem fica preso é o grupo (faixa de estado + «Sincronizar»), logo abaixo da tarja */
   @media (min-width:768px){.tarja-teste{margin:-24px -32px 20px}}   /* a tarja vai de borda a borda: acompanha o respiro do `body` no tablet e no computador */
   @media print{.tarja-teste{position:static}}
   /* crítica r1 da Mesa r5 (M1, 30/11/2026) · dados com mais de 6 h: a pílula fica âmbar (o mesmo par do selo «atenção» do Balanço: #8A5A00 sobre #FFF4D6 = 5,41 : 1) e diz «antigos»; pode quebrar em 2 linhas no celular */
@@ -207,11 +207,15 @@
   /* Mesa r5 (G4 = S + I3 do pacote, 30/11/2026) · O ESTADO SAI DO BOTÃO. A linha `.sync-estado`, acima dele, diz o que há («1 guardado · sem sinal: vai quando houver»): é texto, não se toca.
      O botão só AGE e diz só «Sincronizar». Como grava, veste o laranja da marca com letra marinho (G1/G5): cheio quando há o que enviar e há sinal (#0E2A47 sobre #FF6E00 = 5,19 : 1),
      contorno laranja com letra marinho quando não há nada guardado, tracejado e cinza sem sinal. O laranja-escuro saiu daqui. */
-  .sync-estado{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-size:15px;line-height:1.35;color:var(--text)}
+  /* crítica r1 da Mesa r5 (M2, 30/11/2026) · A FAIXA E O BOTÃO FICAM PRESOS JUNTOS (`.sync-grupo`). Só o botão era preso: ao rolar até os lançamentos ele dizia «Sincronizar» e a contagem
+     «1 guardado» ficava lá em cima, fora da tela (antes da Mesa r5 ela ia junto, dentro do botão). O grupo tem fundo próprio (o branco do cartão) para o que rola não aparecer por trás;
+     as margens de −12 px cobrem o aviso do ícone, que é mais largo que a coluna. */
+  .sync-grupo{position:sticky;top:0;z-index:6;margin:-6px -12px 12px;padding:6px 12px;background:#fff}
+  .sync-estado{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-size:15px;line-height:1.35;color:var(--text)}
   .sync-estado::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--ok);transform:translateY(-1px)}
   .sync-estado.pend::before{background:var(--orange)}
   .sync-estado b{color:var(--navy)}
-  .sync{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:2px solid var(--orange);background:#fff;color:var(--navy);border-radius:12px;padding:13px 10px;font-weight:700;font-size:15px;position:sticky;top:8px;z-index:6;margin:0 0 12px;box-shadow:0 2px 10px rgba(14,42,71,.14);line-height:1.25;text-align:center;white-space:nowrap}
+  .sync{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:2px solid var(--orange);background:#fff;color:var(--navy);border-radius:12px;padding:13px 10px;font-weight:700;font-size:15px;margin:0;box-shadow:0 2px 10px rgba(14,42,71,.14);line-height:1.25;text-align:center;white-space:nowrap}
   .sync::before{content:"";flex:none;width:20px;height:20px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E2A47' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3C/svg%3E")}
   .sync.pend{background:var(--orange);color:var(--navy)}
   .sync.sem-sinal{background:var(--bg);border:1.5px dashed #8A93A0;color:var(--text2);box-shadow:none}
@@ -1370,8 +1374,9 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
   var proj = projecao(db, org), fuso = fusoDe(cad), h = '';
   var ret = quandoTxt(cad.geradoEm, fuso), velhos = dadosVelhos_(cad);
   /* B7 · o botão do TOPO, sempre visível: um toque = Enviar + Atualizar cadastros numa ida só ao /exec (a página de envio já manda os cadastros depois dos itens) */
-  h += syncEstadoHtml_(pend.length);                                /* Mesa r5 (I3) · o estado, em texto, ACIMA do botão; o botão só age */
-  h += '<button class="sync' + (pend.length ? ' pend' : '') + (navigator.onLine ? '' : ' sem-sinal') + '" id="btn-enviar">Sincronizar</button>';
+  /* Mesa r5 (I3) · o estado, em texto, ACIMA do botão; o botão só age · crítica r1 (M2) · os dois num grupo preso só: a contagem segue à vista ao rolar */
+  h += '<div class="sync-grupo" id="sync-grupo">' + syncEstadoHtml_(pend.length) +
+       '<button class="sync' + (pend.length ? ' pend' : '') + (navigator.onLine ? '' : ' sem-sinal') + '" id="btn-enviar">Sincronizar</button>' + '</div>';
   h += '<div id="slot-auto"></div>';
   if (lista.length > 1) h += '<select class="txt" id="sel-org" style="margin:0 0 10px">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>';
   h += '<div class="faixa">' + seloBeta(org) + '<span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +

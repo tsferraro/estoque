@@ -110,7 +110,7 @@ async function roda(indexTxt) {
     ok(alt > 0 && alt <= 40, 'G2 · altura de uma linha pelo CSS: ' + (pad[1] || '?') + ' + ' + lh + ' + ' + (pad[3] || '?') + ' = ' + alt + ' px (meta ~36; eram 64 no celular). A medida do navegador sai no `medidas.json` da prévia');
     const largura = vis(t.innerHTML).length * 14 * 0.6;
     ok(largura <= 360 - 2 * (pad[2] || 16), 'G2 · cabe numa linha a 360 px: ' + vis(t.innerHTML).length + ' caracteres × 14 px ≈ ' + Math.round(largura) + ' px de ' + (360 - 2 * (pad[2] || 16)) + ' (estimativa; a quebra de verdade sai no print)');
-    ok(/body\.em-teste #btn-enviar\{top:calc\(var\(--tarja-h,36px\) \+ 8px\)\}/.test(css) && /t\.offsetHeight \|\| 36/.test(js), 'G2 · o «Sincronizar» preso desce a altura nova da tarja (36 px quando o navegador não mede)');
+    ok(/body\.em-teste #sync-grupo\{top:var\(--tarja-h,36px\)\}/.test(css) && /t\.offsetHeight \|\| 36/.test(js), 'G2 · o «Sincronizar» preso (o grupo dele, crítica r1) desce a altura nova da tarja (36 px quando o navegador não mede)');
     const D = await abre({ loja: LOJA([], CAD(), [{ id: DEMO, nome: 'Demonstração Exemplo', grupo: 'demonstracao' }]) }); D.inicio();
     eq('G2 · a demonstração também em uma linha, sem falar em «oficial»', vis(D.el('tarja-teste').innerHTML), 'Teste · treino e demonstração, não vale');
   });
@@ -173,6 +173,19 @@ async function roda(indexTxt) {
     sete.P.run('ligarInicio()'); sete.P.avanca(10 * 60000); await sete.P.pronto();
     eq('r1-1 · SÓ AVISA (P0 de 30/11): com sinal e dados de 7 h, 10 minutos depois o aparelho não foi a lugar nenhum, não há contagem de envio e a tela segue no Início', [sete.P.nav.length, sete.P.run('autoPrecisa()'), /id="faixa-auto"/.test(String(sete.P.el('slot-auto').innerHTML)), sete.P.run('TELA.nome')], [0, '', false, 'inicio']);
     ok(/<span class="pill velho" id="pill-retrato">/.test(sete.h) && !/<(button|a) [^>]*id="pill-retrato"/.test(sete.h) && !/getElementById\('pill-retrato'\)/.test(js), 'r1-1 · a pílula é um <span>: não se toca e nenhum código liga gesto a ela');
+  });
+
+  /* r1-2 · crítica r1 (M2) · a faixa de estado e o «Sincronizar» num grupo preso só */
+  await secao('r1-2', async () => {
+    const grupo = h => (/<div class="sync-grupo" id="sync-grupo">([\s\S]*?)<\/div>/.exec(h) || ['', ''])[1];
+    const cel = (await abre()).inicio(), tab = (await abre({ largura: 768, altura: 1024 })).inicio(), g = grupo(cel);
+    eq('r1-2 · a faixa de estado e o botão moram no MESMO grupo, nessa ordem, no celular e no tablet', [/^<p class="sync-estado pend sem-sinal" id="sync-estado" role="status">/.test(g), /<button class="sync pend sem-sinal" id="btn-enviar">Sincronizar<\/button>$/.test(g), vis(g), vis(grupo(tab))],
+      [true, true, '1 guardado · sem sinal: vai quando houver Sincronizar', '1 guardado · sem sinal: vai quando houver Sincronizar']);
+    const gr = decl(rs, '.sync-grupo'), bt = decl(rs, '.sync');
+    ok(prop(gr, 'position') === 'sticky' && prop(gr, 'top') === '0' && hexDe(rs, prop(gr, 'background')) === 'FFFFFF' && +prop(gr, 'z-index') >= 1, 'r1-2 · o grupo é preso no topo (`position:sticky;top:0`), com fundo próprio (#FFFFFF, o do cartão) e acima do que rola');
+    ok(!/position:sticky/.test(bt) && !prop(bt, 'top'), 'r1-2 · o botão sozinho não é mais o que fica preso (era ele, e a contagem ficava para trás)');
+    ok(+prop(gr, 'z-index') < +prop(decl(rs, '.tarja-teste'), 'z-index') && /body\.em-teste #sync-grupo\{top:var\(--tarja-h,36px\)\}/.test(css), 'r1-2 · na organização de teste o grupo prende logo abaixo da tarja (e a tarja fica por cima)');
+    ok(cel.indexOf('id="slot-auto"') > cel.indexOf('id="sync-grupo"') && !/slot-auto|pill-rede/.test(g), 'r1-2 · no grupo só a contagem e o botão: a contagem do envio automático e as pílulas seguem fora (não ficam presas)');
   });
 
   /* I2 · «Tentar de novo» dentro do aviso «NÃO guardou» */
@@ -250,8 +263,12 @@ async function roda(indexTxt) {
     ['G3 · o tablet ganha a tela do celular', '  if (B2_ULTIMO) h += chipsHtml(cad, proj) + telaB2_(db, org, cad, proj, fila, fuso);', '  if (false) h += chipsHtml(cad, proj) + telaB2_(db, org, cad, proj, fila, fuso);'],
     ['G4 · a pílula volta a dizer «retrato de»', "<span class=\"pill\" id=\"pill-retrato\">dados de ' + esc(ret)", "<span class=\"pill\" id=\"pill-retrato\">retrato de ' + esc(ret)"],
     ['G4 · o Estoque vazio volta a dizer «retrato»', "' nos dados deste aparelho.</p>'", "' no retrato deste aparelho.</p>'"],
-    ['I3 · a faixa de estado some', '  h += syncEstadoHtml_(pend.length);', '  h += \'\';'],
-    ['I3 · a contagem volta para dentro do botão', "'\" id=\"btn-enviar\">Sincronizar</button>';", "'\" id=\"btn-enviar\">Sincronizar' + (pend.length ? ' · ' + pend.length + ' guardado' : '') + '</button>';"],
+    ['I3 · a faixa de estado some', "'<div class=\"sync-grupo\" id=\"sync-grupo\">' + syncEstadoHtml_(pend.length) +", "'<div class=\"sync-grupo\" id=\"sync-grupo\">' +"],
+    ['I3 · a contagem volta para dentro do botão', "'\" id=\"btn-enviar\">Sincronizar</button>' + '</div>';", "'\" id=\"btn-enviar\">Sincronizar' + (pend.length ? ' · ' + pend.length + ' guardado' : '') + '</button>' + '</div>';"],
+    ['r1-2 · o grupo deixa de ficar preso', '.sync-grupo{position:sticky;top:0;', '.sync-grupo{position:static;top:0;'],
+    ['r1-2 · a faixa de estado fica fora do grupo preso (só o botão segue à vista)', "'<div class=\"sync-grupo\" id=\"sync-grupo\">' + syncEstadoHtml_(pend.length) +", "syncEstadoHtml_(pend.length) + '<div class=\"sync-grupo\" id=\"sync-grupo\">' +"],
+    ['r1-2 · o grupo preso perde o fundo (o que rola aparece por trás da contagem)', 'padding:6px 12px;background:#fff}', 'padding:6px 12px}'],
+    ['r1-2 · na organização de teste o grupo preso fica por baixo da tarja', 'body.em-teste #sync-grupo{top:var(--tarja-h,36px)}', 'body.em-teste #sync-grupo-x{top:var(--tarja-h,36px)}'],
     ['I3 · sem sinal a faixa promete o que não é («ainda não está na planilha» sem dizer do sinal)', "'sem sinal: ' + (um ? 'vai' : 'vão') + ' quando houver')", "(um ? 'ainda não está na planilha' : 'ainda não estão na planilha'))"],
     ['r1-1 · a pílula dos dados nunca fica âmbar', '  return !(idade <= CADASTROS_VELHOS_H * 3600e3);', '  return false;'],
     ['r1-1 · o limite dos dados antigos vai a 8 h (7 h passa por novo)', '  return !(idade <= CADASTROS_VELHOS_H * 3600e3);', '  return !(idade <= 8 * 3600e3);'],

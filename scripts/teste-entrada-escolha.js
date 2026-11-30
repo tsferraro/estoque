@@ -206,7 +206,8 @@ async function roda(indexTxt) {
     ok(/position:sticky;top:0/.test(r) && /\.tarja-teste\[hidden\]\{display:none\}/.test(css), '6 · a tarja é presa no topo (`position:sticky;top:0`) e some de verdade quando escondida');
     ok(c >= 4.5 && Number((/font-size:(\d+)px/.exec(r) || [])[1]) >= 14, '6 · legível: texto de ' + ((/font-size:(\d+)px/.exec(r) || [])[1]) + ' px, contraste ' + c.toFixed(2).replace('.', ',') + ' : 1 (AA pede 4,5)');
     ok(/<div class="tarja-teste" id="tarja-teste" role="note"[^>]*hidden><\/div>\s*<main class="cartao" id="app">/.test(indexTxt), '6 · mora FORA do #app (o redesenho da tela não a apaga) e nasce escondida');
-    ok(/body\.em-teste #btn-enviar\{top:calc\(var\(--tarja-h/.test(css), '6 · o «Sincronizar» preso desce a altura da tarja (não fica por baixo dela)');
+    /* crítica r1 da Mesa r5 (M2, 30/11/2026): quem fica preso é o grupo `#sync-grupo` (faixa de estado + «Sincronizar»), não mais o botão sozinho */
+    ok(/body\.em-teste #sync-grupo\{top:var\(--tarja-h/.test(css), '6 · o «Sincronizar» preso (o grupo dele) desce a altura da tarja (não fica por baixo dela)');
     ok(fundo && fundo.toUpperCase() !== 'FF6E00' && fundo.toUpperCase() !== '0E2A47', '6 · não usa o laranja da marca nem o marinho do selo «Beta»'); }
   });
 
