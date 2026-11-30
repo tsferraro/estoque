@@ -418,6 +418,7 @@
   }
   @media (min-width:1000px) and (orientation:landscape){
     .b2{grid-template-columns:minmax(300px,2fr) 3fr}
+    .b2.b2-um{grid-template-columns:1fr}
     .b2-mestre .b2-lista{grid-template-columns:1fr}
   }
 </style>
@@ -929,17 +930,26 @@ function avisoInstalarIOS(){
   return '<div class="instalar-ios" id="instalar-ios"><b class="t">Instale o ícone antes de usar</b>' +
     '<ol><li>No Safari, toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>' +
     '<li>Toque em <b>Adicionar à Tela de Início</b> e confirme.</li></ol>' +
-    '<p>Depois, abra o Estoque <b>sempre pelo ícone</b> da tela de início, nunca por esta página: dentro do Safari o que você lança fica guardado num lugar diferente do ícone.</p></div>';
+    '<p>Depois, abra o Estoque <b>sempre pelo ícone</b> da tela de início, nunca por esta página: dentro do Safari o que você lança fica guardado num lugar diferente do ícone.</p>' +
+    '<p><button class="lu-linkpeq" data-icone-ok="1">Já instalei · não mostrar mais</button></p></div>';
 }
+/* P0 30/11 (Tobia: «mande instalarem com as instruções e dps identifique e não mostre mais») · o aviso vira o passo a passo da instalação e SOME
+   para sempre depois que o aparelho mostra que instalou: abriu pelo ícone (modo instalado), o navegador avisou «instalado» (`appinstalled`) ou a pessoa tocou «Já instalei». */
+var CH_ICONE_OK = 'lu_icone_instalado';
+function iconeJaInstalado_(){ try { if (modoIcone()) { localStorage.setItem(CH_ICONE_OK, '1'); return true; } return localStorage.getItem(CH_ICONE_OK) === '1'; } catch(e){ return modoIcone(); } }
+function marcarIconeInstalado_(){ try { localStorage.setItem(CH_ICONE_OK, '1'); } catch(e){} var a = document.getElementById('aviso-icone'); if (a) a.remove(); var b = document.getElementById('instalar-ios'); if (b) b.remove(); }
+try { window.addEventListener('appinstalled', marcarIconeInstalado_); } catch(e){}
+document.addEventListener('click', function(ev){ var t = ev.target; if (t && t.closest && t.closest('[data-icone-ok]')) { ev.preventDefault(); marcarIconeInstalado_(); } });
 function avisoIcone(){
-  if (modoIcone()) return '';
-  return '<details class="aviso-icone" id="aviso-icone"><summary><span class="t">Abra sempre pelo ícone «SGO Mandū»</span><span class="i" aria-label="como fazer">ⓘ</span></summary>' +
-    '<div class="nota-icone"><p>O que você guarda no navegador fica só no navegador; o ícone da tela de início guarda o dele. Lançar num e abrir no outro mostra a lista vazia.</p>' +
+  if (iconeJaInstalado_()) return '';
+  return '<details class="aviso-icone" id="aviso-icone"><summary><span class="t">Instale o ícone «SGO Mandū» neste aparelho</span><span class="i" aria-label="como fazer">ⓘ</span></summary>' +
+    '<div class="nota-icone"><p><b>Android:</b> Chrome › ⋮ › Adicionar à tela inicial (ou Instalar app).</p>' +
     '<p><b>iPhone:</b> Safari › Compartilhar › Adicionar à Tela de Início.</p>' +
-    '<p><b>Android:</b> Chrome › ⋮ › Adicionar à tela inicial.</p></div></details>';
+    '<p>Depois, use sempre o ícone: o que você lança fica guardado nele.</p>' +
+    '<p><button class="lu-linkpeq" data-icone-ok="1">Já instalei · não mostrar mais</button></p></div></details>';
 }
 /* quem desenha o aviso: no iPhone/iPad fora do ícone, o passo a passo da instalação; nos demais, o aviso geral de uma linha (OFF-13) */
-function avisoDoIcone(){ return (ehIOS() && !modoIcone()) ? avisoInstalarIOS() : avisoIcone(); }
+function avisoDoIcone(){ if (iconeJaInstalado_()) return ''; return ehIOS() ? avisoInstalarIOS() : avisoIcone(); }
 /* LU · as organizações com offline que ESTE aparelho pode usar (recebidas por link ou QR; no aparelho do administrador, todas as listadas) */
 function orgsOffline(){ return disponiveis().filter(function(o){ return o.offline; }); }
 /* ══ A ORGANIZAÇÃO DESTE APARELHO · UMA REGRA SÓ (c53 r1 · G1 da crítica de 18/11/2026) ═══════════════════════════════════════════════
@@ -1049,7 +1059,7 @@ function enviar(soCadastros, orgEnvio){                              /* `orgEnvi
   if (!org.offline) { toast(org.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
   var pend = soCadastros ? [] : (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; });
   if (!navigator.onLine) { toast('Sem rede agora. Está tudo guardado no aparelho — envie quando o sinal voltar.'); return; }
-  var pacote = { volta: location.origin + location.pathname + juntaParam(voltaDaFicha(), 'modo=galpao'), org: org.id, orgApp: org.orgApp || '', fuso: (db.cadastros && db.cadastros[org.id] && db.cadastros[org.id].fuso) || FUSO_PADRAO,
+  var pacote = { volta: location.origin + location.pathname + juntaParam(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)), 'modo=galpao'),   /* P0 30/11 · a volta leva SEMPRE a organização: sem ela o aparelho do administrador caía no Painel com todas */ org: org.id, orgApp: org.orgApp || '', fuso: (db.cadastros && db.cadastros[org.id] && db.cadastros[org.id].fuso) || FUSO_PADRAO,
                  fila: pend.map(function(i){ return { token:i.token, tipo:i.tipo, quando:i.quando, payload:i.payload }; }) };
   location.href = juntaParam(org.offline, 'modo=sincronizar') + '#f=' + b64url(JSON.stringify(pacote));
 }
@@ -1425,6 +1435,12 @@ function telaB2_(db, org, cad, proj, fila, fuso){
   /* H10-658 · havendo lançamento recusado, a tela abre (e volta do /exec) na etapa «Lançamentos»: o motivo e o «descartar» ficam à vista, sem depender do toast que some. Só na abertura: o que o operador escolher depois fica. */
   if (chaves.indexOf(B2.sel) < 0) { B2.sel = rec.length ? 'fila' : chaves[0]; B2.lote = ''; }
   var max = Math.max.apply(null, rows.map(function(r){ return r.kg; }).concat([1]));
+  if (!rows.length) {   /* P0 30/11 (Tobia: «repete os Lançamentos dos 2 lados») · galpão vazio: um bloco só, sem a coluna que só repetia «Lançamentos deste aparelho» */
+    B2.sel = 'fila';
+    return h + '<div class="b2 b2-um" id="b2"><div class="sec b2-detalhe" id="b2-detalhe"><p class="lbl">No galpão agora</p><p class="aviso" id="regua-vazia" style="margin:0 0 14px">Nada no galpão' + (FILTRO ? ' desta cadeia' : '') + ' segundo os dados deste aparelho.</p>' +
+      '<h3>Lançamentos deste aparelho</h3><p class="b2-sub">' + (fila.length ? fila.length + ' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + (rec.length ? ' · ' + rec.length + (rec.length === 1 ? ' recusado' : ' recusados') : '') : 'nenhum ainda') + '</p>' +
+      (fila.length ? '<ul class="fila">' + fila.slice().reverse().map(function(i){ return linhaFila(i, fila, fuso); }).join('') + '</ul>' : '<p class="aviso" style="margin:0">Nada lançado neste aparelho ainda.</p>') + '</div></div>';
+  }
   h += '<div class="b2" id="b2"><div class="sec b2-mestre"><p class="lbl">No galpão agora</p><div class="b2-lista">' + rows.map(function(r){
     var on = B2.sel === r.chave;
     return '<button class="b2-et' + (on ? ' on' : '') + '" data-b2="' + esc(r.chave) + '" data-linha="' + esc(r.chave) + '" data-kg="' + r.kg + '" data-n="' + r.n + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="et">' + esc(r.nome) + '<small>' + esc(r.sub) + '</small></span><span class="kg">' + kgTxt(Math.round(r.kg)) + ' kg</span>' +
@@ -1543,7 +1559,7 @@ function autoPrecisa(){
   var db = ler(), org = orgAtual(), cad = org && db.cadastros && db.cadastros[org.id]; if (!cad || !org.offline) return '';
   if ((db.fila || []).some(function(i){ return i.org === org.id && i.estado === 'guardado'; })) return 'fila';
   var idade = Date.now() - Date.parse(cad.geradoEm);
-  return (idade <= CADASTROS_VELHOS_H * 3600e3) ? '' : 'cadastros';            /* data ilegível = velho */
+  return '';   /* P0 30/11 (Tobia: «após um tempo ele roda Atualizar Cadastros» e tira a pessoa da tela) · cadastros velhos NÃO saem mais sozinhos: atualizam no «Sincronizar», que a pessoa toca. Só a fila guardada vai sozinha. */
 }
 function pararAuto(limpaFaixa){
   clearInterval(AUTO.timer); AUTO.timer = null; AUTO.falta = 0; AUTO.motivo = '';
@@ -2889,7 +2905,7 @@ function rotaInicial(){
     TELA = { nome:'sub', org:org }; return;
   }
   /* H10-341 · aparelho do administrador abre o Painel, nunca uma organização sozinho (o que já usava o Galpão/Campo com a caixa marcada segue no Galpão/Campo) */
-  if (!paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista') && ehAdmin() && ler().modoOffline !== true) { aplicarNomes(); TELA = { nome:'painel' }; return; }
+  if (!VOLTOU_DO_ENVIO && !paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista') && ehAdmin() && ler().modoOffline !== true) { aplicarNomes(); TELA = { nome:'painel' }; return; }   /* P0 30/11 · quem volta do «Sincronizar» volta ao Galpão/Campo, nunca ao Painel */
   TELA = { nome:'inicio', form:null };                             /* o Início decide: o Galpão/Campo da organização do aparelho (`orgAtual`) ou a lista */
   /* H10-1031 · o aparelho que lembra a organização: a escolha antes de entrar (QR com lote segue direto à ficha; `?lista=1` segue na lista) */
   if (!paramDaUrl(q, 'lote') && !paramDaUrl(q, 'lista')) { var oa = orgAtual(); if (querEscolha_(oa)) rotaDaEscolha_(oa, false); }

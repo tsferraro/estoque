@@ -125,7 +125,7 @@ async function roda(indexTxt) {
     ['o envio automático sai sem dar tempo de ler (1 s)', "  if (!AUTO.timer) { AUTO.falta = AUTO_SEG; AUTO.motivo = motivo;", "  if (!AUTO.timer) { AUTO.falta = 1; AUTO.motivo = motivo;"],
     ['«Cancelar» da contagem não cancela', "  document.getElementById('btn-auto-cancelar').onclick = function(){ sess('estoque_auto', 'cancelou'); pararAuto(true); };", "  document.getElementById('btn-auto-cancelar').onclick = function(){};"],
     ['o envio automático não marca a tentativa (sairia de novo a cada volta à tela)', "      pararAuto(true); sess('estoque_auto', 'tentou');           /* a marca vai ANTES", "      pararAuto(true);           /* a marca vai ANTES"],
-    ['lembrar a organização passa a enviar mesmo sem nada guardado', "  return (idade <= CADASTROS_VELHOS_H * 3600e3) ? '' : 'cadastros';", "  return 'cadastros';"],
+    ['lembrar a organização passa a enviar mesmo sem nada guardado', "  return '';   /* P0 30/11 (Tobia", "  return 'cadastros';   /* P0 30/11 (Tobia"],
     ['o lançamento que espera a conta certa vira «enviado»', "else if (res.pendente) { delete it.transitorio; it.estado = 'guardado';", "else if (res.pendente) { delete it.transitorio; it.estado = 'enviado';"]
   ];
   let ruim = 0;
