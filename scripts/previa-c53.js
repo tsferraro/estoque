@@ -52,9 +52,9 @@ const ESTADOS = {
   /* c56 · `escolha: true` = a aba ainda NÃO escolheu por onde entrar (as outras prévias nascem com a aba no Galpão/Campo, como depois do toque) */
   'escolha':         { loja: PRONTO, sinal: true, escolha: true, espera: 'Escolha por onde abrir' },
   'escolha-sem-sinal': { loja: PRONTO, sinal: false, escolha: true, espera: 'sem rede' },
-  'escolha-teste':   { loja: PRONTO_TREINO, sinal: true, escolha: true, espera: 'Aqui é para treinar' },
-  'inicio-teste':    { loja: PRONTO_TREINO, sinal: true, depois: 'pararAuto(true); agendarAuto = function(){};', espera: 'Aqui é para treinar' },
-  'receber-teste':   { loja: PRONTO_TREINO, sinal: true, depois: "pararAuto(true); TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render();", espera: 'Aqui é para treinar' },
+  'escolha-teste':   { loja: PRONTO_TREINO, sinal: true, escolha: true, espera: 'treino, não vale para a oficial' },
+  'inicio-teste':    { loja: PRONTO_TREINO, sinal: true, depois: 'pararAuto(true); agendarAuto = function(){};', espera: 'treino, não vale para a oficial' },
+  'receber-teste':   { loja: PRONTO_TREINO, sinal: true, depois: "pararAuto(true); TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render();", espera: 'treino, não vale para a oficial' },
   'abrindo-teste':   { loja: PRONTO_TREINO, sinal: true, escolha: true, depois: "TELA = { nome:'abrindo', org:'" + TREINO.id + "', de:'escolha' }; render();", espera: 'Abrindo' },
   'medida-inicio':   { loja: PRONTO, sinal: false, depois: MEDIDA, espera: 'maior alvo' },
   'qr-camera':       { loja: PRONTO, sinal: false, antes: CAMERA_OK, depois: 'abrirLeitor();', espera: 'Aponte para o QR da etiqueta.' },

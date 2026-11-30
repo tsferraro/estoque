@@ -178,7 +178,8 @@ async function roda(indexTxt) {
   { const P = await abre({ loja: guardada(SO_TREINO, db(TREINO)) });
     eq('6 · organização «producao» com «TÉSTE» no nome: a tarja na ESCOLHA', [tela(P), tarja(P)], ['escolha', true]);
     const t = vis(P.el('tarja-teste').innerHTML);
-    ok(/treinar/.test(t) && /não valem para a organização oficial/.test(t), '6 · o texto diz que ali é para treinar e que os lançamentos não valem para a organização oficial · «' + t.trim() + '»');
+    /* Mesa r5 (G2 = S, 30/11/2026): a regra do texto longo em 2 linhas foi revogada; a tarja é UMA linha, «TESTE · treino, não vale para a oficial» (portão: teste-mesa-r5.js) */
+    ok(/treino/.test(t) && /não vale para a oficial/.test(t), '6 · o texto diz que ali é treino e que não vale para a oficial (Mesa r5: uma linha) · «' + t.trim() + '»');
     P.el('porta-galpao').onclick();
     eq('6 · … no INÍCIO', [tela(P), tarja(P)], ['inicio', true]);
     for (const [nome, js1] of [['Receber', "TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render();"], ['Abrir', "TELA = { nome:'abrir', form:{ etapa:'', lotes:{}, obs:'' } }; render();"],
@@ -248,7 +249,7 @@ async function roda(indexTxt) {
     ['a tarja some dos formulários', "  if (n === 'inicio' && paramDaUrl(location.search, 'lista')) return null;\n  return orgAtual();", "  if (n === 'inicio' && paramDaUrl(location.search, 'lista')) return null;\n  return n === 'inicio' ? orgAtual() : null;"],
     ['a tarja some da escolha e do «Abrindo»', "  if (n === 'sub' || n === 'abrindo' || n === 'escolha') return achaOrg(TELA.org);", "  if (n === 'sub') return achaOrg(TELA.org);"],
     ['a tarja fica na lista', "  if (n === 'inicio' && paramDaUrl(location.search, 'lista')) return null;\n", ""],
-    ['a tarja não diz que os lançamentos não valem', "var TARJA_TXT = 'Aqui é para treinar. Os lançamentos daqui não valem para a organização oficial.';", "var TARJA_TXT = 'Ambiente de homologação.';"],
+    ['a tarja não diz que não vale (Mesa r5: o texto de uma linha)', "var TARJA_TXT = 'treino, não vale para a oficial';", "var TARJA_TXT = 'Ambiente de homologação.';"],
     ['a tarja não é repintada a cada tela', "  pintarTarja_();                                                  /* H10-1030", "  /* H10-1030"],
     ['a tarja perde o contraste (texto claro no âmbar)', "background:#E8A33D;color:#1A1A1A;font-size:14px", "background:#E8A33D;color:#FFFFFF;font-size:14px"],
     ['a prévia volta a dizer «abra o Estoque»', '<meta property="og:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: abra o SGO da sua organização', '<meta property="og:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: escolha a sua organização e abra o Estoque']

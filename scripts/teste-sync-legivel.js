@@ -11,6 +11,10 @@
  *   3 · no celular, 5 alvos ficavam abaixo do piso de 44 px do próprio projeto (filtros de 25 px, «Estoque por etapa» de 40, «Cancelar» de 30, «‹ voltar» de 25, links do rodapé
  *       de 32 a 37) e o aviso flutuante engolia o toque. As regras que o tablet já tinha saíram de dentro do `min-width:768px`: valem em toda largura.
  *   4 · «O aparelho NÃO guardou», o aviso da única situação em que o dado se perde, sumia sozinho em 4,2 s. Agora fica até a pessoa tocar em «Fechar».
+ * MESA r5 (respostas do Tobia de 30/11/2026) · três regras deste portão foram REVOGADAS e reescritas aqui para a regra nova (o portão dela é o `teste-mesa-r5.js`):
+ *   · o cheio era o laranja-escuro #B24D00 com letra branca → «Mantenha laranja Mandu e use letra azul-marinho!»: laranja da MARCA com letra marinho (5,19 : 1);
+ *   · a contagem morava numa etiqueta dentro do botão (`.sync-n`) → o botão só age; o estado («1 guardado · …») fica na faixa `#sync-estado`, acima dele;
+ *   · «retrato de 〈quando〉» → «dados de 〈quando〉»; e o «Fechar» do aviso fixo deixou de ser um `::after`: é botão de verdade, ao lado do «Tentar de novo».
  * O contraste é calculado aqui pelas cores declaradas no CSS (fórmula da WCAG); a altura e a quebra de linha de verdade saem nos prints da prévia (`scripts/previa-c53.js`).
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho. */
 const fs = require('fs'), path = require('path');
@@ -53,16 +57,18 @@ async function roda(indexTxt) {
     const semSinal = botao((await abre()).inicio()), comSinal = botao((await abre({ onLine: true })).inicio());
     const dois = botao((await abre({ onLine: true, loja: LOJA([item('tk-1', 'guardado'), item('tk-2', 'guardado')]) })).inicio());
     const P0 = await abre({ onLine: true, loja: LOJA([item('tk-1', 'enviado')]) }), h0 = P0.inicio(), limpo = botao(h0), limpoSem = botao((await abre({ loja: LOJA([item('tk-1', 'enviado')]) })).inicio());
-    eq('1 · o rótulo é o verbo + a contagem, sem a hora: 1 guardado · 2 guardados · nada guardado', [comSinal.texto, dois.texto, limpo.texto], ['Sincronizar 1 guardado', 'Sincronizar 2 guardados', 'Sincronizar']);
-    ok(/^Sincronizar <span class="sync-n" id="sync-n">1 guardado<\/span>$/.test(comSinal.dentro), '1 · a contagem é uma etiqueta à parte do verbo (`.sync-n`), não um pedaço do rótulo · ' + comSinal.dentro);
-    eq('1 · a hora dos dados aparece UMA vez no topo do Início (na pílula), não no botão', [/retrato de|\d\d:\d\d/.test(comSinal.texto), (vis(h0.split('id="chips-cadeia"')[0]).match(/retrato de/g) || []).length], [false, 1]);
+    /* Mesa r5 (I3 + G4, 30/11/2026): a contagem saiu de dentro do botão (era a etiqueta `.sync-n`) e foi para a faixa de estado, acima dele; «retrato de» virou «dados de» */
+    eq('1 · o rótulo é só o verbo, sem a contagem e sem a hora (Mesa r5): 1 guardado · 2 guardados · nada guardado', [comSinal.texto, dois.texto, limpo.texto], ['Sincronizar', 'Sincronizar', 'Sincronizar']);
+    const faixa = h => vis((/<p class="[^"]*" id="sync-estado" role="status">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1]);
+    eq('1 · a contagem está na faixa de estado, fora do botão (Mesa r5; não há mais `.sync-n`)', [faixa((await abre({ onLine: true })).inicio()), /sync-n/.test(comSinal.dentro), /sync-n/.test(css)], ['1 guardado · ainda não está na planilha', false, false]);
+    eq('1 · a hora dos dados aparece UMA vez no topo do Início (na pílula «dados de», Mesa r5), não no botão', [/dados de|retrato de|\d\d:\d\d/.test(comSinal.texto), (vis(h0.split('id="chips-cadeia"')[0]).match(/dados de/g) || []).length, /retrato de/.test(vis(h0))], [false, 1, false]);
     eq('1 · a classe diz o estado: guardado com sinal · guardado sem sinal · nada com sinal · nada sem sinal', [comSinal.classe, semSinal.classe, limpo.classe, limpoSem.classe], ['sync pend', 'sync pend sem-sinal', 'sync', 'sync sem-sinal']);
     const base = regra(css, '.sync'), pend = regra(css, '.sync.pend'), sem = regra(css, '.sync.sem-sinal'), ico = regra(css, '.sync::before'), etq = regra(css, '.sync-n');
     ok(/white-space:nowrap/.test(base) && px(base, 'min-height') >= 44, '1 · uma linha só (`white-space:nowrap`) e alvo de toque de pelo menos 44 px (' + px(base, 'min-height') + ' px)');
     ok(/content:""/.test(ico) && /background:[^;]*url\("data:image\/svg\+xml/.test(ico) && px(ico, 'width') >= 18, '1 · o ícone vem pelo CSS (`.sync::before`, ' + px(ico, 'width') + ' px): o rótulo segue começando por «Sincronizar»');
     const cT = hex(css, prop(base, 'color')), cF = hex(css, prop(base, 'background')), pF = hex(css, prop(pend, 'background')), pT = hex(css, prop(pend, 'color')), sF = hex(css, prop(sem, 'background')), sT = hex(css, prop(sem, 'color'));
-    const medidas = [['guardado com sinal (cheio)', contraste(pT, pF)], ['nada guardado (contorno)', contraste(cT, cF)], ['sem sinal', contraste(sT, sF)],
-      ['etiqueta no cheio', contraste(hex(css, prop(etq, 'color')), hex(css, prop(regra(css, '.sync.pend .sync-n'), 'background')))], ['etiqueta sem sinal', contraste(hex(css, prop(etq, 'color')), hex(css, prop(regra(css, '.sync.sem-sinal .sync-n'), 'background')))]];
+    const medidas = [['guardado com sinal (cheio)', contraste(pT, pF)], ['nada guardado (contorno)', contraste(cT, cF)], ['sem sinal', contraste(sT, sF)]];   /* Mesa r5: a etiqueta `.sync-n` não existe mais */
+    ok(pF === 'FF6E00' && pT === '0E2A47', '1 · o cheio é o laranja da MARCA com letra azul-marinho (Mesa r5 · G1: «Mantenha laranja Mandu e use letra azul-marinho!»), não mais o laranja-escuro · #' + pF + ' / #' + pT);
     ok(medidas.every(m => m[1] >= 4.5), '1 · contraste do texto ≥ 4,5 : 1 em todo estado: ' + medidas.map(m => m[0] + ' ' + String(m[1]).replace('.', ',') + ' : 1').join(' · '));
     ok(sF && sF !== pF && /box-shadow:none/.test(sem) && /dashed/.test(sem) && css.indexOf('.sync.sem-sinal{') > css.indexOf('.sync.pend{'), '1 · sem sinal ele deixa de ficar cheio: fundo #' + sF + ' (o cheio é #' + pF + '), tracejado, sem sombra; a regra vem depois da do cheio (ganha dela)');
     ok(/url\(/.test(prop(regra(css, '.sync.sem-sinal::before'), 'background-image')), '1 · e o ícone troca (riscado)');
@@ -117,9 +123,10 @@ async function roda(indexTxt) {
     eq('4 · o aviso comum segue como era: aparece, não tem «Fechar» e some em 4,2 s', [antes, t.style.display], [['block', 'toast', null], 'none']);
     P.run("toast('fica', true); toast('Guardado no aparelho ✓ — ainda não está na planilha.')"); P.avanca(4300);
     eq('4 · um aviso novo (o «Guardado ✓» da nova tentativa) toma o lugar do fixo e some sozinho', [t.className, t.style.display], ['toast', 'none']);
-    eq('4 · os 3 formulários (Receber, Abrir, Fechar) usam o aviso fixo', (js.match(/toast\('O aparelho NÃO guardou \(sem espaço ou modo privado\)\. Anote no papel\.', true\);/g) || []).length, 3);
-    const fx = regra(css, '.toast.fixo'), bt = regra(css, '.toast.fixo::after'), c = contraste('FFFFFF', hex(css, prop(fx, 'background'))), cb = contraste(hex(css, prop(bt, 'color')), hex(css, prop(bt, 'background')));
-    ok(/pointer-events:auto/.test(fx) && c >= 4.5 && /content:"Fechar"/.test(bt) && px(bt, 'min-height') >= 44 && cb >= 4.5, '4 · o aviso fixo recebe o toque, é vermelho com texto que se lê (' + String(c).replace('.', ',') + ' : 1) e traz «Fechar» de ' + px(bt, 'min-height') + ' px (' + String(cb).replace('.', ',') + ' : 1)');
+    eq('4 · os 3 formulários (Receber, Abrir, Fechar) usam o aviso fixo', (js.match(/toast\('O aparelho NÃO guardou \(sem espaço ou modo privado\)\. Anote no papel\.', true, guardar(?:Abrir|Fechar)?\);/g) || []).length, 3);   /* Mesa r5 (I2): cada um passa o próprio gesto, para o «Tentar de novo» */
+    /* Mesa r5 (I2): o «Fechar» era um `::after` (texto de enfeite); agora é o botão `#toast-fechar` (`.toast-bt`), ao lado do «Tentar de novo» */
+    const fx = regra(css, '.toast.fixo'), bt = regra(css, '.toast-bt'), c = contraste('FFFFFF', hex(css, prop(fx, 'background'))), cb = contraste(hex(css, prop(bt, 'color')), hex(css, prop(bt, 'background')));
+    ok(/pointer-events:auto/.test(fx) && c >= 4.5 && /id="toast-fechar">Fechar<\/button>/.test(js) && px(bt, 'min-height') >= 44 && cb >= 4.5, '4 · o aviso fixo recebe o toque, é vermelho com texto que se lê (' + String(c).replace('.', ',') + ' : 1) e traz «Fechar» de ' + px(bt, 'min-height') + ' px (' + String(cb).replace('.', ',') + ' : 1)');
   });
   return { falhas, log };
 }
@@ -130,10 +137,12 @@ async function roda(indexTxt) {
   let base; try { base = await roda(indexTxt); } catch (e) { base = { falhas: 1, log: ['  ❌ o teste estourou: ' + e.message] }; }
   console.log(base.log.join('\n'));
   const M = [
-    ['o cheio volta ao laranja da marca (2,81 : 1)', '.sync.pend{background:var(--orange-dark);color:#fff}', '.sync.pend{background:var(--orange);color:#fff}'],
-    ['sem sinal o botão segue cheio', "(navigator.onLine ? '' : ' sem-sinal') + '\" id=\"btn-enviar\">Sincronizar'", "'' + '\" id=\"btn-enviar\">Sincronizar'"],
-    ['a hora volta para dentro do botão', "'\" id=\"btn-enviar\">Sincronizar' + ", "'\" id=\"btn-enviar\">Sincronizar · retrato de ' + esc(ret) + "],
-    ['a contagem volta a ser texto corrido do rótulo', "' <span class=\"sync-n\" id=\"sync-n\">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>'", "' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados')"],
+    ['o cheio volta a ter letra branca sobre o laranja da marca (2,81 : 1)', '.sync.pend{background:var(--orange);color:var(--navy)}', '.sync.pend{background:var(--orange);color:#fff}'],
+    ['o cheio volta ao laranja-escuro com letra branca (regra revogada pela Mesa r5)', '.sync.pend{background:var(--orange);color:var(--navy)}', '.sync.pend{background:var(--orange-dark);color:#fff}'],
+    ['sem sinal o botão segue cheio', "(navigator.onLine ? '' : ' sem-sinal') + '\" id=\"btn-enviar\">Sincronizar</button>'", "'' + '\" id=\"btn-enviar\">Sincronizar</button>'"],
+    ['a hora volta para dentro do botão', "'\" id=\"btn-enviar\">Sincronizar</button>'", "'\" id=\"btn-enviar\">Sincronizar · dados de ' + esc(ret) + '</button>'"],
+    ['a contagem volta para dentro do rótulo (Mesa r5: ela mora na faixa de estado)', "'\" id=\"btn-enviar\">Sincronizar</button>'", "'\" id=\"btn-enviar\">Sincronizar' + (pend.length ? ' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') : '') + '</button>'"],
+    ['a contagem some da faixa de estado', "'<b>' + n + (um ? ' guardado' : ' guardados') + '</b> · '", "''"],
     ['o rótulo volta a quebrar em 2 linhas', 'line-height:1.25;text-align:center;white-space:nowrap}', 'line-height:1.25;text-align:center}'],
     ['o ícone some', '.sync::before{content:"";', '.sync-x::before{content:"";'],
     ['a volta do envio manda tocar em «Atualizar cadastros»', "' · cadastros NÃO atualizados — toque em «Sincronizar»'", "' · cadastros NÃO atualizados — toque em «Atualizar cadastros»'"],
@@ -147,7 +156,9 @@ async function roda(indexTxt) {
     ['os links do rodapé voltam a encostar', '.lu-centro + .lu-centro{margin-top:12px}', '.lu-centro + .lu-centro{margin-top:5px}'],
     ['o aviso flutuante volta a engolir o toque', 'display:none;z-index:9;pointer-events:none}', 'display:none;z-index:9}'],
     ['«NÃO guardou» volta a sumir sozinho', "toast._t = fixo ? 0 : setTimeout(", "toast._t = setTimeout("],
-    ['os formulários voltam ao aviso que some', "Anote no papel.', true);", "Anote no papel.');"],
+    ['o Receber volta ao aviso que some', "Anote no papel.', true, guardar);", "Anote no papel.');"],
+    ['o Abrir volta ao aviso que some', "Anote no papel.', true, guardarAbrir);", "Anote no papel.');"],
+    ['o Fechar volta ao aviso que some', "Anote no papel.', true, guardarFechar);", "Anote no papel.');"],
     ['o aviso fixo não tem como fechar', "t.onclick = fixo ? fecharToast_ : null;", "t.onclick = null;"],
     ['o aviso fixo não recebe o toque', '.toast.fixo{background:var(--erro);pointer-events:auto;', '.toast.fixo{background:var(--erro);'],
     ['o aviso comum herda o vermelho do fixo', "t.className = fixo ? 'toast fixo' : 'toast';", "if (fixo) t.className = 'toast fixo';"],

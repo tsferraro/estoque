@@ -77,18 +77,25 @@
   .pill.beta{background:var(--navy);color:#fff}
   /* H10-1030 (c56 · Tobia 27/11: «pode ter uma tarja ou algo avisando que é Teste, assim eles não confundem») · A TARJA «TESTE»: fora do #app (o re-render não a apaga), presa no topo
      em toda tela de organização de teste. Âmbar = «isto não é o dado de verdade» (a mesma família do selo «dados de exemplo»); nunca o laranja da marca nem o marinho do selo «Beta».
-     #1A1A1A sobre #E8A33D (o `--amber-faixa` do app, «amarelo de semáforo») = 8,0 : 1; a palavra «Teste» e a fita listrada dizem o mesmo sem depender da cor. `--tarja-h` (medida no `pintarTarja_`) desce o «Sincronizar» preso. */
-  .tarja-teste{position:sticky;top:0;z-index:8;margin:-16px -16px 14px;padding:calc(9px + env(safe-area-inset-top,0px)) 16px 14px;background:#E8A33D;color:#1A1A1A;font-size:14px;line-height:1.4;text-align:center;text-wrap:balance}
+     #1A1A1A sobre #E8A33D (o `--amber-faixa` do app, «amarelo de semáforo») = 8,0 : 1; a palavra «Teste» e a fita listrada dizem o mesmo sem depender da cor. `--tarja-h` (medida no `pintarTarja_`) desce o «Sincronizar» preso.
+     Mesa r5 (G2 = S, 30/11/2026) · UMA linha: «TESTE · treino, não vale para a oficial». No celular a tarja tinha 2 linhas e 64 px presos no topo; agora 36 px (6 + 20 + 6 + a fita de 4). */
+  .tarja-teste{position:sticky;top:0;z-index:8;margin:-16px -16px 14px;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 10px;background:#E8A33D;color:#1A1A1A;font-size:14px;line-height:20px;text-align:center;text-wrap:balance}
   .tarja-teste[hidden]{display:none}
-  .tarja-teste b{display:inline-block;margin:0 6px 0 0;padding:1px 9px;border-radius:6px;background:#1A1A1A;color:#E8A33D;font-size:14px;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
-  .tarja-teste::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:repeating-linear-gradient(135deg,#1A1A1A 0 8px,#E8A33D 8px 16px)}
-  body.em-teste #btn-enviar{top:calc(var(--tarja-h,62px) + 8px)}
+  .tarja-teste b{font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .tarja-teste::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:repeating-linear-gradient(135deg,#1A1A1A 0 8px,#E8A33D 8px 16px)}
+  body.em-teste #btn-enviar{top:calc(var(--tarja-h,36px) + 8px)}
   @media (min-width:768px){.tarja-teste{margin:-24px -32px 20px}}   /* a tarja vai de borda a borda: acompanha o respiro do `body` no tablet e no computador */
   @media print{.tarja-teste{position:static}}
   .pill.on{background:var(--ok-bg);color:var(--ok)} .pill.off{background:var(--erro-bg);color:var(--erro)} .pill.laranja{background:var(--orange-bg);color:var(--orange-dark)}
   button{font:inherit;cursor:pointer}
-  .grande{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-weight:700;font-size:17px;background:var(--orange);color:#fff}
-  .grande:disabled{background:#C9CED6}
+  /* Mesa r5 (G1 = «Mantenha laranja Mandu e use letra azul-marinho!» · G5 = «marinho lê e laranja grava», Tobia 30/11/2026) · O BOTÃO PRINCIPAL TEM DOIS PAPÉIS, em toda tela:
+       · LER ou ABRIR («Ler QR», «Galpão/Campo», «App completo», «Continuar», «Começar», «Entrar com o Google»…) = azul-marinho com letra branca (`.grande`; 14,4 : 1);
+       · GRAVAR («Guardar no aparelho», «Sincronizar», Receber · Abrir · Fechar, «Usar num Abrir», «Fechar esta operação») = o laranja da MARCA com letra azul-marinho (`.grava`; 5,19 : 1).
+     Branco sobre o laranja da marca dava 2,81 : 1 (não se lia ao sol); nenhum botão que grava usa o laranja-escuro. O «Tentar de novo» veste o papel do gesto que ele repete. */
+  .grande{display:block;width:100%;border:0;border-radius:12px;padding:16px;font-weight:700;font-size:17px;background:var(--navy);color:#fff}
+  .grande.grava{background:var(--orange);color:var(--navy)}
+  .grande:disabled{background:#C9CED6;color:#fff}
+  .grande:not(:disabled):not(.sec):active{filter:brightness(.92)}
   .grande.sec{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
   .acoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
   .acao{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:16px 6px;font-weight:700;color:var(--navy)}
@@ -130,7 +137,11 @@
   .instalar-ios ol{margin:6px 0 6px;padding-left:20px} .instalar-ios li{margin:3px 0} .instalar-ios p{margin:6px 0 0;font-size:13px}
   .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.2);display:none;z-index:9;pointer-events:none}   /* c54 · rec. 3 · o aviso flutuante não engole o toque no que está embaixo dele */
   .toast.fixo{background:var(--erro);pointer-events:auto;cursor:pointer;width:calc(100% - 32px);max-width:428px;padding:14px 14px 12px;font-size:16px;font-weight:700;line-height:1.35;z-index:12}   /* c54 · o aviso que fica até a pessoa fechar (branco sobre #B3261E = 6,54 : 1) */
-  .toast.fixo::after{content:"Fechar";display:flex;align-items:center;justify-content:center;min-height:44px;margin:12px 0 0;border-radius:9px;background:#fff;color:var(--erro);font-size:15px}
+  /* Mesa r5 (I2 do pacote) · o aviso fixo traz os botões DENTRO dele: «Tentar de novo» (repete o gesto de gravar: laranja da marca, letra marinho) e «Fechar» (branco, letra vermelha = 6,54 : 1) */
+  .toast-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+  .toast-bts.um{grid-template-columns:1fr}
+  .toast-bt{min-height:48px;border:0;border-radius:9px;padding:8px 10px;background:#fff;color:var(--erro);font-weight:700;font-size:15px}
+  .toast-bt.grava{background:var(--orange);color:var(--navy)}
   select.txt{background:#fff}
   ul.fila li.alerta{border-color:var(--orange);background:var(--orange-bg)} li.alerta .st{color:var(--orange-dark)}
   ul.fila li.espera{border-color:var(--text2)} li.espera .st{color:var(--text2)}
@@ -174,7 +185,7 @@
   .qr-campo{margin:12px 0 0} .qr-campo .txt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;font-weight:700;min-height:52px;letter-spacing:.02em}
   .qr-campo .txt::placeholder{color:#6B7482;font-weight:400}
   .qr-campo .erro-linha{font-size:14px;margin:6px 0 0}
-  .grande.qr{background:var(--navy);color:#fff}
+  .grande.qr{background:var(--navy);color:#fff}   /* Mesa r5 · o mesmo marinho do `.grande` (ler/abrir); a classe fica por causa do «Ler outro» preso e dos testes */
   .qr-fixo{position:sticky;bottom:10px;margin:16px 0 0;z-index:5}
   .qr-fixo .grande{min-height:56px;box-shadow:0 6px 20px rgba(14,42,71,.30)}
   .qr-grande{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;width:100%;min-height:84px;margin:0 0 12px;padding:14px 18px;border:0;border-radius:14px;background:var(--navy);color:#fff;text-align:left}
@@ -188,17 +199,21 @@
   .col-acoes{display:flex;flex-direction:column;gap:10px;margin:12px 0 0}
   /* OFF5 · a Básica no aparelho (mockup 07/10) */
   /* c54 · revisão de uso de 19/11 (rec. 1) · o «Sincronizar» se lê como BOTÃO: ícone (pelo CSS, o rótulo segue começando por «Sincronizar»), UMA linha, a contagem numa
-     etiqueta separada do verbo (a hora dos dados fica na pílula de baixo, uma vez só). Cheio no laranja-escuro só quando há o que enviar E há sinal (branco sobre #B24D00 = 5,31 : 1;
-     o laranja da marca dava 2,81 : 1). Sem sinal ele deixa de parecer acionável (tracejado, sem sombra, ícone riscado): o toque segue respondendo com o aviso de «sem rede». */
-  .sync{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:1.5px solid var(--orange-dark);background:#fff;color:var(--orange-dark);border-radius:12px;padding:13px 10px;font-weight:700;font-size:15px;position:sticky;top:8px;z-index:6;margin:0 0 12px;box-shadow:0 2px 10px rgba(14,42,71,.14);line-height:1.25;text-align:center;white-space:nowrap}
-  .sync::before{content:"";flex:none;width:20px;height:20px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B24D00' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3C/svg%3E")}
-  .sync-n{flex:none;border-radius:999px;padding:2px 10px;font-size:14px;line-height:1.3;background:var(--orange-bg);color:var(--orange-dark)}
-  .sync.pend{background:var(--orange-dark);color:#fff}
-  .sync.pend::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3C/svg%3E")}
-  .sync.pend .sync-n{background:#fff}
+     etiqueta separada do verbo (a hora dos dados fica na pílula de baixo, uma vez só). Cheio só quando há o que enviar E há sinal (branco sobre o laranja da marca dava 2,81 : 1).
+     Sem sinal ele deixa de parecer acionável (tracejado, sem sombra, ícone riscado): o toque segue respondendo com o aviso de «sem rede».
+     [A cor do cheio e a etiqueta da contagem mudaram na Mesa r5, logo abaixo: laranja da marca com letra marinho, e a contagem foi para a faixa de estado.] */
+  /* Mesa r5 (G4 = S + I3 do pacote, 30/11/2026) · O ESTADO SAI DO BOTÃO. A linha `.sync-estado`, acima dele, diz o que há («1 guardado · sem sinal: vai quando houver»): é texto, não se toca.
+     O botão só AGE e diz só «Sincronizar». Como grava, veste o laranja da marca com letra marinho (G1/G5): cheio quando há o que enviar e há sinal (#0E2A47 sobre #FF6E00 = 5,19 : 1),
+     contorno laranja com letra marinho quando não há nada guardado, tracejado e cinza sem sinal. O laranja-escuro saiu daqui. */
+  .sync-estado{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-size:15px;line-height:1.35;color:var(--text)}
+  .sync-estado::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--ok);transform:translateY(-1px)}
+  .sync-estado.pend::before{background:var(--orange)}
+  .sync-estado b{color:var(--navy)}
+  .sync{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:2px solid var(--orange);background:#fff;color:var(--navy);border-radius:12px;padding:13px 10px;font-weight:700;font-size:15px;position:sticky;top:8px;z-index:6;margin:0 0 12px;box-shadow:0 2px 10px rgba(14,42,71,.14);line-height:1.25;text-align:center;white-space:nowrap}
+  .sync::before{content:"";flex:none;width:20px;height:20px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E2A47' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3C/svg%3E")}
+  .sync.pend{background:var(--orange);color:var(--navy)}
   .sync.sem-sinal{background:var(--bg);border:1.5px dashed #8A93A0;color:var(--text2);box-shadow:none}
   .sync.sem-sinal::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6472' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 0 1 15.4-6.3L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3Cpath d='M21 12a9 9 0 0 1-15.4 6.3L3 16'/%3E%3Cpath d='M3 21v-5h5'/%3E%3Cpath d='M4 4l16 16' stroke='%23F7F8FA' stroke-width='6'/%3E%3Cpath d='M4 4l16 16'/%3E%3C/svg%3E")}
-  .sync.sem-sinal .sync-n{background:var(--orange-bg)}
   .sync:not(.sem-sinal):active{filter:brightness(.9)}
   .faixa-auto{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--orange);background:#fff;border-radius:12px;padding:6px 6px 6px 12px;margin:0 0 12px;font-size:14px;font-weight:700;color:var(--orange-dark)}
   .faixa-auto button{border:1.5px solid var(--orange);background:var(--orange-bg);color:var(--orange-dark);border-radius:8px;padding:6px 16px;font-weight:700;font-size:14px}
@@ -218,12 +233,13 @@
   .rl .et{min-width:0}
   .ac3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .ac{border:1.5px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;background:#fff;color:var(--navy);display:flex;flex-direction:column;gap:2px;align-items:center}
-  .ac.prim{border-color:var(--orange);background:var(--orange-bg);color:var(--orange-dark)}
+  .ac.prim{border-color:var(--orange);background:var(--orange);color:var(--navy)} .ac.prim .s{color:var(--navy)}   /* Mesa r5 · o gesto que GRAVA e tem o que fazer: laranja da marca, letra marinho (5,19 : 1); sem nada esperando fica branco */
+  .ac.prim:active{filter:brightness(.92)}
   .ac .n{font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;min-height:24px}
   .ac .v{font-weight:700} .ac .s{font-size:11px;color:var(--text2);font-weight:400;line-height:1.25}
   .botoes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 0}
   .bt{border:1.5px solid var(--line);border-radius:11px;padding:11px 8px;font-weight:700;color:var(--navy);background:#fff;text-align:center;font-size:14px}
-  .bt.lar{background:var(--orange);border-color:var(--orange);color:#fff}
+  .bt.lar{background:var(--orange);border-color:var(--orange);color:var(--navy)}
   .bt,.tudo,.faixa-auto button{min-height:44px}   /* c54 · rec. 3 · «Estoque por etapa» (40 px), «todo o lote» e o «Cancelar» do envio automático (30 px) no piso de 44 px */
   .grupo{display:flex;flex-direction:column;gap:6px;margin:0 0 6px}
   .grupo h3{margin:8px 0 0;font-size:13.5px;display:flex;justify-content:space-between;gap:8px;color:var(--navy)}
@@ -285,6 +301,8 @@
   .lu-linkpeq{background:none;border:0;color:var(--navy);text-decoration:underline;padding:8px 0;font-size:14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
   .lu-centro + .lu-centro{margin-top:12px}   /* c54 · rec. 3 · os links do rodapé («Abrir o app completo», «Hub Mandū», «Sair deste aparelho»): 44 px de alvo e 12 px entre um e outro */
   .lu-centro{text-align:center}
+  .lu-sair-sep{margin-top:20px !important;padding-top:8px;border-top:1.5px solid var(--line)}   /* Mesa r5 (E2) · «Sair deste aparelho» não tem o peso de «Instalar» nem de «Hub Mandū»: fica à parte, abaixo de um fio */
+  .lu-lembrado{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:14px;line-height:1.35;color:var(--text)} .lu-lembrado span{min-width:0} .lu-lembrado .lu-linkpeq{flex:none}   /* Mesa r5 (E1) · o que o aparelho lembra, dito na tela, com o «Esquecer» ao lado */
   .lu-gap{margin-top:12px}
   /* painel do administrador */
   .lu-painel-topo{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;margin:0 0 12px}
@@ -301,7 +319,7 @@
   .lu-est i.uso{background:var(--ok)} .lu-est i.espera{background:var(--orange)}
   .lu-bts3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
   .lu-bt{font:inherit;font-size:13.5px;font-weight:700;border:1.5px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:10px 6px;cursor:pointer;min-height:44px}
-  .lu-bt.pri{background:var(--orange);border-color:var(--orange);color:#fff}
+  .lu-bt.pri{background:var(--navy);border-color:var(--navy);color:#fff}   /* Mesa r5 · no painel o principal só lê ou abre («Copiar link», «Abrir no app», «Seguir», «Fechar»): marinho */
   .lu-bt:disabled{opacity:.45;cursor:not-allowed}
   .lu-form-gestor{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px}
   .lu-linha-in{display:flex;gap:6px}
@@ -454,8 +472,9 @@ function seloBeta(o){ return (o && o.ambiente === 'beta') ? '<span class="pill b
 /* ══ H10-1030 (c56 · 27/11/2026) · A TARJA «TESTE» ══════════════════════════════════════════════════════════════════════════════════════
    Regra: ambiente ≠ «producao» OU o nome contém «teste» (sem caixa, sem acento) — a «Camtauá · Teste» está como «producao» no Registro, só o nome a entrega.
    A Beta fica de fora: ela já tem o selo «Beta» dela (D77) e não se mistura. `orgDaTela_()` diz de quem é a tela que o `render` vai desenhar. */
-var TARJA_TXT = 'Aqui é para treinar. Os lançamentos daqui não valem para a organização oficial.';
-var TARJA_DEMO_TXT = 'Aqui é para treinar e demonstrar. Os lançamentos daqui não valem.';   /* r1 (m5) · a demonstração não tem «organização oficial» */
+/* Mesa r5 (G2 = S, 30/11/2026) · UMA linha: «TESTE · treino, não vale para a oficial» (a palavra «Teste» vai no <b>, em maiúsculas pelo CSS) */
+var TARJA_TXT = 'treino, não vale para a oficial';
+var TARJA_DEMO_TXT = 'treino e demonstração, não vale';   /* r1 (m5) · a demonstração não tem «organização oficial» */
 function tarjaTxt_(o){ return o && o.ambiente === 'demonstracao' ? TARJA_DEMO_TXT : TARJA_TXT; }
 function ehTeste_(o){
   if (!o || o.ambiente === 'beta') return false;
@@ -472,9 +491,9 @@ function orgDaTela_(){
 function pintarTarja_(){
   var t = document.getElementById('tarja-teste'); if (!t) return;
   var o = orgDaTela_(), on = ehTeste_(o);
-  t.innerHTML = on ? '<b>Teste</b>' + esc(tarjaTxt_(o)) : '';
+  t.innerHTML = on ? '<b>Teste</b> · ' + esc(tarjaTxt_(o)) : '';
   t.hidden = !on;
-  try { document.body.classList.toggle('em-teste', on); document.documentElement.style.setProperty('--tarja-h', (on ? t.offsetHeight || 62 : 0) + 'px'); } catch(e){}
+  try { document.body.classList.toggle('em-teste', on); document.documentElement.style.setProperty('--tarja-h', (on ? t.offsetHeight || 36 : 0) + 'px'); } catch(e){}
 }
 /* ══ H10-1031 (c56 · 27/11/2026) · A ESCOLHA «Galpão/Campo × App completo» ANTES DE ENTRAR ═════════════════════════════════════════════════
    Tobia (27/11): «essa tela/lançadora é mto ruim, acho que precisava antes escolher entre App Galpão/Campo ou App Completo». Muda a B3 da c53 («o aparelho decide sozinho»):
@@ -514,6 +533,9 @@ function telaEscolha_(db){
   var o = achaOrg(TELA.org), h = luCab(); if (!o) return h;
   h += '<div class="faixa"><span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span></div>';
   h += '<p class="lbl" style="margin-top:0">Sua organização</p><p class="lu-nomegrande" id="esc-nome">' + esc(o.nome) + '</p>' + (o.local ? '<p class="lu-sub">' + esc(o.local) + '</p>' : '');
+  /* Mesa r5 (E1 do pacote, 30/11/2026) · o que o aparelho LEMBRA fica dito na tela, com o «Esquecer» ao lado (antes só a caixinha marcada lá embaixo dizia, e o «Abrindo» sumia em 2,5 s) */
+  var lemb = modoLembrado_();
+  if (lemb) h += '<p class="lu-lembrado" id="esc-lembrado"><span>Este aparelho abre direto no <b>' + (lemb === 'completo' ? 'App completo' : 'Galpão/Campo') + '</b> ·</span><button class="lu-linkpeq" id="esc-esquecer">Esquecer</button></p>';
   h += filaHtml_();                                                 /* r1 (G1) · a fila nunca fica invisível: a mesma caixa da lista, com «Enviar N de …» */
   h += '<p class="lbl" id="esc-pergunta">Escolha por onde abrir</p>';
   h += '<button class="grande qr" id="porta-galpao" data-modo="galpao">Galpão/Campo</button>' +
@@ -524,9 +546,11 @@ function telaEscolha_(db){
        '<p class="lu-aviso" id="esc-lembrar-txt" style="margin:0 0 0 34px">Marcado, o aparelho guarda o botão que você tocar agora e abre direto por ele da próxima vez, sem perguntar.</p>';
   var links = [];
   if (orgsOffline().length > 1) links.push('<button class="lu-linkpeq" id="esc-trocar-org">Trocar de organização</button>');
-  if (!modoIcone()) links.push('<button class="lu-linkpeq" id="sub-inst">Instalar na tela de início</button>');
-  if (links.length) h += '<p class="lu-aviso lu-centro" id="rodape-escolha">' + links.join(' &nbsp;·&nbsp; ') + '</p>';
-  return h + (TELA.instrucao ? instrucaoInstalar() : '') + avisoSemSW() + hubHtml(o) + sairHtml_();
+  if (!modoIcone()) links.push('<button class="lu-linkpeq" id="sub-inst" aria-label="Instalar na tela de início">Instalar</button>');
+  links.push(hubLink_(o));
+  /* Mesa r5 (E2 do pacote) · o rodapé numa linha só («Instalar · Hub Mandū»); «Sair deste aparelho» à parte, abaixo: não tem o mesmo peso (eram 3 links empilhados iguais) */
+  h += '<p class="lu-aviso lu-centro" id="rodape-escolha">' + links.join(' &nbsp;·&nbsp; ') + '</p>';
+  return h + (TELA.instrucao ? instrucaoInstalar() : '') + avisoSemSW() + sairHtml_(true);
 }
 function escolherModo_(o, modo){
   var c = luEl('esc-lembrar'), lembrar = !!(c && c.checked);
@@ -546,6 +570,7 @@ function ligarEscolha_(){
   var g = luEl('porta-galpao'); if (g) g.onclick = function(){ escolherModo_(o, 'galpao'); };
   var a = luEl('porta-completo'); if (a) a.onclick = function(){ escolherModo_(o, 'completo'); };
   var t = luEl('esc-trocar-org'); if (t) t.onclick = paraALista;
+  var eq = luEl('esc-esquecer'); if (eq) eq.onclick = function(){ lembrarModo_('', false); render(); toast('Pronto: este aparelho volta a perguntar por onde abrir.'); };   /* Mesa r5 (E1) */
   var si = luEl('sub-inst'); if (si) si.onclick = function(){ if (PROMPT_INSTALAR) { PROMPT_INSTALAR.prompt(); PROMPT_INSTALAR = null; return; } TELA.instrucao = true; render(); };
   if (TELA.auto === 'completo') { var ms = TELA.autoMs; delete TELA.auto; delete TELA.autoMs; if (navigator.onLine) { marcarRecebida(o, true); abrirAppCompleto_(o, ms); } else toast('Sem sinal agora. O app completo só abre com sinal.'); }
 }
@@ -557,7 +582,8 @@ function linkHub(org){
   var id = org && org.orgApp ? String(org.orgApp) : '';
   return HUB_MANDU + (id ? '?org=' + encodeURIComponent(id) + '&hub=1' : '?hub=1');
 }
-function hubHtml(org){ return '<p class="lu-aviso lu-centro"><a class="lu-linkpeq" id="link-hub" href="' + esc(linkHub(org)) + '">Hub Mandū ›</a></p>'; }
+function hubLink_(org){ return '<a class="lu-linkpeq" id="link-hub" href="' + esc(linkHub(org)) + '">Hub Mandū ›</a>'; }
+function hubHtml(org){ return '<p class="lu-aviso lu-centro">' + hubLink_(org) + '</p>'; }
 function execDe(dep){ dep = String(dep == null ? '' : dep).trim(); if (!dep || /^PREENCHER/i.test(dep)) return ''; return String(CFG.execModelo).replace('{deployment}', dep); }
 /* PROJETO ÚNICO (D35, c9): junta um parâmetro ao endereço com `?` ou `&`, conforme já houver `?` (`…/exec/x` + `modo=sincronizar` → `…/exec/x?modo=sincronizar`) */
 function juntaParam(u, kv){ u = String(u || ''); return u + (u.indexOf('?') < 0 ? '?' : '&') + kv; }
@@ -775,7 +801,7 @@ function enviarFila_(id){
 function algoNoAparelho_(){
   var db = ler(); return !!(lsGet_(CH_LISTA) || lsGet_(CH_FILA_ORGS) || (db.fila || []).length || (db.recebidas || []).length || (db.cadastros && Object.keys(db.cadastros).length) || ultima || orgsDoLegado_().length);
 }
-function sairHtml_(){ return algoNoAparelho_() ? '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="link-sair-aparelho" data-sair="1">Sair deste aparelho</button></p>' : ''; }
+function sairHtml_(separado){ return algoNoAparelho_() ? '<p class="lu-aviso lu-centro' + (separado ? ' lu-sair-sep' : '') + '" id="p-sair-aparelho"><button class="lu-linkpeq" id="link-sair-aparelho" data-sair="1">Sair deste aparelho</button></p>' : ''; }
 /* o que fica da fila: tudo que não foi enviado + o já enviado que um pendente ainda aponta (`ref`) */
 function filaParaManter_(db){
   var fila = db.fila || [], refs = {};
@@ -872,8 +898,21 @@ function quandoTxt(iso, fuso){
 }
 /* c54 · revisão de uso de 19/11 (3.3) · `fixo` = o aviso que NÃO pode passar batido («O aparelho NÃO guardou»): vermelho, não some sozinho, só sai quando a pessoa toca em «Fechar»
    (ou quando outro aviso toma o lugar, por exemplo o «Guardado ✓» da nova tentativa). O aviso comum segue sumindo em 4,2 s e não engole toque. */
-function toast(msg, fixo){ var t = document.getElementById('toast'); t.textContent = codigoExibicao(msg); t.className = fixo ? 'toast fixo' : 'toast'; t.onclick = fixo ? fecharToast_ : null; t.setAttribute('role', fixo ? 'alert' : 'status');
+function toast(msg, fixo, denovo){ var t = document.getElementById('toast'); t.textContent = codigoExibicao(msg); t.className = fixo ? 'toast fixo' : 'toast'; t.onclick = fixo ? fecharToast_ : null; t.setAttribute('role', fixo ? 'alert' : 'status');
+  if (fixo) toastBotoes_(t, typeof denovo === 'function' ? denovo : null);
   t.style.display = 'block'; clearTimeout(toast._t); toast._t = fixo ? 0 : setTimeout(function(){ t.style.display = 'none'; }, 4200); }
+/* Mesa r5 (I2 do pacote, 30/11/2026) · os botões do aviso fixo são botões de verdade, DENTRO da caixa vermelha: «Fechar» e, quando o gesto pode ser repetido, «Tentar de novo»
+   (`denovo` = a própria função de guardar: o formulário segue aberto atrás do aviso, com tudo o que a pessoa digitou). Tentar de novo fecha o aviso e repete; se falhar, o aviso volta. */
+function toastBotoes_(t, denovo){
+  try {
+    var c = document.createElement('span'); c.className = 'toast-bts' + (denovo ? '' : ' um'); c.id = 'toast-bts';
+    c.innerHTML = '<button type="button" class="toast-bt" id="toast-fechar">Fechar</button>' + (denovo ? '<button type="button" class="toast-bt grava" id="toast-denovo">Tentar de novo</button>' : '');
+    t.appendChild(c);
+    var f = document.getElementById('toast-fechar'), d = document.getElementById('toast-denovo');
+    if (f) f.onclick = function(ev){ if (ev && ev.stopPropagation) ev.stopPropagation(); fecharToast_(); };
+    if (d) d.onclick = denovo ? function(ev){ if (ev && ev.stopPropagation) ev.stopPropagation(); fecharToast_(); denovo(); } : null;
+  } catch(e){}
+}
 function fecharToast_(){ var t = document.getElementById('toast'); clearTimeout(toast._t); t.style.display = 'none'; t.className = 'toast'; t.onclick = null; }
 
 var TELA = { nome:'inicio', form:null };
@@ -1293,37 +1332,48 @@ function resumoDoGalpao(cad, proj, filtro){
   return rows;
 }
 function reguaHtml(rows){
-  if (!rows.length) return '<p class="aviso" id="regua-vazia" style="margin:0">Nada no galpão' + (FILTRO ? ' desta cadeia' : '') + ' segundo o retrato deste aparelho.</p>';
+  if (!rows.length) return '<p class="aviso" id="regua-vazia" style="margin:0">Nada no galpão' + (FILTRO ? ' desta cadeia' : '') + ' segundo os dados deste aparelho.</p>';
   var max = Math.max.apply(null, rows.map(function(r){ return r.kg; })) || 1;
   return '<div class="regua" id="regua">' + rows.map(function(r){
     return '<div class="rl" data-linha="' + esc(r.chave) + '" data-kg="' + r.kg + '" data-n="' + r.n + '"><span class="et">' + esc(r.nome) + '<small>' + esc(r.sub) + '</small></span>' +
            '<span class="bar"><i class="' + (r.tipo === 'op' ? 'proc' : r.tipo === 'sub' ? 'sub' : '') + '" style="width:' + Math.max(2, r.kg / max * 100).toFixed(1) + '%"></i></span><span class="kg">' + kgTxt(Math.round(r.kg)) + ' kg</span></div>';
   }).join('') + '</div>';
 }
+/* Mesa r5 (G4 = S + I3 do pacote, 30/11/2026) · A FAIXA DE ESTADO do «Sincronizar»: diz o que há no aparelho e o que vai acontecer, ANTES do toque (antes isso só aparecia depois dele).
+   Não promete o que não acontece: «vai quando houver» é o envio automático que a volta do sinal dispara com a página aberta (`online` → `agendarAuto`). */
+function syncEstadoHtml_(n){
+  var sinal = navigator.onLine, um = n === 1;
+  var txt = n ? '<b>' + n + (um ? ' guardado' : ' guardados') + '</b> · ' + (sinal ? (um ? 'ainda não está na planilha' : 'ainda não estão na planilha') : 'sem sinal: ' + (um ? 'vai' : 'vão') + ' quando houver')
+              : 'Nada esperando envio' + (sinal ? '' : ' · sem sinal');
+  return '<p class="sync-estado' + (n ? ' pend' : '') + (sinal ? '' : ' sem-sinal') + '" id="sync-estado" role="status"><span>' + txt + '</span></p>';
+}
 function telaInicioBasica(db, org, cad, pend, fila, lista){
   var proj = projecao(db, org), fuso = fusoDe(cad), h = '';
   var ret = quandoTxt(cad.geradoEm, fuso);
   /* B7 · o botão do TOPO, sempre visível: um toque = Enviar + Atualizar cadastros numa ida só ao /exec (a página de envio já manda os cadastros depois dos itens) */
-  h += '<button class="sync' + (pend.length ? ' pend' : '') + (navigator.onLine ? '' : ' sem-sinal') + '" id="btn-enviar">Sincronizar' + (pend.length ? ' <span class="sync-n" id="sync-n">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>' : '') + '</button>';
+  h += syncEstadoHtml_(pend.length);                                /* Mesa r5 (I3) · o estado, em texto, ACIMA do botão; o botão só age */
+  h += '<button class="sync' + (pend.length ? ' pend' : '') + (navigator.onLine ? '' : ' sem-sinal') + '" id="btn-enviar">Sincronizar</button>';
   h += '<div id="slot-auto"></div>';
   if (lista.length > 1) h += '<select class="txt" id="sel-org" style="margin:0 0 10px">' + lista.map(function(o){ return '<option value="' + esc(o.id) + '"' + (o.id === org.id ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>';
   h += '<div class="faixa">' + seloBeta(org) + '<span class="pill ' + (navigator.onLine ? 'on' : 'off') + '" id="pill-rede">' + (navigator.onLine ? 'com rede' : 'sem rede') + '</span>' +
-       '<span class="pill" id="pill-retrato">retrato de ' + esc(ret) + '</span>' +
+       '<span class="pill" id="pill-retrato">dados de ' + esc(ret) + '</span>' +
        ((db.cadVelho || {})[org.id] ? '<span class="pill off" id="pill-velho">cadastros desatualizados · toque em «Sincronizar»</span>' : '') + '</div>';
   B2_ULTIMO = b2Ativo();
   /* B2 · «Ler QR» é o gesto mais frequente do galpão: no celular, o MAIOR alvo do Início, em cima, na largura toda (no tablet ele é a 4ª peça do «O que fazer agora») */
   if (!B2_ULTIMO) h += '<button class="qr-grande" id="btn-lerqr">' + QR_ICONE + '<span class="t">Ler QR</span><span class="s">abre a ficha do lote</span></button>';
-  h += chipsHtml(cad, proj);
-  if (B2_ULTIMO) h += telaB2_(db, org, cad, proj, fila, fuso);        /* C3 · tablet: o B2 mestre-detalhe no lugar da régua + ações + lista */
+  if (B2_ULTIMO) h += chipsHtml(cad, proj) + telaB2_(db, org, cad, proj, fila, fuso);        /* C3 · tablet: o B2 mestre-detalhe no lugar da régua + ações + lista (Mesa r5 · G3: o tablet fica como está) */
   else {
-  h += '<div class="sec"><p class="lbl">No galpão agora</p>' + reguaHtml(resumoDoGalpao(cad, proj, FILTRO)) + '</div>';
+  /* Mesa r5 (G3 = S «só no celular», Tobia 30/11/2026) · NO CELULAR OS 3 GESTOS SOBEM: Receber · Abrir · Fechar logo abaixo do «Ler QR» (o «Receber» começava a 666 px do topo, fora da 1ª tela);
+     o quadro «No galpão agora» desce, com o filtro de cadeia e o «Estoque por etapa» (que são dele: filtram e detalham o que o quadro mostra). */
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
-  h += '<div class="sec"><p class="lbl">O que fazer agora</p><div class="ac3" id="acoes">' +
-       '<button class="ac" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
+  h += '<div class="sec" id="sec-acoes" style="margin-top:0"><p class="lbl">O que fazer agora</p><div class="ac3" id="acoes">' +
+       '<button class="ac prim" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
-         (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button></div>' +
+         (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button></div></div>';
+  h += chipsHtml(cad, proj);
+  h += '<div class="sec" id="sec-galpao"><p class="lbl">No galpão agora</p>' + reguaHtml(resumoDoGalpao(cad, proj, FILTRO)) +
        '<div class="botoes um"><button class="bt" id="btn-estoque">Estoque por etapa</button></div></div>';
   h += '<p class="lbl">Lançamentos deste aparelho</p>';
   h += fila.length ? '<ul class="fila">' + fila.slice().reverse().map(function(i){ return linhaFila(i, fila, fuso); }).join('') + '</ul>'
@@ -1366,7 +1416,7 @@ function telaB2_(db, org, cad, proj, fila, fuso){
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
   h += '<div class="sec b2-acoes"><p class="lbl">O que fazer agora</p><div class="ac4" id="acoes-b2">' +
-       '<button class="ac" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
+       '<button class="ac prim" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
          (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button>' +
@@ -1380,7 +1430,7 @@ function telaB2_(db, org, cad, proj, fila, fuso){
     return '<button class="b2-et' + (on ? ' on' : '') + '" data-b2="' + esc(r.chave) + '" data-linha="' + esc(r.chave) + '" data-kg="' + r.kg + '" data-n="' + r.n + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="et">' + esc(r.nome) + '<small>' + esc(r.sub) + '</small></span><span class="kg">' + kgTxt(Math.round(r.kg)) + ' kg</span>' +
            '<span class="bar"><i class="' + (r.tipo === 'op' ? 'proc' : r.tipo === 'sub' ? 'sub' : '') + '" style="width:' + Math.max(2, r.kg / max * 100).toFixed(1) + '%"></i></span></button>'; }).join('') +
     '<button class="b2-et b2-fila' + (B2.sel === 'fila' ? ' on' : '') + '" data-b2="fila" data-linha="fila" aria-pressed="' + (B2.sel === 'fila' ? 'true' : 'false') + '"><span>Lançamentos deste aparelho</span><span class="b2-selos">' + (pend.length ? '<span class="b2-badge">' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') + '</span>' : '') + (rec.length ? '<span class="b2-badge rec">' + rec.length + (rec.length === 1 ? ' recusado' : ' recusados') + '</span>' : '') + '</span></button></div>' +
-    (rows.length ? '' : '<p class="aviso" id="regua-vazia" style="margin:0">Nada no galpão' + (FILTRO ? ' desta cadeia' : '') + ' segundo o retrato deste aparelho.</p>') + '</div>';
+    (rows.length ? '' : '<p class="aviso" id="regua-vazia" style="margin:0">Nada no galpão' + (FILTRO ? ' desta cadeia' : '') + ' segundo os dados deste aparelho.</p>') + '</div>';
   var r = rows.filter(function(x){ return x.chave === B2.sel; })[0], gs = gruposDoEstoque(cad, proj, FILTRO), lotes = [];
   gs.forEach(function(g){ g.lotes.forEach(function(l){ lotes.push(l); }); });
   h += '<div class="sec b2-detalhe" id="b2-detalhe">';
@@ -1456,7 +1506,7 @@ function telaEstoque(db){
   var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Estoque por etapa</h2><p class="nota-linha" style="margin:-6px 0 0">toque no lote para ver a ficha</p>';
   h += chipsHtml(cad, proj);
   var gs = gruposDoEstoque(cad, proj, FILTRO);
-  if (!gs.length) return h + '<p class="aviso" id="estoque-vazio">Nenhum lote com saldo' + (FILTRO ? ' nesta cadeia' : '') + ' no retrato deste aparelho.</p>';
+  if (!gs.length) return h + '<p class="aviso" id="estoque-vazio">Nenhum lote com saldo' + (FILTRO ? ' nesta cadeia' : '') + ' nos dados deste aparelho.</p>';
   h += '<div id="estoque">' + gs.map(function(g){
     return '<div class="grupo" data-grupo="' + esc(g.etapa) + '" data-kg="' + g.kg + '"><h3><b>' + esc(g.titulo) + '</b><span>' + kgTxt(Math.round(g.kg)) + ' kg</span></h3>' + g.lotes.map(function(l){
       var venda = acabaVendaDe(cad, l);
@@ -1787,7 +1837,7 @@ function telaAbrir(db){
   h += '<p class="lbl">Observação (opcional)</p><input class="txt" id="obs" value="' + esc(f.obs || '') + '" placeholder="algo fora do normal nesta operação">';
   h += blocoOperador(db, org, cad);
   h += '<div id="slot-sobra"></div>';   /* CON-c9-r2 · G3 · a pergunta da sobra grande (a mesma do app) */
-  h += '<div style="margin-top:16px"><button class="grande" id="btn-guardar" disabled>Guardar no aparelho</button></div>' +
+  h += '<div style="margin-top:16px"><button class="grande grava" id="btn-guardar" disabled>Guardar no aparelho</button></div>' +
        '<p class="aviso">Fica guardado neste celular, mesmo sem rede. Vai para a planilha quando você tocar em «Enviar».</p>';
   return h;
 }
@@ -1928,7 +1978,7 @@ function guardarAbrir(){
   }
   var ok = mudar(function(d){ d.fila.push(item); d.operador[org.id] = op; });
   var confere = ok && ler().fila.some(function(i){ return i.token === item.token; });
-  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true); return; }
+  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true, guardarAbrir); return; }
   TELA = { nome:'inicio' }; render();
   if (!enviarAgora_()) toast('Guardado no aparelho ✓ — ainda não está na planilha.');   /* LS · com rede o gesto já sobe; sem rede fica como sempre */
 }
@@ -1962,7 +2012,7 @@ function telaFechar(db){
   h += '<div class="total">Saiu: <b id="saiu">0 kg</b> <span id="quebra" class="nota-linha"></span></div><div id="aviso-saida"></div><div id="slot-balanco"></div>';
   h += '<p class="lbl">Observação (opcional)</p><input class="txt" id="obs" value="' + esc(f.obs || '') + '" placeholder="algo fora do normal">';
   h += blocoOperador(db, org, cad);
-  h += '<div style="margin-top:16px"><button class="grande" id="btn-guardar" disabled>Guardar no aparelho</button></div>' +
+  h += '<div style="margin-top:16px"><button class="grande grava" id="btn-guardar" disabled>Guardar no aparelho</button></div>' +
        '<p class="aviso">Fica guardado neste celular, mesmo sem rede. Quem confere o peso é a planilha, quando você tocar em «Enviar».</p>';
   return h;
 }
@@ -2023,7 +2073,7 @@ function guardarFechar(){
   }
   var ok = mudar(function(d){ d.fila.push(item); d.operador[org.id] = sop; });
   var confere = ok && ler().fila.some(function(i){ return i.token === item.token; });
-  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true); return; }
+  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true, guardarFechar); return; }
   TELA = { nome:'inicio' }; render();
   if (!enviarAgora_()) toast('Guardado no aparelho ✓ — ainda não está na planilha.');   /* LS · com rede o gesto já sobe; sem rede fica como sempre */
 }
@@ -2093,10 +2143,10 @@ function telaFicha(db){
       '<p class="aviso" id="ficha-iphone">No iPhone, a câmera do celular abre o link no Safari, que não é a lançadora que você usa. <b>Abra a lançadora que você usa (a da tela de início) e toque em «Ler QR».</b></p>' + ler_outro;
   }
   var ret = quandoTxt(cad.geradoEm, fusoDe(cad));
-  h += '<div class="faixa"><span class="pill laranja">' + esc(org.nome) + '</span><span class="pill ' + (rede ? 'on' : 'off') + '">' + (rede ? 'com rede' : 'sem rede') + '</span><span class="pill" id="ficha-retrato">retrato de ' + esc(ret) + '</span></div>';
+  h += '<div class="faixa"><span class="pill laranja">' + esc(org.nome) + '</span><span class="pill ' + (rede ? 'on' : 'off') + '">' + (rede ? 'com rede' : 'sem rede') + '</span><span class="pill" id="ficha-retrato">dados de ' + esc(ret) + '</span></div>';
   if (!cad.fichas) return h + '<p class="aviso" id="ficha-msg">Os cadastros deste aparelho são de antes das fichas de lote. Atualize os cadastros (com sinal) para ver a ficha.</p>' + atualizar + ler_outro;
   var fi = cad.fichas[cod];
-  if (!fi) return h + '<p class="aviso" id="ficha-msg">Este lote não está nos cadastros deste aparelho (retrato de ' + esc(ret) + '). Ele pode ser mais novo que o retrato' + (rede ? '.' : ' — com sinal, atualize.') + (cad.fichasCorte ? ' Os lotes sem saldo e com mais de ' + esc(cad.fichasCorte.dias) + ' dias ficam de fora do retrato.' : '') + '</p>' + atualizar + ler_outro;
+  if (!fi) return h + '<p class="aviso" id="ficha-msg">Este lote não está nos cadastros deste aparelho (dados de ' + esc(ret) + '). Ele pode ser mais novo que esses dados' + (rede ? '.' : ' — com sinal, atualize.') + (cad.fichasCorte ? ' Os lotes sem saldo e com mais de ' + esc(cad.fichasCorte.dias) + ' dias ficam de fora dos dados do aparelho.' : '') + '</p>' + atualizar + ler_outro;
   var P = projecao(db, org), pl = P.lotes[cod], aberta = P.abertas[cod], proc = /processamento/i.test(fi[2]);
   var saldoRetrato = fi[5], saldoMostrado = pl ? pl.saldo : saldoRetrato, usado = kgUsadoGuardado(db, org, cod);
   var etapaNome = (cad.etapaNomes || {})[fi[1]] || nomeDaEtapa(cad, fi[1]);
@@ -2108,7 +2158,7 @@ function telaFicha(db){
        '<p class="et" id="ficha-etapa">' + esc(etapaNome) + ' · ' + esc(fi[2]) + '</p><dl>' +
        '<dt>Entrou em</dt><dd id="ficha-data">' + (fi[3] ? esc(dataBR(fi[3])) + (d != null ? ' · ' + esc(diasTxt(d)) : '') : 'sem data de entrada') + '</dd>' +
        (fi[9] > 0.004 ? '<dt>Já usado</dt><dd id="ficha-ja-usado">' + kgTxt(fi[9]) + ' kg em operações seguintes</dd>' : '') + '</dl>';
-  if (usado > 0) h += '<p class="usado" id="ficha-usado">' + kgTxt(usado) + ' kg já usados em lançamentos guardados neste aparelho (no retrato eram ' + kgTxt(saldoRetrato) + ' kg).</p>';
+  if (usado > 0) h += '<p class="usado" id="ficha-usado">' + kgTxt(usado) + ' kg já usados em lançamentos guardados neste aparelho (nos dados eram ' + kgTxt(saldoRetrato) + ' kg).</p>';
   if (proc) h += '<div class="alerta-ficha" id="ficha-alerta">Em processamento: a operação ainda não foi fechada.</div>';
   else if (!(saldoRetrato > 0.001)) h += '<div class="alerta-ficha" id="ficha-alerta">Saldo zero: todo este lote já foi usado ou vendido.</div>';
   /* OFF5 · D4 · o número ao lado de cada comunidade e de cada família é a matéria-prima que ELA ENTREGOU, rateada até este lote (um lote seco de 18 kg mostra
@@ -2124,13 +2174,13 @@ function telaFicha(db){
   h += balancoDoLoteHtml(fi, cod, proc, saldoMostrado, saldoRetrato, usado);
   /* ações curtas: só as que fazem sentido para ESTE lote, neste aparelho */
   var acoes = '';
-  if (proc && aberta) acoes += '<button class="grande" id="btn-fechar-op">Fechar esta operação</button>';
+  if (proc && aberta) acoes += '<button class="grande grava" id="btn-fechar-op">Fechar esta operação</button>';
   else if (proc && fechamentoGuardado(db, org, cod)) acoes += '<p class="aviso" id="ficha-fechando" style="margin:0">O fechamento desta operação já está guardado neste aparelho.</p>';
   if (pl && pl.saldo > 0.001) {
     var etapasOk = (cad.etapas || []).filter(function(e){ return lotesElegiveis(cad, P, e.id).some(function(l){ return l.chave === cod; }); });
-    acoes += etapasOk.length ? '<button class="grande" id="btn-usar-abrir">Usar num Abrir</button>' : '<p class="aviso" id="ficha-sem-abrir" style="margin:0">Este lote não entra em nenhuma etapa que se abre daqui.</p>';
+    acoes += etapasOk.length ? '<button class="grande grava" id="btn-usar-abrir">Usar num Abrir</button>' : '<p class="aviso" id="ficha-sem-abrir" style="margin:0">Este lote não entra em nenhuma etapa que se abre daqui.</p>';
   }
-  h += '<div class="col-acoes">' + acoes + '</div><p class="aviso" style="margin-top:12px">O que aconteceu depois do retrato não aparece até atualizar os cadastros.</p>' + atualizar + ler_outro;
+  h += '<div class="col-acoes">' + acoes + '</div><p class="aviso" style="margin-top:12px">O que aconteceu depois da hora dos dados não aparece até atualizar os cadastros.</p>' + atualizar + ler_outro;
   return h;
 }
 /* OFF5 · B3 · O BALANÇO DE MASSA DO LOTE. Uma barra «o que este lote virou» — usado em operações seguintes · vendido · disponível — sobre o kg de origem e,
@@ -2347,7 +2397,7 @@ function telaReceber(db){
   var op = db.operador[org.id] || eu || '';
   h += '<p class="lbl">Quem está lançando</p><select class="txt" id="sel-op"><option value="">— escolha —</option>' + ops.map(function(o){
     return '<option value="' + esc(o[0]) + '"' + (o[0] === op ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
-  h += '<div style="margin-top:16px"><button class="grande" id="btn-guardar"' + (pronto && op ? '' : ' disabled') + '>Guardar no aparelho</button></div>' +
+  h += '<div style="margin-top:16px"><button class="grande grava" id="btn-guardar"' + (pronto && op ? '' : ' disabled') + '>Guardar no aparelho</button></div>' +
        '<p class="aviso">Fica guardado neste celular, mesmo sem rede e mesmo se fechar a página. Vai para a planilha quando você tocar em «Enviar».</p>';
   return h;
 }
@@ -2403,7 +2453,7 @@ function guardar(){
   }
   var ok = mudar(function(d){ d.fila.push(item); d.operador[org.id] = op; });
   var confere = ok && ler().fila.some(function(i){ return i.token === item.token; });   // lê de volta: guardar que não lança não é guardar que deu certo
-  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true); return; }
+  if (!confere) { toast('O aparelho NÃO guardou (sem espaço ou modo privado). Anote no papel.', true, guardar); return; }
   TELA = { nome:'inicio' }; render();
   if (!enviarAgora_()) toast('Guardado no aparelho ✓ — ainda não está na planilha.');   /* LS · com rede o gesto já sobe; sem rede fica como sempre */
 }

@@ -129,7 +129,7 @@ async function roda(indexTxt) {
     eq('m1 · «teste» só como palavra (sem caixa e sem acento)', t, [false, false, false, true, true]); }
   { const P = await abre({ search: '?org=' + DEMO, loja: guardada([{ id: DEMO, nome: 'Demonstração Exemplo', grupo: 'demonstracao' }], db(DEMO)) });
     const t = String(P.el('tarja-teste').innerHTML);
-    ok(P.el('tarja-teste').hidden === false && /treinar e demonstrar/.test(t) && !/organização oficial/.test(t), 'm5 · demonstração: a tarja não fala em «organização oficial» · «' + t.replace(/<[^>]*>/g, ' ').trim() + '»'); }
+    ok(P.el('tarja-teste').hidden === false && /treino e demonstração, não vale/.test(t) && !/oficial/.test(t), 'm5 · demonstração: a tarja não fala em «oficial» (Mesa r5, 30/11: texto de uma linha) · «' + t.replace(/<[^>]*>/g, ' ').trim() + '»'); }
   { const P = await abre({ loja: guardada(UMA, db(ORG)) });
     ok(/<span>Lembrar esta escolha neste aparelho<\/span>/.test(P.html()) && /guarda o botão que você tocar/.test(P.html()), 'm6 · o «Lembrar» diz que guarda a escolha (o botão tocado)'); }
   ok(/window\.addEventListener\('resize', function\(\)\{ pintarTarja_\(\); \}\);/.test(indexTxt), 'm3 · a tarja é medida de novo quando a tela muda de tamanho (girar o celular)');
