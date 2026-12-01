@@ -310,9 +310,9 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
   .lu-caixa.erro b.t{color:var(--erro)}
   .lu-caixa.neutra{border-color:var(--line);background:var(--bg)} .lu-caixa.neutra b.t{color:var(--navy)}   /* r1 · P3-3 · instrução não é alerta */
   .lu-linkpeq{background:none;border:0;color:var(--navy);text-decoration:underline;padding:8px 0;font-size:14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
-  .lu-centro + .lu-centro{margin-top:12px}   /* c54 · rec. 3 · os links do rodapé («Abrir o app completo», «Hub Mandū», «Sair deste aparelho»): 44 px de alvo e 12 px entre um e outro */
+  .lu-centro + .lu-centro{margin-top:12px}   /* c54 · rec. 3 · os links do rodapé («Abrir o app completo», «Portal Mandū», «Sair deste aparelho»): 44 px de alvo e 12 px entre um e outro */
   .lu-centro{text-align:center}
-  .lu-sair-sep{margin-top:20px !important;padding-top:8px;border-top:1.5px solid var(--line)}   /* Mesa r5 (E2) · «Sair deste aparelho» não tem o peso de «Instalar» nem de «Hub Mandū»: fica à parte, abaixo de um fio */
+  .lu-sair-sep{margin-top:20px !important;padding-top:8px;border-top:1.5px solid var(--line)}   /* Mesa r5 (E2) · «Sair deste aparelho» não tem o peso de «Instalar» nem de «Portal Mandū»: fica à parte, abaixo de um fio */
   .lu-lembrado{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:14px;line-height:1.35;color:var(--text)} .lu-lembrado span{min-width:0} .lu-lembrado .lu-linkpeq{flex:none}   /* Mesa r5 (E1) · o que o aparelho lembra, dito na tela, com o «Esquecer» ao lado */
   .lu-gap{margin-top:12px}
   /* painel do administrador */
@@ -594,7 +594,7 @@ function linkHub(org){
   var id = org && org.orgApp ? String(org.orgApp) : '';
   return HUB_MANDU + (id ? '?org=' + encodeURIComponent(id) + '&hub=1' : '?hub=1');
 }
-function hubLink_(org){ return '<a class="lu-linkpeq" id="link-hub" href="' + esc(linkHub(org)) + '">Hub Mandū ›</a>'; }
+function hubLink_(org){ return '<a class="lu-linkpeq" id="link-hub" href="' + esc(linkHub(org)) + '">Portal Mandū ›</a>'; }
 function hubHtml(org){ return '<p class="lu-aviso lu-centro">' + hubLink_(org) + '</p>'; }
 function execDe(dep){ dep = String(dep == null ? '' : dep).trim(); if (!dep || /^PREENCHER/i.test(dep)) return ''; return String(CFG.execModelo).replace('{deployment}', dep); }
 /* PROJETO ÚNICO (D35, c9): junta um parâmetro ao endereço com `?` ou `&`, conforme já houver `?` (`…/exec/x` + `modo=sincronizar` → `…/exec/x?modo=sincronizar`) */

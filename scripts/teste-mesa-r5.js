@@ -11,7 +11,7 @@
  *   G3 · Receber · Abrir · Fechar logo abaixo do «Ler QR», SÓ no celular (< 768 px); o quadro «No galpão agora» desce; o tablet fica como estava.
  *   G4 · «retrato de …» vira «dados de …», com a FAIXA DE ESTADO separada do «Sincronizar» (I3): «1 guardado · sem sinal: vai quando houver» acima do botão; o botão só age.
  * Do pacote: I2 · «Tentar de novo» dentro do aviso vermelho «NÃO guardou» (Receber, Abrir, Fechar) · E1 · a escolha diz «Este aparelho abre direto no App completo · Esquecer»
- *   quando o aparelho lembra o modo · E2 · o rodapé da escolha numa linha só («Instalar · Hub Mandū») e «Sair deste aparelho» separado, abaixo.
+ *   quando o aparelho lembra o modo · E2 · o rodapé da escolha numa linha só («Instalar · Portal Mandū») e «Sair deste aparelho» separado, abaixo.
  * CRÍTICA r1 (crítico independente, 30/11/2026; Início 26 → 32, escolha 27 → 29) · 3 consertos, cada um com asserts e mutante aqui (seções r1-1, r1-2, r1-3):
  *   r1-1 (M1) · dados com mais de 6 h: a pílula «dados de …» fica âmbar e diz «antigos: toque em «Sincronizar»». Só avisa: o P0 de 30/11 tirou a ida automática e ela não volta.
  *   r1-2 (M2) · a faixa de estado e o «Sincronizar» ficam num grupo preso só (`#sync-grupo`): a contagem «N guardado» segue à vista ao rolar.
@@ -242,9 +242,9 @@ async function roda(indexTxt) {
   await secao('E2', async () => {
     const P = await abre({ escolha: true, onLine: true }), h = P.html();
     const rod = (/<p class="lu-aviso lu-centro" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1];
-    eq('E2 · o rodapé da escolha é UMA linha: «Instalar · Hub Mandū»', [vis(rod), (h.match(/id="link-hub"/g) || []).length, /id="sub-inst"/.test(rod), /id="link-hub"/.test(rod)], ['Instalar · Hub Mandū ›', 1, true, true]);
-    const hub = String(P.run('hubHtml(achaOrg(TELA.org))')), a = (/<a class="lu-linkpeq" id="link-hub" href="[^"]*">Hub Mandū ›<\/a>/.exec(hub) || [''])[0];
-    ok(!!a && rod.indexOf(a) >= 0 && /href="https:\/\/mandu-apps\.lp\.agentesamanda\.com\/hub\/\?/.test(a), 'E2 · o «Hub Mandū» da linha é o mesmo link do `hubHtml` (o do Início): ' + a.replace(/<[^>]*>/g, '') + ' → ' + (/href="([^"]*)"/.exec(a) || [])[1]);
+    eq('E2 · o rodapé da escolha é UMA linha: «Instalar · Portal Mandū»', [vis(rod), (h.match(/id="link-hub"/g) || []).length, /id="sub-inst"/.test(rod), /id="link-hub"/.test(rod)], ['Instalar · Portal Mandū ›', 1, true, true]);
+    const hub = String(P.run('hubHtml(achaOrg(TELA.org))')), a = (/<a class="lu-linkpeq" id="link-hub" href="[^"]*">Portal Mandū ›<\/a>/.exec(hub) || [''])[0];
+    ok(!!a && rod.indexOf(a) >= 0 && /href="https:\/\/mandu-apps\.lp\.agentesamanda\.com\/hub\/\?/.test(a), 'E2 · o «Portal Mandū» da linha é o mesmo link do `hubHtml` (o do Início): ' + a.replace(/<[^>]*>/g, '') + ' → ' + (/href="([^"]*)"/.exec(a) || [])[1]);
     const sair = /<p class="lu-aviso lu-centro lu-sair-sep" id="p-sair-aparelho"><button class="lu-linkpeq" id="link-sair-aparelho" data-sair="1">Sair deste aparelho<\/button><\/p>/.exec(h);
     ok(!!sair && sair.index > h.indexOf('id="rodape-escolha"') && !/link-sair-aparelho/.test(rod), 'E2 · «Sair deste aparelho» fica à parte, DEPOIS do rodapé, no parágrafo dele (`.lu-sair-sep`)');
     const sep = decl(rs, '.lu-sair-sep');
@@ -296,7 +296,7 @@ async function roda(indexTxt) {
     ['I2 · o «Fechar» de verdade some do aviso', "if (f) f.onclick = function(ev){ if (ev && ev.stopPropagation) ev.stopPropagation(); fecharToast_(); };", "if (f) f.onclick = null;"],
     ['E1 · a escolha não diz mais o que o aparelho lembra', "  if (lemb) h += '<p class=\"lu-lembrado\"", "  if (false) h += '<p class=\"lu-lembrado\""],
     ['E1 · «Esquecer» não esquece', "eq.onclick = function(){ lembrarModo_('', false); render();", "eq.onclick = function(){ render();"],
-    ['E2 · o «Hub Mandū» sai da linha do rodapé', '  links.push(hubLink_(o));\n', ''],
+    ['E2 · o «Portal Mandū» sai da linha do rodapé', '  links.push(hubLink_(o));\n', ''],
     ['E2 · «Sair deste aparelho» volta a ter o mesmo peso dos outros', 'avisoSemSW() + sairHtml_(true);', 'avisoSemSW() + sairHtml_();'],
     ['E2 · «Instalar» volta ao rótulo comprido (o rodapé quebra em duas linhas)', 'aria-label="Instalar na tela de início">Instalar</button>', '>Instalar na tela de início</button>']
   ];

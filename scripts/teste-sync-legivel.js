@@ -102,7 +102,7 @@ async function roda(indexTxt) {
     ok(med.every(m => m[1] >= 44), '3 · alvo de toque ≥ 44 px no celular: ' + med.map(m => m[0] + ' ' + m[1] + ' px').join(' · '));
     const h = (await abre({ onLine: true })).inicio();
     ok(/<button class="chip on" data-cadeia="">Todas<\/button>/.test(h) && /<button class="bt" id="btn-estoque">/.test(h) && /<button class="lu-linkpeq" id="link-app-completo"/.test(h), '3 · e são essas as classes que o Início do celular usa (filtro, «Estoque por etapa», rodapé)');
-    ok(px(regra(base, '.lu-centro + .lu-centro'), 'margin-top') >= 12, '3 · 12 px entre os links do rodapé («Abrir o app completo» · «Hub Mandū» · «Sair deste aparelho»)');
+    ok(px(regra(base, '.lu-centro + .lu-centro'), 'margin-top') >= 12, '3 · 12 px entre os links do rodapé («Abrir o app completo» · «Portal Mandū» · «Sair deste aparelho»)');
     ok(/pointer-events:none/.test(regra(base, '.toast')), '3 · o aviso flutuante não engole o toque no que está embaixo (`pointer-events:none`)');
     const q = regra(css, '.qr-grande'), larg = 360 - 2 * 16 - 2 * 18;
     ok(px(q, 'min-height') * larg > piso(base, '.bt') * (larg - 26), '3 · «Ler QR» segue o maior alvo do Início: ' + px(q, 'min-height') * larg + ' px² contra ' + piso(base, '.bt') * (larg - 26) + ' do «Estoque por etapa»');
