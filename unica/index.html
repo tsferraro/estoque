@@ -9,7 +9,8 @@
    repositório (endereço antigo, de QR impresso e atalho antigo); quem chega por lá é LEVADO para a plataforma, com o ?org= e o &lote= (o QR impresso
    continua valendo). É a ÚNICA linha do SGO que cita o GitHub Pages, e existe para tirar a pessoa de lá (portão `app/testes/harness-sem-pages.js`).
    Supera o H10-341 (19/10: o Pages era a PRÉVIA até o ZIP subir; o ZIP está no ar desde então). */
-if (location.hostname === 'tsferraro.github.io') location.replace('https://mandu-apps.lp.agentesamanda.com/gestao-operacional/' + location.search + location.hash);
+/* c56 (app nunca perde trabalho): com lançamento ainda não enviado guardado NESTE endereço (a memória do aparelho é separada por endereço), NÃO leva: a pessoa envia daqui primeiro. */
+if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((JSON.parse(localStorage.getItem('estoque_offline_v1')) || {}).fila || []).some(function(i){ return i && i.estado !== 'enviado'; }); } catch(e){ return false; } })()) location.replace('https://mandu-apps.lp.agentesamanda.com/gestao-operacional/' + location.search + location.hash);
 /* ##SAIDA-DO-PAGES-FIM## */
 </script>
 <title>Sistema de Gestão Operacional · SGO Mandū</title>
