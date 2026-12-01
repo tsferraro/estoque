@@ -1,4 +1,5 @@
 #!/bin/zsh
+# APOSENTADO 01/12/2026 (H10-1061, Tobia: «Sim, só YouTube»): os vídeos não sobem à plataforma; o app toca só o YouTube. Guardado sem uso (o gerador não embute mais m/po, e este script recusa).
 # Gera os ZIPs dos VÍDEOS do «Como usar» do SGO Mandū para a plataforma Mandū, UM POR PACOTE. SÓ LOCAL: não envia nada a lugar nenhum.
 #
 #   lancadora/scripts/gerar-zip-videos.sh                         → <checkout principal>/lancadora-zip/sgo-videos-N-AAAAMMDD-HHMM.zip (N = 1…)
