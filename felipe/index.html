@@ -1,9 +1,14 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SGO Mandū · prévia</title>
+<title>SGO Mandū · mudou de endereço</title>
 <script>
-/* H10-341 (19/10/2026): até o ZIP novo subir no endereço da Mandū, a PRÉVIA da lançadora única mora aqui, em unica/. Leva junto o ?org= e o &lote=. */
-var q = location.search || '?lista=1'; if (q !== '?lista=1' && !/[?&]org=/.test(q)) q += '&org=teste-felipe';   /* QR de lote antigo (?lote= sem org) continua na Demo Felipe (M9) */
-location.replace('../unica/' + q + location.hash);
+/* H10-1049 (30/11/2026): o SGO saiu do GitHub Pages. Esta página existe só para link e QR antigos não darem 404: leva ao endereço da Mandū.
+   QR de lote antigo (?lote= sem org) continua na Demo Felipe (M9). */
+var q = location.search || '?lista=1'; if (q !== '?lista=1' && !/[?&]org=/.test(q)) q += '&org=teste-felipe';
+location.replace('https://mandu-apps.lp.agentesamanda.com/gestao-operacional/' + q + location.hash);
 </script>
-</head><body><p><a id="ir" href="../unica/?lista=1">Abrir a lançadora</a></p></body></html>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:32px 16px;text-align:center;color:#1f2a44;background:#f5f6fa}a{color:#e8650a;font-weight:700}</style>
+</head><body>
+<p>O SGO Mandū mudou de endereço.</p>
+<p><a id="ir" href="https://mandu-apps.lp.agentesamanda.com/gestao-operacional/?lista=1">Abrir no endereço da Mandū</a></p>
+</body></html>

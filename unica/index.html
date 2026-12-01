@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
-/* Um endereço só (19/10/2026): a lançadora mora em https://mandu-apps.lp.agentesamanda.com/gestao-operacional/. Quem abrir esta mesma página pelo
-   GitHub Pages (tsferraro.github.io/estoque/unica/) é levado para lá, com o ?org= e o &lote= (QR impresso continua valendo). */
-/* H10-341 (Tobia, 19/10 ~17h: «Vamos republicar o ZIP só qdo estiver terminado, enqto isso vai usando https://tsferraro.github.io/estoque pra eu ir visualizando»): o GitHub Pages é a PRÉVIA até o ZIP novo subir — não leva mais para o endereço da Mandū. */
+/* ##SAIDA-DO-PAGES-INI## · H10-1049 (Tobia, 30/11: «Pq vc está usando o Guthub Pages? Vamos retirá-lo do SGO, deixando apenas o link do amandadamandu.»)
+   Um endereço só: a lançadora mora em https://mandu-apps.lp.agentesamanda.com/gestao-operacional/. Esta página também é servida pelo GitHub Pages do
+   repositório (endereço antigo, de QR impresso e atalho antigo); quem chega por lá é LEVADO para a plataforma, com o ?org= e o &lote= (o QR impresso
+   continua valendo). É a ÚNICA linha do SGO que cita o GitHub Pages, e existe para tirar a pessoa de lá (portão `app/testes/harness-sem-pages.js`).
+   Supera o H10-341 (19/10: o Pages era a PRÉVIA até o ZIP subir; o ZIP está no ar desde então). */
+if (location.hostname === 'tsferraro.github.io') location.replace('https://mandu-apps.lp.agentesamanda.com/gestao-operacional/' + location.search + location.hash);
+/* ##SAIDA-DO-PAGES-FIM## */
 </script>
 <title>Sistema de Gestão Operacional · SGO Mandū</title>
 <meta name="description" content="Sistema de Gestão Operacional da Mandū Inovação Social: abra o SGO da sua organização pelo celular, mesmo com sinal fraco.">
