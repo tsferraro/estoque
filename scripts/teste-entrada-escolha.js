@@ -237,7 +237,7 @@ async function roda(indexTxt) {
     ['`?modo=` na URL é ignorado', "  return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO)", "  return (sess(CH_MODO)"],
     ['qualquer valor de `modo` passa a valer', "return MODOS.indexOf(v) >= 0 ? v : ''; }", "return v ? 'galpao' : ''; }"],
     ['a aba esquece a escolha (a volta pergunta de novo)', "mudar(function(d){ d.orgOffline = o.id; }); sess(CH_MODO, 'galpao'); paraOInicio_(); }", "mudar(function(d){ d.orgOffline = o.id; }); paraOInicio_(); }"],
-    ['a volta do «Sincronizar» cai na pergunta', "  if (VOLTOU_DO_ENVIO) return 'galpao';\n", ""],
+    ['a volta do «Sincronizar» cai na pergunta', "  if (VOLTOU_DO_ENVIO) return VOLTA_DESTINO === 'completo' ? (PRIMEIRA_ROTA ? 'completo' : '') : 'galpao';", "  if (false) return '';"],
     ['«App completo» sem sinal grava o «lembrar»', "    if (!navigator.onLine) { toast('Sem internet agora. O App completo só abre com internet.'); return; }   /* sem internet nada é gravado: a pergunta fica na tela */\n", ""],
     ['o `?modo=completo` dispara de novo no Voltar interno', "  if (m === 'completo' && PRIMEIRA_ROTA && !filaDe_(o)", "  if (m === 'completo' && !filaDe_(o)"],
     ['D51 · o modo lembrado volta a entrar sozinho (o automático que o Tobia tirou)', "  return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO) === 'galpao' ? 'galpao' : '');", "  return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO) === 'galpao' ? 'galpao' : '') || modoLembrado_();"],

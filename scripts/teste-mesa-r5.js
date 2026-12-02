@@ -192,7 +192,7 @@ async function roda(indexTxt) {
   await secao('r1-3', async () => {
     const P = await abre({ escolha: true, onLine: true }), h = P.html();
     const caixa = (/<div class="lu-caixa" id="fila-esperando">([\s\S]*?)<\/div>/.exec(h) || ['', ''])[1], bt = (/<button class="([^"]*)" data-enviar-fila="org-teste-a">([^<]*)<\/button>/.exec(caixa) || []);
-    eq('r1-3 · na escolha com lançamento esperando, «Enviar 1 de …» é laranja com letra marinho (`.grande.grava`), dentro da caixa da fila', [P.run('TELA.nome'), bt[1], bt[2]], ['escolha', 'grande grava lu-gap', 'Enviar 1 de Organização A']);
+    eq('r1-3 · na escolha com lançamento esperando, «Enviar 1 lançamento» (R5 r1: a barra já diz de quem é) é laranja com letra marinho (`.grande.grava`), dentro da caixa da fila', [P.run('TELA.nome'), bt[1], bt[2]], ['escolha', 'grande grava lu-gap', 'Enviar 1 lançamento']);
     eq('r1-3 · as portas não vestem o laranja (R5: creme e cor do programa): só o que grava ficou laranja', [/<button type="button" class="pe-bt" id="porta-galpao"/.test(h), /<button type="button" class="pe-bt" id="porta-completo"/.test(h), (h.match(/class="grande grava/g) || []).length], [true, true, 1]);
     ok(/<button class="grande grava lu-gap" data-enviar-fila="org-teste-a">/.test(String(P.run('filaHtml_()'))) && /\[data-enviar-fila\]/.test(js), 'r1-3 · a mesma caixa serve a lista de organizações (uma função só, `filaHtml_`) e o toque segue ligado pelo `data-enviar-fila`');
     const k = cores('.grande.grava'), cx = hexDe(rs, prop(decl(rs, '.lu-caixa'), 'background'));

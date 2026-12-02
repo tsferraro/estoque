@@ -14,7 +14,10 @@
  *       o automático, pode deixar o botão conforme já aprovado!»): a porta lembrada aparece com o selo e o botão «Continuar no …», e nada navega por relógio;
  *       `?modo=` no endereço e a aba que já escolheu seguem entrando direto;
  *   D · os estados: sem internet (o que segue funcionando), fila esperando envio (sai daqui), tarja «Teste», «Sair deste aparelho», «Trocar de organização», «Instalar o ícone»,
- *       e a volta «‹ Trocar: Galpão/Campo ou App completo» que a porta cita existe no Início.
+ *       e a volta «‹ Trocar: Galpão/Campo ou App completo» que a porta cita existe no Início;
+ *   r1 · o pacote da crítica independente de 02/12 (`working/2026-12-02_porta-sgo/CRITICA-r1.md`): «da Cooperativa…» e um lançamento no singular · sem internet o botão do App completo
+ *       DESLIGADO de verdade (`aria-disabled`, sem seta) e o aviso uma vez só · «Dá para trocar depois» diz as duas voltas · a caixa da fila na escala da porta (16 · 14 · 18 px, raio 10) ·
+ *       com aviso, fila ou tarja a cena encolhe no computador. (A escolha «Enviar e abrir o App completo» / «Abrir sem enviar» e a volta do envio estão no `teste-escolha-r1.js`.)
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho.
  * A aparência de verdade (recortes da cena, quebra de linha, alturas) sai do navegador: prévia `scripts/previa-porta-sgo.js` + `prints.py`. */
 const fs = require('fs'), path = require('path');
@@ -48,7 +51,7 @@ async function roda(indexTxt) {
   const secao = async (n, f) => { try { await f(); } catch (e) { ok(false, n + ' · a seção estourou: ' + e.message); } };
   const porta = (h, m) => (new RegExp('<section class="([^"]*)" id="sec-porta-' + m + '"[\\s\\S]*?</section>').exec(h) || ['', ''])[0];
   const classeDaPorta = (h, m) => (new RegExp('<section class="([^"]*)" id="sec-porta-' + m + '"').exec(h) || ['', ''])[1];
-  const botao = (h, m) => vis((new RegExp('<button type="button" class="pe-bt" id="porta-' + m + '" data-modo="' + m + '">([\\s\\S]*?)</button>').exec(h) || ['', ''])[1]);
+  const botao = (h, m) => vis((new RegExp('<button type="button" class="pe-bt" id="porta-' + m + '" data-modo="' + m + '"[^>]*>([\\s\\S]*?)</button>').exec(h) || ['', ''])[1]);
   const selo = (h, m) => vis((/<p class="pe-selo" id="esc-selo">([^<]*)<\/p>/.exec(porta(h, m)) || ['', ''])[1]);
   const tarja = P => { const t = P.el('tarja-teste'); return t.hidden === false && /Teste/.test(String(t.innerHTML)); };
   const comMouse = P => { P.ctx.matchMedia = q => ({ matches: /hover:hover/.test(String(q)), media: q, addEventListener() {}, removeEventListener() {} }); P.run('render()'); return P; };
@@ -75,7 +78,9 @@ async function roda(indexTxt) {
     ok(h.indexOf('id="esc-cena"') < h.indexOf('id="sec-porta-galpao"') && h.indexOf('id="esc-pergunta"') < h.indexOf('id="esc-cena"'), 'A · a ordem: a pergunta, a cena, as portas');
     const imgs = cssPorta.match(/url\(([^)]*)\)/g) || [];
     eq('A · a cena é UMA imagem embutida (nenhum pedido novo à rede): as regras da porta só citam `data:`; a tela não traz endereço de imagem de fora', [imgs.length, imgs.every(u => /^url\("data:image\/webp;base64,[A-Za-z0-9+\/=]+"\)$/.test(u)), /\.pe-cena,\.pe-recorte\{[^}]*background-image:url\("data:image\/webp;base64,/.test(cssPorta), /<img[^>]+src="(?!data:)/.test(h), /url\(/.test(h)], [1, true, true, false, false]);
-    eq('A · a barra diz o app e a organização; a pergunta é a do desenho', [/<p class="pe-quem"><strong>Operação<\/strong><span id="esc-nome">Cooperativa Exemplo<\/span><\/p>/.test(h), /<h1 id="esc-pergunta">Por onde você entra hoje\?<\/h1>/.test(h), /id="esc-sub">Operação é o estoque e a produção de Cooperativa Exemplo\. Tem duas portas\.</.test(h)], [true, true, true]);
+    eq('A · a barra diz o app e a organização; a pergunta é a do desenho', [/<p class="pe-quem"><strong>Operação<\/strong><span id="esc-nome">Cooperativa Exemplo<\/span><\/p>/.test(h), /<h1 id="esc-pergunta">Por onde você entra hoje\?<\/h1>/.test(h), /id="esc-sub">Operação é o estoque e a produção da Cooperativa Exemplo\. Tem duas portas\.</.test(h)], [true, true, true]);
+    eq('A · r1 · a preposição concorda com o nome («da Cooperativa…», «do Instituto…»; nome próprio fica com «de»)', ['Cooperativa Exemplo', 'Associação Exemplo', 'Rede Exemplo', 'Instituto Exemplo', 'Camtauá', 'COOPEXEMPLO'].map(n => P.run('deOrg_(' + JSON.stringify(n) + ')')),
+      ['da Cooperativa Exemplo', 'da Associação Exemplo', 'da Rede Exemplo', 'do Instituto Exemplo', 'de Camtauá', 'de COOPEXEMPLO']);
     const hub = /<a class="pe-barra-bt" id="link-hub" href="([^"]*)">[\s\S]*?<span>Portal Mandū<\/span><\/a>/.exec(h) || [];
     eq('A · «Portal Mandū» na barra, UM link só, para o `/hub/` (com a barra final) da organização; a palavra «Hub» não aparece na tela', [(h.match(/id="link-hub"/g) || []).length, /^https:\/\/mandu-apps\.lp\.agentesamanda\.com\/hub\/\?org=org-exemplo-a&amp;hub=1$/.test(hub[1] || ''), hub[1] === String(P.run('esc(linkHub(achaOrg(TELA.org)))')), /\bHub\b/i.test(vis(h)), h.indexOf('id="link-hub"') < h.indexOf('id="esc-pergunta"')], [1, true, true, false, true]);
     /* fundos trocados, medidos no CSS declarado */
@@ -154,21 +159,37 @@ async function roda(indexTxt) {
     { const P = await abre({ onLine: false, loja: guardada(UMA, db(ORG)) }); let h = P.html();
       eq('D · SEM INTERNET: a tela diz, antes das portas, o que segue funcionando', [vis((/<p class="pe-aviso" id="esc-sem-internet" role="status">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1]), h.indexOf('id="esc-sem-internet"') > 0 && h.indexOf('id="esc-sem-internet"') < h.indexOf('id="sec-porta-galpao"')],
         ['Sem internet agora. O Galpão/Campo funciona assim mesmo. O App completo abre quando a internet voltar.', true]);
-      eq('D · … e a porta do App completo diz ali mesmo que abre quando ela voltar (o botão fica tracejado, mas segue respondendo)', [classeDaPorta(h, 'completo'), /<p class="pe-sem" id="porta-completo-sem">Sem internet agora: abre quando ela voltar\.<\/p>/.test(porta(h, 'completo')), /\.pe-sem-rede \.pe-bt\{[^}]*border:2px dashed var\(--prog\)/.test(cssPorta), classeDaPorta(h, 'galpao')], ['pe-porta pe-completo pe-sem-rede', true, true, 'pe-porta pe-galpao']);
+      const bc = (/<button type="button" class="pe-bt" id="porta-completo" data-modo="completo" aria-disabled="true">([\s\S]*?)<\/button>/.exec(porta(h, 'completo')) || ['', ''])[1], DS = regra('.pe-bt[aria-disabled="true"]');
+      eq('D · r1 · … e o botão do App completo fica DESLIGADO de verdade: `aria-disabled`, sem a seta, com o rótulo «Abre quando a internet voltar»; a frase repetida dentro da porta saiu («Sem internet agora» aparece UMA vez na tela)',
+        [classeDaPorta(h, 'completo'), vis(bc.replace(/<svg[\s\S]*?<\/svg>/g, '')), bc.indexOf(String(P.run('PE_ICO.vai'))) < 0, /id="porta-completo-sem"/.test(h), (vis(h).match(/Sem internet agora/g) || []).length, classeDaPorta(h, 'galpao')],
+        ['pe-porta pe-completo pe-sem-rede', 'Abre quando a internet voltar', true, false, 1, 'pe-porta pe-galpao']);
+      eq('D · r1 · … com cara de desligado (creme-2, sem tracejado, cursor comum, sem resposta ao toque) e letra legível (texto 2 sobre creme-2, piso 4,5)',
+        [cor(prop(DS, 'background')), prop(DS, 'cursor'), /dashed/.test(cssPorta.replace(/\/\*[\s\S]*?\*\//g, '')), /\.pe-bt\[aria-disabled="true"\]:active\{filter:none\}/.test(cssPorta), contraste(cor(prop(DS, 'color')), cor(prop(DS, 'background'))) >= 4.5],
+        ['EFE7DB', 'default', false, true, true]);
       P.el('esc-lembrar').checked = true; P.el('porta-completo').onclick(); P.avanca(5000);
-      eq('D · tocar em «Abrir o App completo» sem internet: avisa, fica na porta, não navega e NÃO grava o «lembrar»', [tela(P), P.nav.length, /Sem internet agora\. O App completo só abre com internet\./.test(P.el('toast').textContent), 'modo' in P.loja], ['escolha', 0, true, false]);
+      eq('D · tocar no botão desligado, sem internet: só avisa; fica na porta, não navega e NÃO grava o «lembrar»', [tela(P), P.nav.length, /Sem internet agora\. O App completo só abre com internet\./.test(P.el('toast').textContent), 'modo' in P.loja], ['escolha', 0, true, false]);
       P.ctx.navigator.onLine = true; P.evento('online'); h = P.html();
-      eq('D · a internet voltou: a tela se redesenha sozinha, sem o aviso e com a porta normal', [tela(P), /id="esc-sem-internet"/.test(h), classeDaPorta(h, 'completo'), /id="porta-completo-sem"/.test(h)], ['escolha', false, 'pe-porta pe-completo', false]);
+      eq('D · a internet voltou: a tela se redesenha sozinha, sem o aviso e com a porta normal', [tela(P), /id="esc-sem-internet"/.test(h), classeDaPorta(h, 'completo'), /aria-disabled/.test(porta(h, 'completo')), botao(h, 'completo')], ['escolha', false, 'pe-porta pe-completo', false, 'Abrir o App completo']);
       const G = await abre({ onLine: false, loja: guardada(UMA, db(ORG)) }); G.el('porta-galpao').onclick();
       ok(tela(G) === 'inicio' && /id="btn-receber"/.test(G.html()), 'D · e o Galpão/Campo abre sem internet'); }
     { const P = await abre({ loja: guardada(UMA, db(ORG)) });
       eq('D · com internet e sem fila: nenhum aviso antes das portas (a caixa dos avisos fica vazia e some pelo CSS)', [/<div class="pe-avisos" id="esc-avisos"><\/div>/.test(P.html()), /\.pe-avisos:empty\{display:none\}/.test(cssPorta)], [true, true]); }
     { const P = await abre({ loja: guardada(UMA, db(ORG, { fila: FILA() })) }), h = P.html();
-      eq('D · FILA esperando envio: a caixa «1 lançamento esperando envio» aparece antes das portas, com o «Enviar 1 de …» no papel de gravar', [/id="fila-esperando"/.test(h) && h.indexOf('id="fila-esperando"') < h.indexOf('id="sec-porta-galpao"'), /1 lançamento esperando envio/.test(h), /<button class="grande grava lu-gap" data-enviar-fila="org-exemplo-a">Enviar 1 de Cooperativa Exemplo<\/button>/.test(h)], [true, true, true]);
+      const txtFila = x => vis((/<span class="fila-txt">([\s\S]*?)<\/span>/.exec(x) || ['', ''])[1]);
+      eq('D · FILA esperando envio: a caixa aparece antes das portas, no SINGULAR, com o «Enviar 1 lançamento» no papel de gravar (r1: a barra já diz de quem é)', [/id="fila-esperando"/.test(h) && h.indexOf('id="fila-esperando"') < h.indexOf('id="sec-porta-galpao"'), txtFila(h), /<button class="grande grava lu-gap" data-enviar-fila="org-exemplo-a">Enviar 1 lançamento<\/button>/.test(h)],
+        [true, '1 lançamento esperando envio Está guardado neste aparelho e vai para a planilha quando você enviar (com sinal).', true]);
+      const D2 = await abre({ loja: guardada(UMA, db(ORG, { fila: FILA().concat([Object.assign(FILA()[0], { id: 'L2', token: 'tk-2' })]) })) });
+      eq('D · r1 · com 2 lançamentos, tudo no plural', [txtFila(D2.html()), /data-enviar-fila="org-exemplo-a">Enviar 2 lançamentos<\/button>/.test(D2.html())], ['2 lançamentos esperando envio Estão guardados neste aparelho e vão para a planilha quando você enviar (com sinal).', true]);
+      const O = await abre({ search: '?org=' + ORG, loja: guardada(DUAS, db(ORG, { fila: FILA().map(i => Object.assign(i, { org: OUTRA })), cadastros: { [ORG]: CAD(), [OUTRA]: CAD() }, recebidas: [ORG, OUTRA] })) });
+      eq('D · r1 · fila de OUTRA organização na porta desta: o botão da caixa diz de quem é, com a preposição certa, e a porta do App completo segue com um botão só', [tela(O), /data-enviar-fila="org-exemplo-b">Enviar 1 da Associação Exemplo<\/button>/.test(O.html()), botao(O.html(), 'completo'), /id="porta-completo-sem-enviar"/.test(O.html())], ['escolha', true, 'Abrir o App completo', false]);
+      const CX = regra('.pe .lu-caixa'), CT = regra('.pe .lu-caixa b.t'), CB = regra('.pe .lu-caixa .grande');
+      eq('D · r1 · a caixa da fila, dentro da porta, veste a escala e o raio da porta (texto 14 · título 16 · botão 18 px e 56 px de altura · raio 10) e segue na cor de quem grava (a porta não troca a cor dela)',
+        [px(CX, 'font-size'), px(CX, 'border-radius'), px(CT, 'font-size'), px(CB, 'font-size'), px(CB, 'min-height'), px(CB, 'border-radius'), /background|color/.test(CB), /\.grande\.grava\{background:var\(--orange\);color:var\(--navy\)\}/.test(css)], [14, 10, 16, 18, 56, 10, false, true]);
       P.run("enviarFila_('" + ORG + "')");
       eq('D · e a fila SAI daqui: o «Enviar» leva ao /exec?modo=sincronizar', [P.nav.length, /modo=sincronizar/.test(P.nav[0] || '')], [1, true]); }
     { const P = await abre({ loja: guardada(SO_TREINO, db(TREINO)) });
       eq('D · organização de TESTE: a tarja «Teste», em uma linha, acima da porta', [tela(P), tarja(P), vis(P.el('tarja-teste').innerHTML)], ['escolha', true, 'Teste · treino, não vale para a oficial']);
+      ok(/id="esc-nome">Cooperativa Exemplo · Teste</.test(P.html()) && /id="esc-sub">Operação é o estoque e a produção da Cooperativa Exemplo\. Tem duas portas\.</.test(P.html()), 'D · r1 · na organização de teste a frase usa o nome sem o « · Teste» (a barra e a tarja já dizem)');
       ok(/body\.na-porta \.tarja-teste\{margin:0\}/.test(css) && /document\.body\.classList\.toggle\('na-porta', TELA\.nome === 'escolha'\)/.test(js), 'D · a página da porta é creme de borda a borda, e a tarja acompanha (sem a margem do cartão)'); }
     { const P = await abre({ loja: guardada(UMA, db(ORG)) }), h = P.html();
       const sair = /<button type="button" class="pe-barra-bt" id="link-sair-aparelho" data-sair="1" aria-label="Sair deste aparelho">Sair<span class="pe-largo"> deste aparelho<\/span><\/button>/.exec(h);
@@ -180,10 +201,19 @@ async function roda(indexTxt) {
       eq('D · mais de uma organização no aparelho: «Trocar de organização» no rodapé, e leva à lista', [tela(P), vis((/<p class="pe-rodape" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1])], ['escolha', 'Trocar de organização Instalar o ícone']);
       P.el('esc-trocar-org').onclick();
       ok(tela(P) === 'inicio' && /id="sel-geral"/.test(P.html()), 'D · … a lista de organizações'); }
+    { const cls = x => (/<div class="([^"]*)" id="porta-sgo">/.exec(x) || ['', ''])[1], filaDe = o => FILA().map(i => Object.assign(i, { org: o }));
+      const N = await abre({ loja: guardada(UMA, db(ORG)) }), S = await abre({ onLine: false, loja: guardada(UMA, db(ORG)) }), T = await abre({ loja: guardada(SO_TREINO, db(TREINO)) }),
+        F = await abre({ loja: guardada(UMA, db(ORG, { fila: filaDe(ORG) })) }), FT = await abre({ loja: guardada(SO_TREINO, db(TREINO, { fila: filaDe(TREINO) })) });
+      eq('D · r1 · com aviso, fila ou tarja a porta diz o estado dela (normal · sem internet · teste · fila · fila e teste)', [cls(N.html()), cls(S.html()), cls(T.html()), cls(F.html()), cls(FT.html())], ['pe', 'pe pe-av', 'pe pe-av', 'pe pe-av pe-av-fila', 'pe pe-av pe-av-fila pe-av-justa']);
+      const largo = (/@media \(min-width:1080px\)\{([\s\S]*?)\n  \}/.exec(cssPorta) || ['', ''])[1];
+      eq('D · r1 · … e no computador (≥ 1080 px) a cena ENCOLHE por estado, para os botões das duas portas caberem na 1ª tela: 760 · 576 · 496 px, nesta ordem (a normal segue em 960). A medida de verdade sai do navegador (`botoesNa1aTela` da prévia)',
+        [/\.pe-av \.pe-cena\{max-width:760px\}/.test(largo), /\.pe-av-fila \.pe-cena\{max-width:576px\}/.test(largo), /\.pe-av-justa \.pe-cena\{max-width:496px\}/.test(largo), /\.pe-cena\{[^}]*max-width:960px/.test(cssPorta),
+         largo.indexOf('.pe-av .pe-cena') > 0 && largo.indexOf('.pe-av .pe-cena') < largo.indexOf('.pe-av-fila .pe-cena') && largo.indexOf('.pe-av-fila .pe-cena') < largo.indexOf('.pe-av-justa .pe-cena'), /\.pe-sub\{[^}]*max-width:72ch/.test(cssPorta)], [true, true, true, true, true, true]); }
     { const P = await abre({ loja: guardada(UMA, db(ORG)) }), dica = vis((/<p class="pe-troca" id="esc-trocar-txt">([\s\S]*?)<\/p>/.exec(P.html()) || ['', ''])[1]);
       P.el('porta-galpao').onclick();
-      const rot = (/<button class="lu-linkpeq" id="volta-escolha">‹ ([^<]*)<\/button>/.exec(P.html()) || ['', ''])[1];
-      eq('D · «Dá para trocar depois» cita um botão que EXISTE: o do alto do Galpão/Campo, com o mesmo rótulo', [/^Dá para trocar depois /.test(dica), rot, !!rot && dica.indexOf('«' + rot + '»') > 0], [true, 'Trocar: Galpão/Campo ou App completo', true]);
+      const rot = (/<button class="lu-linkpeq" id="volta-escolha">‹ ([^<]*)<\/button>/.exec(P.html()) || ['', ''])[1], citado = (/o botão «([^»]*)»/.exec(dica) || ['', ''])[1];
+      eq('D · r1 · «Dá para trocar depois» diz as DUAS voltas e só cita botão que EXISTE: no Galpão/Campo, o do alto (pelo começo do rótulo dele); no App completo, abrir o link de novo (nenhum botão citado)',
+        [dica, rot, !!citado && rot.indexOf(citado + ':') === 0, (dica.match(/«/g) || []).length], ['Dá para trocar depois No Galpão/Campo, o botão «Trocar» fica no alto. No App completo, é só abrir este link de novo.', 'Trocar: Galpão/Campo ou App completo', true, 1]);
       P.el('volta-escolha').onclick();
       eq('D · … e ele devolve a porta', [tela(P), /id="sec-porta-galpao"/.test(P.html())], ['escolha', true]); }
   });
@@ -220,11 +250,26 @@ async function roda(indexTxt) {
     ['o link da barra aponta para outro lugar', "function hubBarra_(org){ return '<a class=\"pe-barra-bt\" id=\"link-hub\" href=\"' + esc(linkHub(org)) + '\">'", "function hubBarra_(org){ return '<a class=\"pe-barra-bt\" id=\"link-hub\" href=\"' + esc(HUB_MANDU) + '\">'"],
     ['«Sair deste aparelho» some da barra', "+ sairBarra_() + '</div></header>'", "+ '</div></header>'"],
     ['o aviso «sem internet» some', "(on ? '' : '<p class=\"pe-aviso\" id=\"esc-sem-internet\"", "(true ? '' : '<p class=\"pe-aviso\" id=\"esc-sem-internet\""],
-    ['a porta do App completo não diz que está sem internet', "(on ? '' : '<p class=\"pe-sem\" id=\"porta-completo-sem\">Sem internet agora: abre quando ela voltar.</p>')", "('')"],
+    ['r1 · o botão do App completo sem internet perde o `aria-disabled` (volta a ter cara de clicável)', " aria-disabled=\"true\">' + peIco_('semInternet', 22)", ">' + peIco_('semInternet', 22)"],
+    ['r1 · o botão desligado volta a ter a seta', "<span>Abre quando a internet voltar</span></button>'", "<span>Abre quando a internet voltar</span>' + peIco_('vai', 22, true) + '</button>'"],
+    ['r1 · a frase «sem internet» volta a aparecer duas vezes', "       cb + '</div></section>';", "       cb + (on ? '' : '<p class=\"pe-ajuda\">Sem internet agora: abre quando ela voltar.</p>') + '</div></section>';"],
+    ['r1 · o botão desligado volta ao tracejado', '.pe-bt[aria-disabled="true"]{justify-content:flex-start;background:var(--creme2);border-color:transparent;', '.pe-bt[aria-disabled="true"]{justify-content:flex-start;background:transparent;border:2px dashed var(--prog);'],
     ['«App completo» sem internet grava o «lembrar»', "    if (!navigator.onLine) { toast('Sem internet agora. O App completo só abre com internet.'); return; }   /* sem internet nada é gravado: a pergunta fica na tela */\n", ""],
-    ['a caixa da fila some da porta', "  h += filaHtml_();                                                 /* r1 (G1)", "  /* r1 (G1)"],
+    ['a caixa da fila some da porta', "  h += fh;                                                          /* r1 (G1)", "  /* r1 (G1)"],
+    ['r1 · «de Cooperativa…» volta à frase', "esc(deOrg_(nomeSemTeste_(o)))", "'de ' + esc(nomeSemTeste_(o))"],
+    ['r1 · a frase repete o « · Teste»', "esc(deOrg_(nomeSemTeste_(o)))", "esc(deOrg_(o.nome))"],
+    ['r1 · um lançamento volta a ser tratado no plural', "(r.n === 1 ? 'Está guardado neste aparelho e vai para a planilha quando você enviar (com sinal).' : ", "("],
+    ['r1 · «Enviar 1 de <organização>» volta ao botão da fila da porta', "o && ids.length === 1 && naPorta === o.id ? ", "false ? "],
+    ['r1 · a fila de outra organização perde o nome no botão', "o && ids.length === 1 && naPorta === o.id ? ", "o && ids.length === 1 ? "],
+    ['r1 · a caixa da fila volta ao botão de 17 px', ".pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:18px;", ".pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:17px;"],
+    ['r1 · a caixa da fila volta ao raio antigo (12)', ".pe .lu-caixa{border-radius:10px;font-size:14px;line-height:20px}", ".pe .lu-caixa{border-radius:12px;font-size:14px;line-height:20px}"],
+    ['r1 · a cena não encolhe com aviso ou tarja', "((!on || fh || teste) ? ' pe-av' : '')", "''"],
+    ['r1 · a cena não encolhe mais com fila', "(fh ? ' pe-av-fila' : '')", "''"],
+    ['r1 · a tarja deixa de contar para o estado da porta', "((!on || fh || teste) ? ' pe-av' : '')", "((!on || fh) ? ' pe-av' : '')"],
+    ['r1 · o CSS da cena com fila some', "    .pe-av-fila .pe-cena{max-width:576px}\n", ""],
     ['«Trocar de organização» some do rodapé', "  if (orgsOffline().length > 1) links.push(", "  if (false) links.push("],
-    ['«Dá para trocar depois» cita um botão que não existe («Trocar de porta»)', "No alto do Galpão/Campo tem o botão «Trocar: Galpão/Campo ou App completo».", "No rodapé do app tem o botão «Trocar de porta»."],
+    ['«Dá para trocar depois» cita um botão que não existe («Mudar de porta»)', "No Galpão/Campo, o botão «Trocar» fica no alto.", "No Galpão/Campo, o botão «Mudar de porta» fica no alto."],
+    ['r1 · «Dá para trocar depois» não diz como voltar do App completo', " No App completo, é só abrir este link de novo.", ""],
     ['a página da porta volta para dentro do cartão branco', "  if (nome === 'escolha') return 'cartao lu-estreito lu-porta';", "  if (nome === 'escolha') return 'cartao lu-estreito';"],
     ['«Esquecer» não esquece', "eq.onclick = function(){ lembrarModo_('', false); render();", "eq.onclick = function(){ render();"]
   ];

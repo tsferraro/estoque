@@ -4,7 +4,9 @@
  *   node scripts/teste-escolha-r1.js <outro-index.html>    roda sobre outro arquivo (o «antes», `8fc712c`, para ver vermelho)
  *
  *   G1 · a fila offline não fica parada nem invisível: a caixa «N lançamentos esperando envio» na escolha; com fila daquela organização o app completo NÃO abre
- *        sozinho (nem pelo `?modo=completo`, nem pela lista; o «lembrar» do aparelho não abre mais nada sozinho desde a R5: D51, Tobia 30/11); o toque em «App completo» com fila pergunta «Enviar antes?» (OK envia, Cancelar segue);
+ *        sozinho (nem pelo `?modo=completo`, nem pela lista; o «lembrar» do aparelho não abre mais nada sozinho desde a R5: D51, Tobia 30/11). R5 r1 (crítica de 02/12 · P1-1): a pergunta
+ *        «Enviar antes?» saiu da caixa do navegador (onde «Cancelar» avançava e o «OK» devolvia a pessoa ao Galpão/Campo) e mora NA PORTA: o botão «Enviar e abrir o App completo»
+ *        envia e a VOLTA do envio abre o App completo (só se foi tudo para a planilha; sobrou ou foi recusado, fica na porta); «Abrir sem enviar» abre deixando a fila guardada;
  *   G2 · a lista do Porteiro guardada ANTES de 27/11 19h41 (Paris) renova UMA vez, pelo caminho do H10-1021 (sem sinal não vai; a volta não vai de novo; não se repete);
  *   M1 · antes de ir ao app completo, o `modo` sai do endereço e a aba fica marcada: o Voltar sem cache não manda de volta;
  *   M3 · a volta do «Sincronizar» (com ou sem `#r=`) leva `modo=galpao`: cai no Galpão/Campo, não na pergunta;
@@ -25,6 +27,8 @@ const db = (org, extra) => ({ estoque_offline_v1: JSON.stringify(Object.assign({
 const aoPorteiro = u => /^https:\/\/script\.google\.com\/.*\/exec\?quem=1&volta=/.test(String(u || ''));
 const aoApp = u => /^https:\/\/script\.google\.com\//.test(String(u || '')) && !aoPorteiro(u) && !/modo=sincronizar/.test(String(u || ''));
 const aoEnvio = u => /modo=sincronizar/.test(String(u || ''));
+const voltaDe = u => { const m = /#f=(.*)$/.exec(String(u || '')); try { return JSON.parse(Buffer.from(m[1], 'base64url').toString('utf8')).volta; } catch (e) { return null; } };
+const retorno = (resultados, extra) => '#r=' + Buffer.from(JSON.stringify(Object.assign({ org: ORG, quando: agora(), resultados, cadastros: CAD() }, extra || {})), 'utf8').toString('base64url');
 
 async function roda(indexTxt) {
   let falhas = 0; const log = [];
@@ -43,7 +47,7 @@ async function roda(indexTxt) {
       [tela(P), /id="fila-esperando"/.test(h), /1 lançamento esperando envio/.test(h), /data-enviar-fila="org-exemplo-a"/.test(h)], ['escolha', true, true, true]);
     ok(h.indexOf('id="fila-esperando"') < h.indexOf('id="porta-galpao"'), 'G1 · a caixa vem antes das portas (logo depois do nome)');
     P.run("enviarFila_('" + ORG + "')");
-    eq('G1 · o «Enviar 1 de …» da caixa leva a fila ao /exec?modo=sincronizar', [P.nav.length, aoEnvio(P.nav[0])], [1, true]); }
+    eq('G1 · o «Enviar 1 lançamento» da caixa leva a fila ao /exec?modo=sincronizar, e a volta dele é a do Galpão/Campo (controle: só a porta do App completo pede a outra volta)', [P.nav.length, aoEnvio(P.nav[0]), voltaDe(P.nav[0])], [1, true, 'https://x/gestao-operacional/?org=' + ORG + '&modo=galpao']); }
   { const P = await abre({ loja: guardada(UMA, Object.assign(db(ORG, { fila: FILA() }), { modo: 'completo' })) });
     P.avanca(5000);
     eq('G1 · «lembrar App completo» + fila: o app completo NÃO abre sozinho; fica na escolha, com a caixa da fila', [P.nav.length, tela(P), /id="fila-esperando"/.test(P.html()), fila(P)], [0, 'escolha', true, ['guardado']]); }
@@ -53,16 +57,54 @@ async function roda(indexTxt) {
   { const P = await abre({ search: '?modo=completo', loja: guardada(UMA, db(ORG, { fila: FILA(), orgOffline: '' })) });
     P.run("entrar(achaOrg('" + ORG + "'))"); P.avanca(5000);
     eq('G1 · pela lista, com `?modo=completo` e fila: fica na escolha, sem abrir o app', [P.nav.length, tela(P)], [0, 'escolha']); }
-  { const P = await abre({ loja: guardada(UMA, db(ORG, { fila: FILA() })), confirm: () => true });
+  /* R5 r1 (P1-1) · a escolha «enviar antes?» mora na porta, não na caixa do navegador */
+  const rotulo = h => ((/<button type="button" class="pe-bt" id="porta-completo" data-modo="completo"[^>]*>([\s\S]*?)<\/button>/.exec(h) || ['', ''])[1]).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '').trim();
+  const semEnviar = h => /<button type="button" class="pe-link" id="porta-completo-sem-enviar" aria-describedby="porta-completo-nota">Abrir sem enviar<\/button>/.test(h);
+  { const P = await abre({ loja: guardada(UMA, db(ORG, { fila: FILA() })), confirm: () => true }), h = P.html();
+    eq('G1 · com fila, a porta do App completo traz a escolha NA PÁGINA: o botão «Enviar e abrir o App completo» e, abaixo, «Abrir sem enviar», dizendo o que acontece com o lançamento',
+      [rotulo(h), semEnviar(h), /<span id="porta-completo-nota">O lançamento fica guardado aqui\.<\/span>/.test(h), h.indexOf('id="porta-completo"') < h.indexOf('id="porta-completo-sem-enviar"')], ['Enviar e abrir o App completo', true, true, true]);
     P.el('porta-completo').onclick(); P.avanca(5000);
-    ok(P.confirmas.length === 1 && /1 lançamento\(s\) esperando envio/.test(P.confirmas[0]) && /Enviar antes/.test(P.confirmas[0]), 'G1 · tocar «App completo» com fila pergunta «Enviar antes?» · «' + String(P.confirmas[0] || '').split('\n')[0] + '»');
-    eq('G1 · «OK» envia a fila (vai ao /exec?modo=sincronizar), não ao app completo', [P.nav.length, aoEnvio(P.nav[0])], [1, true]); }
+    eq('G1 · «Enviar e abrir o App completo»: NENHUMA caixa do navegador; a fila vai ao /exec?modo=sincronizar com a volta marcada para o App completo',
+      [P.confirmas.length, P.nav.length, aoEnvio(P.nav[0]), voltaDe(P.nav[0])], [0, 1, true, 'https://x/gestao-operacional/?org=' + ORG + '&modo=completo']);
+    ok(/^https:\/\/mandu-apps\.lp\.agentesamanda\.com\/gestao-operacional\/[A-Za-z0-9._~\/-]*(?:\?[A-Za-z0-9._~=&-]*)?$/.test(String(voltaDe(P.nav[0])).replace('https://x/', 'https://mandu-apps.lp.agentesamanda.com/')),
+      'G1 · … e essa volta cabe na lista fechada do servidor e da tela de envio (`VOLTA_PERMITIDA_`/`VOLTA_OK`: consulta simples)');
+    /* a volta do envio, com tudo na planilha: a pessoa cai no App completo (não no Galpão/Campo) */
+    const Q = await abre({ search: '?org=' + ORG + '&modo=completo', hash: retorno([{ token: 'tk-1', ok: true, codigos: ['L-1'] }]), loja: P.loja });
+    eq('G1 · a VOLTA do envio (tudo na planilha): passa pelo «Abrindo» (com «‹ voltar»), diz o resultado, e o `modo` já saiu do endereço (recarregar não abre de novo)',
+      [tela(Q), /id="abrindo-cancelar">‹ voltar</.test(Q.html()), /1 na planilha/.test(Q.el('toast').textContent), Q.run('location.search'), fila(Q), Q.nav.length], ['abrindo', true, true, '?org=' + ORG, ['enviado'], 0]);
+    Q.avanca(1799);
+    eq('G1 · … o «Abrindo» da volta dura 1,8 s (dá para ler o resultado e para voltar): antes disso não navega', Q.nav.length, 0);
+    Q.avanca(1);
+    eq('G1 · … e abre o App completo, que foi o que a pessoa pediu (antes caía no Galpão/Campo)', [Q.nav.length, aoApp(Q.nav[0])], [1, true]);
+    /* quem toca «‹ voltar» no «Abrindo» da volta fica na porta; a rota refeita (o Voltar interno) não abre o app de novo */
+    const V = await abre({ search: '?org=' + ORG + '&modo=completo', hash: retorno([{ token: 'tk-1', ok: true, codigos: ['L-1'] }]), loja: P.loja });
+    V.el('abrindo-cancelar').onclick(); V.run('iniciarTela(); render();'); V.avanca(5000);
+    eq('G1 · «‹ voltar» no «Abrindo» da volta: fica na porta, e a rota refeita (o Voltar interno) não abre o app de novo', [tela(V), V.nav.length], ['escolha', 0]); }
+  { const P = await abre({ loja: guardada(UMA, db(ORG, { fila: FILA() })) });
+    P.el('porta-completo').onclick();
+    const R = await abre({ search: '?org=' + ORG + '&modo=completo', hash: retorno([{ token: 'tk-1', ok: false, erro: 'recusado no teste' }]), loja: P.loja }); R.avanca(5000);
+    eq('G1 · a volta com lançamento RECUSADO: fica na porta com o resultado (não abre o app por cima do aviso), sem o `modo` no endereço',
+      [tela(R), R.nav.length, /1 recusado/.test(R.el('toast').textContent), R.run('location.search')], ['escolha', 0, true, '?org=' + ORG]);
+    R.run("entrar(achaOrg('" + ORG + "'))"); R.avanca(5000);
+    eq('G1 · … e o «App completo» da volta vale uma vez só: escolher a organização na lista depois disso para na porta (não abre o app sozinho)', [tela(R), R.nav.length], ['escolha', 0]);
+    const E = await abre({ search: '?org=' + ORG + '&modo=completo', hash: retorno([{ token: 'tk-1', pendente: true, mensagem: 'esperando a origem' }]), loja: P.loja }); E.avanca(5000);
+    eq('G1 · a volta com lançamento que FICOU ESPERANDO: fica na porta, com a caixa da fila de novo à vista', [tela(E), E.nav.length, /id="fila-esperando"/.test(E.html()), fila(E)], ['escolha', 0, true, ['guardado']]);
+    const I = await abre({ search: '?org=' + ORG + '&modo=completo', hash: '#r=@@@', loja: P.loja }); I.avanca(5000);
+    eq('G1 · a volta ILEGÍVEL: nada é marcado, fica na porta', [tela(I), I.nav.length, fila(I)], ['escolha', 0, ['guardado']]);
+    const G = await abre({ search: '?org=' + ORG + '&modo=galpao', hash: retorno([{ token: 'tk-1', ok: true, codigos: ['L-1'] }]), loja: P.loja }); G.avanca(5000);
+    eq('G1 · a volta de um «Sincronizar» comum (`modo=galpao`) segue caindo no Galpão/Campo (controle: a intenção «App completo» não vaza)', [tela(G), G.nav.length], ['inicio', 0]); }
   { const P = await abre({ loja: guardada(UMA, db(ORG, { fila: FILA() })), confirm: () => false });
+    P.el('porta-completo-sem-enviar').onclick(); P.avanca(5000);
+    eq('G1 · «Abrir sem enviar» abre o app completo sem perguntar nada, e a fila continua guardada aqui', [P.confirmas.length, P.nav.length, aoApp(P.nav[0]), fila(P)], [0, 1, true, ['guardado']]); }
+  { const P = await abre({ loja: guardada(UMA, db(ORG, { fila: FILA().concat([Object.assign(FILA()[0], { id: 'L2', token: 'tk-2' })]) })) }), h = P.html();
+    eq('G1 · com 2 lançamentos a porta fala no plural', [/<span id="porta-completo-nota">Os lançamentos ficam guardados aqui\.<\/span>/.test(h), /2 lançamentos esperando envio/.test(h)], [true, true]); }
+  { const P = await abre({ onLine: false, loja: guardada(UMA, db(ORG, { fila: FILA() })) }), h = P.html();
     P.el('porta-completo').onclick(); P.avanca(5000);
-    eq('G1 · «Cancelar» segue para o app completo (a fila continua guardada aqui)', [P.confirmas.length, P.nav.length, aoApp(P.nav[0]), fila(P)], [1, 1, true, ['guardado']]); }
-  { const P = await abre({ loja: guardada(UMA, db(ORG)) });
+    eq('G1 · sem internet e com fila: o botão do App completo está desligado, sem a escolha de enviar; o toque só avisa e nada sai do aparelho',
+      [rotulo(h), /id="porta-completo" data-modo="completo" aria-disabled="true"/.test(h), /id="porta-completo-sem-enviar"/.test(h), P.nav.length, fila(P)], ['Abre quando a internet voltar', true, false, 0, ['guardado']]); }
+  { const P = await abre({ loja: guardada(UMA, db(ORG)) }), h = P.html();
     P.el('porta-completo').onclick(); P.avanca(5000);
-    eq('G1 · sem fila, «App completo» abre direto, sem pergunta (controle verde)', [P.confirmas.length, P.nav.length, aoApp(P.nav[0])], [0, 1, true]); }
+    eq('G1 · sem fila, «Abrir o App completo» abre direto, sem pergunta e sem a escolha de enviar (controle verde)', [rotulo(h), /id="porta-completo-sem-enviar"/.test(h), P.confirmas.length, P.nav.length, aoApp(P.nav[0])], ['Abrir o App completo', false, 0, 1, true]); }
   { const P = await abre({ search: '?org=' + ORG + '&modo=completo', loja: guardada(UMA, db(ORG)) });
     P.avanca(5000);
     eq('G1 · sem fila, o `?modo=completo` do endereço segue abrindo sozinho (controle verde; o «lembrar» do aparelho não abre mais sozinho: D51, Tobia 30/11, portão `teste-porta-sgo.js`)', [P.nav.length, aoApp(P.nav[0])], [1, true]); }
@@ -143,9 +185,19 @@ async function roda(indexTxt) {
   let base; try { base = await roda(indexTxt); } catch (e) { base = { falhas: 1, log: ['  ❌ o teste estourou: ' + e.message] }; }
   console.log(base.log.join('\n'));
   const M = [
-    ['G1 · a caixa da fila some da escolha', "  h += filaHtml_();                                                 /* r1 (G1)", "  /* r1 (G1)"],
+    ['G1 · a caixa da fila some da escolha', "  h += fh;                                                          /* r1 (G1)", "  /* r1 (G1)"],
     ['G1 · o «completo» lembrado abre sozinho mesmo com fila', "PRIMEIRA_ROTA && !filaDe_(o) && !sess(CH_AUTO_FEITO)", "PRIMEIRA_ROTA && !sess(CH_AUTO_FEITO)"],
-    ['G1 · «App completo» com fila não pergunta', "    if (n && confirm(", "    if (false && confirm("],
+    ['P1-1 · com fila, o botão do App completo abre o app sem enviar', "    if (filaDe_(o) && !semEnviar) { enviarFila_(o.id, 'completo'); return; }", "    if (false) { enviarFila_(o.id, 'completo'); return; }"],
+    ['P1-1 · «Abrir sem enviar» envia assim mesmo', "    if (filaDe_(o) && !semEnviar) { enviarFila_(o.id, 'completo'); return; }", "    if (filaDe_(o)) { enviarFila_(o.id, 'completo'); return; }"],
+    ['P1-1 · a porta do App completo volta a ter um botão só, sem a escolha', "           nf  ? '<button type=\"button\" class=\"pe-bt\" id=\"porta-completo\"", "           false ? '<button type=\"button\" class=\"pe-bt\" id=\"porta-completo\""],
+    ['P1-1 · a volta do envio esquece o App completo (cai no Galpão/Campo, como antes)', "  enviar(false, o, depois);\n}", "  enviar(false, o);\n}"],
+    ['P1-1 · a volta lê o destino e ignora (sempre Galpão/Campo)', "=== 'completo' ? 'completo' : 'galpao';   /* r1 · quem enviou pela porta do App completo segue para ele */", "=== 'completo' ? 'galpao' : 'galpao';   /* r1 · quem enviou pela porta do App completo segue para ele */"],
+    ['P1-1 · a volta abre o App completo por cima de um lançamento recusado', "    if (ENVIO_LIMPO && !filaDe_(o)) TELA.auto = 'completo';", "    if (!filaDe_(o)) TELA.auto = 'completo';"],
+    ['P1-1 · a volta abre o App completo com lançamento ainda esperando', "    if (ENVIO_LIMPO && !filaDe_(o)) TELA.auto = 'completo';", "    if (ENVIO_LIMPO) TELA.auto = 'completo';"],
+    ['P1-1 · o «App completo» da volta vale para sempre (o Voltar interno e a lista abrem o app de novo)', "(PRIMEIRA_ROTA ? 'completo' : '')", "('completo')"],
+    ['P1-1 · o `modo=completo` da volta fica no endereço (recarregar abre o app de novo)', "    semModoNaUrl_();                                               /* recarregar esta página não abre o app de novo */\n", ""],
+    ['P1-1 · o «Abrindo» da volta some em 0,9 s (não dá para ler o resultado)', "abrirAppCompleto_(o, VOLTOU_DO_ENVIO ? 1800 : 0);", "abrirAppCompleto_(o);"],
+    ['P1-1 · a caixa do navegador volta («Cancelar» que avança)', "    lembrarModo_(modo, lembrar); marcarRecebida(o, true);\n    if (filaDe_(o) && !semEnviar) {", "    lembrarModo_(modo, lembrar); marcarRecebida(o, true);\n    if (filaDe_(o) && !semEnviar && !confirm('Enviar antes?')) { abrirAppCompleto_(o); return; }\n    if (filaDe_(o) && !semEnviar) {"],
     ['G1 · a lista abre o app completo com fila', "navigator.onLine && !filaDe_(o)) abrirAppCompleto_(o);", "navigator.onLine) abrirAppCompleto_(o);"],
     ['G2 · a lista velha não renova', "  if (renovarListaVelha_()) return;", "  if (false) return;"],
     ['G2 · a renovação se repete (marca ignorada)', "  if (lsGet_(CH_LISTA_MIN) === LISTA_MIN_EM) return false;\n", ""],

@@ -320,8 +320,8 @@ function abreRapido(js) { return pagina(js, { semLista: true }); }
     ['G1 · o Receber grava na organização gravada, não na do cabeçalho', "  var f = TELA.form, org = orgAtual(), db = ler(), cad = db.cadastros[org.id];\n  var op = document.getElementById('sel-op').value;", "  var f = TELA.form, org = achaOrg(ler().orgOffline) || orgAtual(), db = ler(), cad = db.cadastros[org.id];\n  var op = document.getElementById('sel-op').value;"],
     ['G1 · o envio vai para a organização gravada, não para a do cabeçalho', "  var org = orgEnvio || orgAtual(), db = ler();", "  var org = orgEnvio || achaOrg(ler().orgOffline) || orgAtual(), db = ler();"],
     ['G1 · a volta do envio da base antiga troca a organização do aparelho', "    if (!ehHistorica_(r.org)) db.orgOffline = r.org;", "    db.orgOffline = r.org;"],
-    ['G1 · enviar a fila da base antiga troca a organização do aparelho', "  if (!o.historico && o.offline) mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o);", "  mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o);"],
-    ['G1 · «Enviar N de <outra>» manda a fila da organização do aparelho', "  enviar(false, o);\n}", "  enviar(false);\n}"],
+    ['G1 · enviar a fila da base antiga troca a organização do aparelho', "  if (!o.historico && o.offline) mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o, depois);", "  mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o, depois);"],
+    ['G1 · «Enviar N de <outra>» manda a fila da organização do aparelho', "  enviar(false, o, depois);\n}", "  enviar(false, undefined, depois);\n}"],
     ['o botão da lista volta a dizer só «Abrir»', "h += '<button class=\"grande lu-gap\" id=\"btn-abrir-geral\">' + rotuloAbrirGeral_(sel) + '</button>';", "h += '<button class=\"grande lu-gap\" id=\"btn-abrir-geral\">Abrir</button>';"],
     ['a tela «Entrar» volta a repetir a instrução no rodapé', "h += telaGeral(db) + (semLista_() ? '' : '<p class=\"aviso\" id=\"nota-conta\">", "h += telaGeral(db) + (false ? '' : '<p class=\"aviso\" id=\"nota-conta\">"]
   ];

@@ -305,6 +305,8 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
   .lu-sub{margin:2px 0 0;color:var(--text2);font-size:14px}
   .lu-caixa{border:1.5px solid var(--orange);background:var(--orange-bg);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;margin:12px 0 0}
   .lu-caixa b.t{display:block;color:var(--orange-dark);font-size:15px;margin:0 0 4px}
+  .lu-caixa .fila-txt{display:block}
+  .lu-caixa-msg{display:block;margin-top:4px;font-size:12px}
   .lu-caixa ol{margin:6px 0 0;padding-left:20px}
   .lu-caixa.erro{border-color:var(--erro);background:var(--erro-bg)}
   .lu-caixa.erro b.t{color:var(--erro)}
@@ -493,8 +495,11 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
   .pe-bt svg{flex:none;transition:transform .16s cubic-bezier(.22,1,.36,1)}
   .pe-bt:hover svg{transform:translateX(3px)}
   .pe-bt:active{filter:brightness(.93)}
-  .pe-sem-rede .pe-bt{background:transparent;border:2px dashed var(--prog);color:var(--prog)}
-  .pe-sem{margin:8px 0 0;font-size:14px;line-height:20px;color:var(--tinta2)}
+  /* r1 (crítica de 02/12) · sem internet o botão do App completo fica DESLIGADO de verdade (`aria-disabled`): creme-2, sem seta, sem resposta ao toque; o rótulo dele diz quando abre.
+     Texto 2 sobre creme-2: 7,56 : 1 */
+  .pe-bt[aria-disabled="true"]{justify-content:flex-start;background:var(--creme2);border-color:transparent;color:var(--tinta2);font-weight:500;cursor:default}
+  .pe-bt[aria-disabled="true"]:active{filter:none}
+  .pe-bt[aria-disabled="true"]:hover svg{transform:none}
   .pe-selo{position:absolute;z-index:1;top:-15px;right:14px;margin:0;padding:4px 10px 3px;border:2px solid var(--tinta);border-radius:6px;background:var(--creme);box-shadow:0 2px 0 var(--tinta);color:var(--tinta);font-size:13px;line-height:18px;font-weight:700;white-space:nowrap;transform:rotate(1.5deg)}
   .pe-galpao .pe-selo{top:12px;right:auto;left:12px;transform:rotate(-1.5deg)}
   .pe-lembrar{display:flex;align-items:center;gap:12px;min-height:48px;font-size:16px;line-height:22px;font-weight:500;cursor:pointer}
@@ -507,6 +512,14 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
   .pe-lembrado .pe-link{margin-left:6px}
   .pe-rodape{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;margin:12px 0 0}
   .pe-extra{max-width:560px;margin:0 auto}
+  /* r1 · com lançamento esperando envio, a porta do App completo traz a escolha na própria página (no lugar da caixa do navegador): o botão envia e abre; «Abrir sem enviar» fica logo abaixo, mais quieto */
+  .pe-sem-enviar{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:4px 0 0}
+  /* r1 · a caixa da fila, dentro da porta, veste a escala e o raio da porta (título 16 · texto 14 · botão 18 px e 56 px de altura, raio 10). A cor de quem grava fica como é (Mesa r5, m1) */
+  .pe .lu-caixa{border-radius:10px;font-size:14px;line-height:20px}
+  .pe .lu-caixa b.t{font-size:16px;line-height:22px}
+  .pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:18px;line-height:1.2}
+  .pe .lu-caixa .lu-mini{font-size:13px;line-height:18px}
+  .pe .lu-caixa .lu-caixa-msg{font-size:13px}
   @media (prefers-reduced-motion:reduce){.pe-bt svg{transition:none} .pe-bt:hover svg{transform:none}}
   @media (max-width:379px){.pe-bt{font-size:16px}}   /* celular estreito (360 px): «Continuar no Galpão/Campo» cabe numa linha */
   @media (min-width:480px) and (max-width:767px){.pe-galpao .pe-recorte{height:170px}}
@@ -523,7 +536,7 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
     .pe-largo{display:inline}
     .pe-corpo{padding:28px 24px 0}
     .pe h1{margin:0 0 4px;font-size:30px;line-height:36px;text-align:center}
-    .pe-sub{display:block;max-width:60ch;margin:0 auto 18px;font-size:18px;line-height:26px;text-align:center;color:var(--tinta2);text-wrap:balance}
+    .pe-sub{display:block;max-width:72ch;margin:0 auto 18px;font-size:18px;line-height:26px;text-align:center;color:var(--tinta2);text-wrap:balance}
     .pe-avisos{margin-bottom:6px}
     .pe-cena{display:block;position:relative;width:100%;max-width:960px;aspect-ratio:800 / 345;margin:0 auto;background-size:100% 100%}
     .pe-cena::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,#FFF7EF 0,rgba(255,247,239,0) 6.25%,rgba(255,247,239,0) 93.75%,#FFF7EF 100%),linear-gradient(180deg,#FFF7EF 0,rgba(255,247,239,0) 7%,rgba(255,247,239,0) 86%,#FFF7EF 99%)}
@@ -547,6 +560,11 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
     .pe-selo,.pe-galpao .pe-selo{top:-17px;right:18px;left:auto;transform:rotate(1.5deg)}
     .pe-galpao .pe-selo{transform:rotate(-1.5deg)}
     .pe-rodape{margin-top:20px}
+    /* r1 · do tablet para cima a caixa da fila deita: o texto de um lado, o «Enviar» do outro (metade da altura) */
+    .pe #fila-esperando{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+    .pe #fila-esperando .fila-txt{flex:1 1 240px;min-width:0}
+    .pe #fila-esperando .grande{flex:none;width:auto;margin-top:0}
+    .pe #fila-esperando .lu-mini{flex:1 1 100%}
   }
   @media (min-width:1080px){
     .pe h1{margin:0 0 2px;font-size:44px;line-height:52px}
@@ -558,6 +576,13 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
     .pe-placa + .pe-ajuda::before{content:"";display:block;width:6px;height:12px;margin:3px auto 10px;border-radius:0 0 3px 3px;background:var(--tinta)}
     .pe-lembra{text-align:left}
     .pe-lembrar{gap:10px;line-height:20px}
+    /* r1 · COM AVISO, FILA OU TARJA A CENA ENCOLHE, para os botões das duas portas ficarem na 1ª tela (1440 × 900). A conta, em px: barra 64 + respiro 28 + pergunta 54 + frase 44 = 190;
+       a porta começa 56 acima do fim da cena e o botão dela acaba 302 abaixo do começo. Tarja 36 · aviso «sem internet» 72 · caixa da fila deitada 113 · «Abrir sem enviar» 52 (+ 22 se o botão quebrar).
+       760 px de cena (328 de altura): tarja 800 · sem internet 836 · os dois 872. Com fila, 576 px (248): 849 a 871. Fila e tarja juntas, 496 px (214): 851 a 873. Sempre abaixo de 900. */
+    .pe-avisos{max-width:640px}
+    .pe-av .pe-cena{max-width:760px}
+    .pe-av-fila .pe-cena{max-width:576px}
+    .pe-av-justa .pe-cena{max-width:496px}
   }
   @media (min-width:1080px) and (max-height:820px){.pe-cena{max-width:760px}}
 </style>
@@ -652,11 +677,15 @@ function pintarTarja_(){
 var CH_MODO = 'modo', MODOS = ['galpao', 'completo'];
 var CH_AUTO_FEITO = 'modo_auto_feito';         /* r1 (M1) · esta aba já foi ao app completo: a carga nova (o Voltar sem cache) não abre sozinha de novo */
 var VOLTOU_DO_ENVIO = false;                     /* esta carga é a volta do /exec (`#r=`): a pessoa já estava no Galpão/Campo */
+/* r1 (crítica de 02/12 · P1-1) · «Enviar e abrir o App completo»: a intenção viaja no ENDEREÇO DE VOLTA do envio (`&modo=completo`), não numa marca da aba; assim ela nunca fica
+   para trás (um «Sincronizar» comum volta com `modo=galpao`) e vale também quando a volta abre em outra aba. `VOLTA_DESTINO` é lido uma vez, na carga (e o «completo» só vale nela); `ENVIO_LIMPO` = o retorno foi
+   guardado e nada foi recusado. Só com os dois e sem fila sobrando a volta abre o App completo; senão a pessoa fica na porta, com o resultado. */
+var VOLTA_DESTINO = 'galpao', ENVIO_LIMPO = false;
 function modoValido_(v){ v = String(v == null ? '' : v).trim().toLowerCase(); return MODOS.indexOf(v) >= 0 ? v : ''; }
 function modoLembrado_(){ var v = ''; try { v = localStorage.getItem(CH_MODO); } catch(e){} return modoValido_(v); }
 /* o modo que ENTRA DIRETO: o do endereço ou o da aba. O que o aparelho lembra (`modoLembrado_`) nunca entra sozinho (D51): só marca a porta na tela */
 function modoDeEntrada_(){
-  if (VOLTOU_DO_ENVIO) return 'galpao';
+  if (VOLTOU_DO_ENVIO) return VOLTA_DESTINO === 'completo' ? (PRIMEIRA_ROTA ? 'completo' : '') : 'galpao';   /* r1 · o «App completo» da volta vale UMA vez, na carga: depois (o Voltar interno, outra organização da lista) a porta pergunta */
   return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO) === 'galpao' ? 'galpao' : '');
 }
 var ABRINDO_MS = 900;
@@ -673,10 +702,21 @@ function rotaDaEscolha_(o, doLink){
     sess(CH_MODO, 'galpao'); semModoNaUrl_(); TELA = { nome:'inicio', form:null }; return;   /* r1 · o `modo` lido sai do endereço (a aba guarda a escolha) */
   }
   TELA = { nome:'escolha', org:o.id };
+  if (m === 'completo' && VOLTOU_DO_ENVIO) {                       /* r1 · a volta do «Enviar e abrir o App completo» */
+    semModoNaUrl_();                                               /* recarregar esta página não abre o app de novo */
+    if (ENVIO_LIMPO && !filaDe_(o)) TELA.auto = 'completo';   /* foi tudo para a planilha: segue para onde a pessoa pediu. Sobrou ou foi recusado: fica na porta, com o resultado */
+    return;
+  }
   if (m === 'completo' && PRIMEIRA_ROTA && !filaDe_(o) && !sess(CH_AUTO_FEITO)) { TELA.auto = 'completo'; }
 }
 /* ── R5 · as peças da porta dupla ── */
 var PE_APP = 'Operação';
+/* r1 (P2-1) · «da Cooperativa…», «do Instituto…», «de Camtauá»: a preposição concorda com a 1ª palavra do nome quando ela é um substantivo comum conhecido; nome próprio fica com «de» */
+var ORG_FEM = ['cooperativa','associacao','rede','central','federacao','uniao','comunidade','aldeia','organizacao','fundacao','colonia','sociedade','agroindustria','empresa','casa','base','reserva','escola','feira','demonstracao'];
+var ORG_MASC = ['instituto','grupo','sindicato','conselho','coletivo','centro','nucleo','consorcio','movimento','projeto','fundo','banco','quilombo','assentamento','territorio','povo','clube','programa'];
+function deOrg_(nome){ nome = String(nome == null ? '' : nome).trim(); var p = semAcento(nome.split(/\s+/)[0] || ''); return (ORG_FEM.indexOf(p) >= 0 ? 'da ' : ORG_MASC.indexOf(p) >= 0 ? 'do ' : 'de ') + nome; }
+/* r1 (P3-1) · na frase da porta o nome vai sem o « · Teste» do fim: a tarja e a barra já dizem que é teste */
+function nomeSemTeste_(o){ var n = String((o && o.nome) || ''), s = n.replace(/\s*[·\-–—:|]\s*teste\s*$/i, '').trim(); return s || n; }
 var PE_NOME = { galpao:'Galpão/Campo', completo:'App completo' };
 var PE_ONDAS = '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.3a9.5 9.5 0 0 1 13 0M8.6 15.5a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19" r="1"/>';
 var PE_ICO = {
@@ -707,18 +747,20 @@ function sairBarra_(){ return algoNoAparelho_() ? '<button type="button" class="
 function telaEscolha_(db){
   var o = achaOrg(TELA.org); if (!o) return luCab();
   var lemb = modoLembrado_(), on = navigator.onLine, ap = aparelho_(), sug = lemb ? '' : modoSugerido_();
+  var fh = filaHtml_(o.id), nf = filaDe_(o), teste = ehTeste_(o);     /* r1 · a caixa da fila · quantos lançamentos DESTA organização esperam envio · a tarja «Teste» está na tela */
   function selo(m){ return lemb === m ? '<p class="pe-selo" id="esc-selo">Porta lembrada neste ' + ap + '</p>' : (sug === m ? '<p class="pe-selo" id="esc-selo">Sugerido neste ' + ap + '</p>' : ''); }
   function li(ico, txt){ return '<li>' + peIco_(ico, 22) + txt + '</li>'; }
   /* o botão da porta: «Continuar no …» na porta que o aparelho lembra (D51: é o toque que entra, nunca o relógio) */
   function bt(m, rot){ return '<button type="button" class="pe-bt" id="porta-' + m + '" data-modo="' + m + '"><span>' + (lemb === m ? 'Continuar no ' + PE_NOME[m] : rot) + '</span>' + peIco_('vai', 22, true) + '</button>'; }
-  var h = '<div class="pe" id="porta-sgo">';
+  /* r1 (P2-5) · com aviso, fila ou tarja a cena encolhe no computador (as classes só dizem o estado; as medidas estão no CSS) */
+  var h = '<div class="pe' + ((!on || fh || teste) ? ' pe-av' : '') + (fh ? ' pe-av-fila' : '') + (fh && teste ? ' pe-av-justa' : '') + '" id="porta-sgo">';
   h += '<header class="pe-barra" id="esc-barra"><div class="pe-barra-in">' + hubBarra_(o) + '<span class="pe-marca"><img alt="Mandū" width="62" height="84" src="' + GLIFO_URI + '"></span>' +
        '<p class="pe-quem"><strong>' + PE_APP + '</strong><span id="esc-nome">' + esc(o.nome) + '</span></p>' + sairBarra_() + '</div></header>';
   h += '<div class="pe-corpo"><h1 id="esc-pergunta">Por onde você entra hoje?</h1>' +
-       '<p class="pe-sub" id="esc-sub">' + PE_APP + ' é o estoque e a produção de ' + esc(o.nome) + '. Tem duas portas.</p>';
+       '<p class="pe-sub" id="esc-sub">' + PE_APP + ' é o estoque e a produção ' + esc(deOrg_(nomeSemTeste_(o))) + '. Tem duas portas.</p>';
   /* os avisos, antes das portas: sem internet (o que segue funcionando) e a fila esperando envio */
   h += '<div class="pe-avisos" id="esc-avisos">' + (on ? '' : '<p class="pe-aviso" id="esc-sem-internet" role="status">' + peIco_('semInternet', 20) + '<span><b>Sem internet agora.</b> O Galpão/Campo funciona assim mesmo. O App completo abre quando a internet voltar.</span></p>');
-  h += filaHtml_();                                                 /* r1 (G1) · a fila nunca fica invisível: a mesma caixa da lista, com «Enviar N de …» */
+  h += fh;                                                          /* r1 (G1) · a fila nunca fica invisível: a mesma caixa da lista, com «Enviar N …» */
   h += '</div>';
   h += '<div class="pe-palco"><div class="pe-cena" id="esc-cena" role="img" aria-label="Ilustração: numa margem do rio, o galpão com a balança e os fardos; na outra, a gestora anota no caderno com a calculadora ao lado. Uma ponte liga as duas margens."></div>' +
        '<div class="pe-portas" id="esc-portas">';
@@ -731,20 +773,27 @@ function telaEscolha_(db){
        bt('galpao', 'Entrar no Galpão/Campo') + '</div></section>';
   /* no meio, entre as duas margens: dá para trocar depois · lembrar a escolha (desmarcado) */
   h += '<div class="pe-meio" id="esc-meio">' +
-       '<p class="pe-troca" id="esc-trocar-txt"><b class="pe-placa">Dá para trocar depois</b><span class="pe-ajuda">No alto do Galpão/Campo tem o botão «Trocar: Galpão/Campo ou App completo».</span></p>' +
+       '<p class="pe-troca" id="esc-trocar-txt"><b class="pe-placa">Dá para trocar depois</b><span class="pe-ajuda">No Galpão/Campo, o botão «Trocar» fica no alto. No App completo, é só abrir este link de novo.</span></p>' +
        '<div class="pe-lembra"><label class="pe-lembrar" id="esc-lembrar-rot"><input type="checkbox" id="esc-lembrar"' + (lemb ? ' checked' : '') + '><span>Lembrar a escolha neste aparelho</span></label>' +
        (lemb ? '<p class="pe-ajuda pe-lembrado" id="esc-lembrado"><span>Este aparelho lembra o <b>' + PE_NOME[lemb] + '</b>.</span><button type="button" class="pe-link" id="esc-esquecer">Esquecer</button></p>'
              : '<p class="pe-ajuda" id="esc-lembrar-txt">Marcado, este aparelho guarda a porta que você tocar e mostra «Continuar» nela da próxima vez.</p>') +
        '</div></div>';
-  /* porta 2 · App completo · no creme, botão na cor do programa; sem internet, diz ali mesmo que abre quando ela voltar */
+  /* porta 2 · App completo · no creme, botão na cor do programa. O botão tem 3 estados (r1, crítica de 02/12):
+       · sem internet → DESLIGADO de verdade (`aria-disabled`, sem seta): «Abre quando a internet voltar» (o aviso do alto já diz o que segue funcionando; a frase repetida saiu);
+       · com lançamento desta organização esperando envio → a escolha na própria página: o botão «Enviar e abrir o App completo» e, abaixo, «Abrir sem enviar» (no lugar da caixa do navegador);
+       · senão → «Abrir o App completo» (ou «Continuar no App completo», se é a porta lembrada). */
+  var cb = !on ? '<button type="button" class="pe-bt" id="porta-completo" data-modo="completo" aria-disabled="true">' + peIco_('semInternet', 22) + '<span>Abre quando a internet voltar</span></button>' :
+           nf  ? '<button type="button" class="pe-bt" id="porta-completo" data-modo="completo"><span>Enviar e abrir o App completo</span>' + peIco_('vai', 22, true) + '</button>' +
+                 '<p class="pe-ajuda pe-sem-enviar" id="porta-completo-escolha"><button type="button" class="pe-link" id="porta-completo-sem-enviar" aria-describedby="porta-completo-nota">Abrir sem enviar</button>' +
+                 '<span id="porta-completo-nota">' + (nf === 1 ? 'O lançamento fica guardado aqui.' : 'Os lançamentos ficam guardados aqui.') + '</span></p>' :
+                 bt('completo', 'Abrir o App completo');
   h += '<section class="pe-porta pe-completo' + (on ? '' : ' pe-sem-rede') + '" id="sec-porta-completo" aria-labelledby="porta-completo-tit">' + selo('completo') +
        '<div class="pe-miolo"><div class="pe-topo"><div class="pe-recorte" aria-hidden="true"></div><div class="pe-txt"><h2 id="porta-completo-tit">App completo</h2>' +
        '<p class="pe-para" id="porta-completo-txt">Para cuidar da gestão, com tudo à mão.</p>' +
        '<p class="pe-resumo" id="porta-completo-resumo">Cadastros, relatórios e balanço de massa.</p>' +
        '<ul class="pe-lista">' + li('cadastros', 'Cadastros') + li('relatorios', 'Relatórios') + li('balanco', 'Balanço de massa') + '</ul>' +
        '<p class="pe-pilula" id="porta-completo-rede">' + peIco_('internet', 18) + 'Precisa de internet</p></div></div>' +
-       bt('completo', 'Abrir o App completo') +
-       (on ? '' : '<p class="pe-sem" id="porta-completo-sem">Sem internet agora: abre quando ela voltar.</p>') + '</div></section>';
+       cb + '</div></section>';
   h += '</div></div>';
   var links = [];
   if (orgsOffline().length > 1) links.push('<button type="button" class="pe-link" id="esc-trocar-org">Trocar de organização</button>');
@@ -753,15 +802,15 @@ function telaEscolha_(db){
   h += '<div class="pe-extra" id="esc-extra">' + (TELA.instrucao ? instrucaoInstalar() : '') + avisoSemSW() + '</div>';
   return h + '</div></div>';
 }
-function escolherModo_(o, modo){
+/* `semEnviar` (r1 · P1-1) = o toque em «Abrir sem enviar». Com lançamento desta organização esperando envio, o botão da porta ENVIA e a volta do envio abre o App completo
+   (`enviarFila_(…, 'completo')`); só o «Abrir sem enviar» abre o app deixando a fila guardada. Nenhuma caixa do navegador: não existe «Cancelar» que avança. */
+function escolherModo_(o, modo, semEnviar){
   var c = luEl('esc-lembrar'), lembrar = !!(c && c.checked);
   if (modo === 'completo') {
     if (!navigator.onLine) { toast('Sem internet agora. O App completo só abre com internet.'); return; }   /* sem internet nada é gravado: a pergunta fica na tela */
-    var n = filaDe_(o);
-    if (n && confirm('Há ' + n + ' lançamento(s) esperando envio neste aparelho.\n\nEnviar antes de abrir o App completo?\n\n«OK» envia agora. «Cancelar» abre o App completo sem enviar (eles continuam guardados aqui).')) {   /* r1 (G1) */
-      lembrarModo_(modo, lembrar); marcarRecebida(o, true); enviarFila_(o.id); return;
-    }
-    lembrarModo_(modo, lembrar); marcarRecebida(o, true); abrirAppCompleto_(o); return;
+    lembrarModo_(modo, lembrar); marcarRecebida(o, true);
+    if (filaDe_(o) && !semEnviar) { enviarFila_(o.id, 'completo'); return; }
+    abrirAppCompleto_(o); return;
   }
   lembrarModo_(modo, lembrar); entrarNoGalpao_(o);
 }
@@ -770,10 +819,11 @@ function ligarEscolha_(){
   manifestoDaOrg(o);                                                /* o ícone instalado daqui nasce desta organização */
   var g = luEl('porta-galpao'); if (g) g.onclick = function(){ escolherModo_(o, 'galpao'); };
   var a = luEl('porta-completo'); if (a) a.onclick = function(){ escolherModo_(o, 'completo'); };
+  var se = luEl('porta-completo-sem-enviar'); if (se) se.onclick = function(){ escolherModo_(o, 'completo', true); };   /* r1 · «Abrir sem enviar» */
   var t = luEl('esc-trocar-org'); if (t) t.onclick = paraALista;
   var eq = luEl('esc-esquecer'); if (eq) eq.onclick = function(){ lembrarModo_('', false); render(); toast('Pronto: este aparelho não lembra mais nenhuma porta.'); };   /* Mesa r5 (E1) */
   var si = luEl('sub-inst'); if (si) si.onclick = function(){ if (PROMPT_INSTALAR) { PROMPT_INSTALAR.prompt(); PROMPT_INSTALAR = null; return; } TELA.instrucao = true; render(); };
-  if (TELA.auto === 'completo') { delete TELA.auto; if (navigator.onLine) { marcarRecebida(o, true); abrirAppCompleto_(o); } else toast('Sem internet agora. O App completo só abre com internet.'); }   /* só o `?modo=completo` do endereço chega aqui */
+  if (TELA.auto === 'completo') { delete TELA.auto; if (navigator.onLine) { marcarRecebida(o, true); abrirAppCompleto_(o, VOLTOU_DO_ENVIO ? 1800 : 0); } else toast('Sem internet agora. O App completo só abre com internet.'); }   /* só o `?modo=completo` do endereço chega aqui (o do link, ou o da volta do «Enviar e abrir»: nessa o «Abrindo» dura 1,8 s, para dar tempo de ler o resultado do envio) */
 }
 /* H10-612 (Tobia 22/10: «botão pra voltar ao Hub em todas as páginas») · «Hub Mandū» no Galpão/Campo. Espelha o SGO (`hubDestino_`): a EQUIPE (o mesmo critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre a visão da equipe,
    `<hub>?equipe=1&hub=1`; quem é da organização abre a dela, `<hub>?org=<orgApp>&hub=1` (sem o id do app, `?hub=1`: nunca a Camtauá de quem não é dela). `<hub>` é fixo, com a barra final. */
@@ -983,22 +1033,26 @@ function entrarHtml_(){
 var AVISO_SAIU = '';
 function resumoFila_(){ var por = {}, n = 0; (ler().fila || []).forEach(function(i){ if (i && i.estado === 'guardado') { n++; por[i.org] = (por[i.org] || 0) + 1; } }); return { n:n, por:por }; }
 /* a caixa «N lançamentos esperando envio» da lista: aparece mesmo sem cadastros e sem lista (a fila nunca fica invisível) */
-function filaHtml_(){
+/* r1 (crítica de 02/12 · P2-1) · um lançamento fala no singular; `naPorta` = o id da organização da porta (a barra já diz o nome dela): se a fila é só DELA, o botão diz «Enviar 1 lançamento»;
+   com fila de outra organização (ou na lista) o nome segue no botão, com a preposição certa («da Cooperativa…») */
+function filaHtml_(naPorta){
   var r = resumoFila_(); if (!r.n) return '';
-  var h = '<div class="lu-caixa" id="fila-esperando"><b class="t">' + r.n + (r.n === 1 ? ' lançamento esperando envio' : ' lançamentos esperando envio') + '</b>Estão guardados neste aparelho e vão para a planilha quando você enviar (com sinal).';
-  Object.keys(r.por).forEach(function(id){
-    var o = achaOrg(id);
+  var h = '<div class="lu-caixa" id="fila-esperando"><span class="fila-txt"><b class="t">' + r.n + (r.n === 1 ? ' lançamento esperando envio' : ' lançamentos esperando envio') + '</b>' +
+          (r.n === 1 ? 'Está guardado neste aparelho e vai para a planilha quando você enviar (com sinal).' : 'Estão guardados neste aparelho e vão para a planilha quando você enviar (com sinal).') + '</span>';
+  var ids = Object.keys(r.por);
+  ids.forEach(function(id){
+    var o = achaOrg(id), n = r.por[id], oQue = o && ids.length === 1 && naPorta === o.id ? (n === 1 ? ' lançamento' : ' lançamentos') : (o ? ' ' + esc(deOrg_(o.nome)) : '');
     /* crítica r1 da Mesa r5 (m1, 30/11/2026) · «Enviar N de …» faz o que o «Sincronizar» faz: GRAVA. Veste o laranja da marca com letra marinho (era branco, o papel de quem só lê) */
-    h += o ? '<button class="grande grava lu-gap" data-enviar-fila="' + esc(o.id) + '">Enviar ' + r.por[id] + ' de ' + esc(o.nome) + '</button>' :
+    h += o ? '<button class="grande grava lu-gap" data-enviar-fila="' + esc(o.id) + '">Enviar ' + n + oQue + '</button>' :
              '<p class="lu-mini">' + r.por[id] + ' de uma organização que este aparelho não reconhece agora — entre com o Google para enviar.</p>';
   });
   return h + '</div>';
 }
 /* G1 · a fila que vai é a da organização PEDIDA (`enviar(false, o)`), não a «do aparelho»: a base antiga envia a fila dela sem virar a organização do aparelho */
-function enviarFila_(id){
+function enviarFila_(id, depois){                                    /* `depois` = 'completo' (r1): o «Enviar e abrir o App completo» da porta */
   var o = achaOrg(id); if (!o) { toast('Não achei essa organização neste aparelho. Entre com o Google.'); return; }
   if (!o.historico && o.offline) mudar(function(d){ d.orgOffline = o.id; });
-  enviar(false, o);
+  enviar(false, o, depois);
 }
 function algoNoAparelho_(){
   var db = ler(); return !!(lsGet_(CH_LISTA) || lsGet_(CH_FILA_ORGS) || (db.fila || []).length || (db.recebidas || []).length || (db.cadastros && Object.keys(db.cadastros).length) || ultima || orgsDoLegado_().length);
@@ -1175,6 +1229,7 @@ function orgAtual(){
 function lerRetorno(){
   var h = location.hash; if (h.indexOf('#r=') !== 0) return;
   VOLTOU_DO_ENVIO = true;                                          /* H10-1031 · quem volta do «Sincronizar» não é perguntado de novo por onde entrar */
+  VOLTA_DESTINO = modoValido_(paramDaUrl(location.search, CH_MODO)) === 'completo' ? 'completo' : 'galpao';   /* r1 · quem enviou pela porta do App completo segue para ele */
   history.replaceState(null, '', location.pathname + location.search);
   sess('estoque_auto', 'tentou');                                  /* OFF5 · B6 · voltou do envio: o automático não tenta de novo nesta volta da rede */
   var r; try { r = JSON.parse(deB64url(h.slice(3))); } catch(e){ toast('O retorno do envio veio ilegível — nada foi marcado; envie de novo.'); return; }
@@ -1201,6 +1256,7 @@ function lerRetorno(){
     /* poda: só o JÁ ENVIADO sai, e só depois de 30 dias. Pendente nunca sai sozinho. */
     db.fila = db.fila.filter(function(i){ return i.estado !== 'enviado' || Date.now() - Date.parse(i.enviadoEm || i.quando) < 30 * 864e5; });
   });
+  ENVIO_LIMPO = gravou && !rec;                                    /* r1 · o que ficou esperando (origem, conta, tentar de novo) segue «guardado» e é contado por `filaDe_` */
   var daPrep = prepVolta_(r.org, chegouCad && gravou, !gravou);     /* B3 · a volta da 1ª preparação: confere o que ficou guardado e a tela da preparação diz o resultado */
   if (daPrep && !(r.resultados || []).length) return;               /* r1 · P3-1 · sem aviso flutuante por cima da preparação (ele dizia «preparado» antes de a tela dizer) */
   toast(!gravou ? 'O aparelho recusou guardar o retorno — confira o espaço livre.' :
@@ -1254,13 +1310,13 @@ function tentarDeNovo_(token){
 }
 
 /* ── ENVIO: navegação para o /exec da organização ─────────────────────────── */
-function enviar(soCadastros, orgEnvio){                              /* `orgEnvio` (opcional): a organização dona da fila pedida; sem ele, a organização do aparelho (`orgAtual`) */
+function enviar(soCadastros, orgEnvio, depois){                      /* `orgEnvio` (opcional): a organização dona da fila pedida; sem ele, a organização do aparelho (`orgAtual`) · `depois` = 'completo': a volta abre o App completo (r1) */
   var org = orgEnvio || orgAtual(), db = ler();
   if (!org) { toast('Entre com o Google para ver as organizações antes de enviar.'); return; }     /* sem lista nem organização com envio esperando: nada a enviar daqui */
   if (!org.offline) { toast(org.nome + ': o Estoque ainda não foi publicado — aguardando o app.'); return; }
   var pend = soCadastros ? [] : (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; });
   if (!navigator.onLine) { toast('Sem rede agora. Está tudo guardado no aparelho — envie quando o sinal voltar.'); return; }
-  var pacote = { volta: location.origin + location.pathname + juntaParam(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)), 'modo=galpao'),   /* P0 30/11 · a volta leva SEMPRE a organização: sem ela o aparelho do administrador caía no Painel com todas */ org: org.id, orgApp: org.orgApp || '', fuso: (db.cadastros && db.cadastros[org.id] && db.cadastros[org.id].fuso) || FUSO_PADRAO,
+  var pacote = { volta: location.origin + location.pathname + (depois === 'completo' ? '?org=' + encodeURIComponent(org.id) + '&modo=completo' : juntaParam(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)), 'modo=galpao')),   /* P0 30/11 · a volta leva SEMPRE a organização: sem ela o aparelho do administrador caía no Painel com todas */ org: org.id, orgApp: org.orgApp || '', fuso: (db.cadastros && db.cadastros[org.id] && db.cadastros[org.id].fuso) || FUSO_PADRAO,
                  fila: pend.map(function(i){ return { token:i.token, tipo:i.tipo, quando:i.quando, payload:i.payload }; }) };
   location.href = juntaParam(org.offline, 'modo=sincronizar') + '#f=' + b64url(JSON.stringify(pacote));
 }
@@ -2746,7 +2802,7 @@ function registrarSW(){
 function avisoSemSW(){
   if (SW_ESTADO.estado !== 'falhou' && SW_ESTADO.estado !== 'sem-suporte') return '';
   return '<div class="lu-caixa erro" id="aviso-sw"><b class="t">Sem o modo sem rede neste endereço</b>A lançadora funciona normalmente <b>com sinal</b>: escolher, abrir, copiar link, QR. ' +
-    'Receber, abrir e fechar <b>sem rede ficam fora</b> até a plataforma entregar o arquivo do modo sem rede. Nada a fazer por aqui: avise a Mandū.' + (SW_ESTADO.msg ? '<span style="display:block;margin-top:4px;font-size:12px">(' + esc(SW_ESTADO.msg) + ')</span>' : '') + '</div>';
+    'Receber, abrir e fechar <b>sem rede ficam fora</b> até a plataforma entregar o arquivo do modo sem rede. Nada a fazer por aqui: avise a Mandū.' + (SW_ESTADO.msg ? '<span class="lu-caixa-msg">(' + esc(SW_ESTADO.msg) + ')</span>' : '') + '</div>';
 }
 
 /* ── entrar numa organização ─────────────────────────────────────────────────────────────────────── */

@@ -1,5 +1,6 @@
 /* PRÉVIA PARA PRINT · H10-1031 · R5 · a porta dupla da entrada do SGO (02/12/2026): a tela da escolha «Galpão/Campo × App completo» nos estados
- * normal · aparelho que lembra (Galpão/Campo e App completo) · organização de Teste · sem sinal · com lançamento esperando envio.
+ * normal · aparelho que lembra (Galpão/Campo e App completo) · organização de Teste · sem sinal · com lançamento esperando envio (a escolha «Enviar e abrir o App completo» /
+ * «Abrir sem enviar» na própria porta) · fila sem sinal · fila na organização de Teste (o estado mais apertado da 1ª tela).
  *
  *   node scripts/previa-porta-sgo.js <pasta-de-saída> [outro-index.html]
  *
@@ -11,9 +12,15 @@
  * abaixo = toque), para o print de 390 px sair como no celular («Sugerido neste celular») e o de 1440 px como no computador («Sugerido neste computador»).
  * Grava também `ROTEIROS/<estado>.json` (passos do `prints.py` da skill webapp-mandu: 390 e 1440 px, tema claro, a página inteira e a 1ª tela, com o texto esperado
  * e as medidas do navegador: selo, rótulos e cores dos botões, pílulas, alvos de toque, fontes usadas, sobra horizontal). O estado normal sai também a 768 px (tablet).
+ * r1 (crítica de 02/12/2026) · DUAS TRAVAS NOVAS no `ok` de cada print:
+ *   · `fontesForaDaEscala` tem de vir vazio. A sonda é a de `scripts/sonda-porta.js` e lê TODO texto à vista da porta, a caixa da fila inclusive (a da 1ª rodada pulava a caixa e
+ *     deixou passar 15 e 17 px; o `teste-sonda-porta.js` roda a mesma sonda no Node e prova o vermelho sobre o `96efe38`);
+ *   · `botoesNa1aTela`: no print da 1ª tela do computador (largura ≥ 1080 px e janela de até 900 px de altura) os botões das duas portas, e o «Abrir sem enviar» quando existe,
+ *     acabam DENTRO da janela. No print de página inteira a janela tem a altura da página e a trava não se aplica (`null`).
  * Fotografar (fora do sandbox, o Chrome sem cabeça):
  *   for e in $(ls <pasta>/ROTEIROS | sed 's/.json//'); do python3 <skill>/scripts/prints.py <pasta>/$e.html <saida>/$e <pasta>/ROTEIROS/$e.json; done */
 const fs = require('fs'), path = require('path');
+const { SONDA_FONTES } = require('./sonda-porta.js');
 const REPO = path.resolve(__dirname, '..');
 const saida = process.argv[2], outro = process.argv[3];
 if (!saida) { console.error('uso: node scripts/previa-porta-sgo.js <pasta-de-saída> [outro-index.html]'); process.exit(2); }
@@ -34,16 +41,18 @@ const TRAVA = "enviar = function(){}; irAoPorteiro = function(){}; abrirAppCompl
    nenhum alvo de toque abaixo do piso (48 px no celular, 44 px acima de 768 px); o resto são números para quem lê o print */
 const MEDE = "var q = function(s){ return document.querySelector(s); }, T = function(s){ var e = q(s); return e ? e.innerText.replace(/\\s+/g, ' ').trim() : null; };" +
   " var cs = function(s){ var e = q(s); if (!e) return null; var c = getComputedStyle(e), r = e.getBoundingClientRect(); return { fundo: c.backgroundColor, letra: c.color, fonte: c.fontSize, larg: Math.round(r.width), alt: Math.round(r.height), topo: Math.round(r.top + scrollY), fim: Math.round(r.bottom + scrollY) }; };" +
-  " var fontes = {}; [].forEach.call(document.querySelectorAll('#porta-sgo *'), function(e){ if (e.closest('.lu-caixa') || e.closest('svg')) return; var txt = [].some.call(e.childNodes, function(n){ return n.nodeType === 3 && n.textContent.trim(); }); if (txt && e.getClientRects().length) fontes[getComputedStyle(e).fontSize] = 1; });" +
+  " " + SONDA_FONTES +
   " var piso = innerWidth < 768 ? 48 : 44, alvos = [].map.call(document.querySelectorAll('#porta-sgo a, #porta-sgo button, #porta-sgo label'), function(e){ var r = e.getBoundingClientRect(); return { quem: e.id || e.className, alt: Math.round(r.height), larg: Math.round(r.width) }; }).filter(function(a){ return a.alt > 0; });" +
   " var baixos = alvos.filter(function(a){ return a.alt < piso; }), selo = q('.pe-selo'), sp = selo ? selo.closest('section') : null, t = document.getElementById('tarja-teste'), sobra = document.documentElement.scrollWidth - innerWidth, cena = q('#esc-cena'), lem = document.getElementById('esc-lembrar');" +
-  " return { ok: !!q('#porta-galpao') && !!q('#porta-completo') && sobra <= 0 && !baixos.length, largura: innerWidth, alturaJanela: innerHeight, alturaPagina: document.documentElement.scrollHeight, sobraHorizontal: sobra, fundoDaPagina: getComputedStyle(document.body).backgroundColor," +
+  " var fimDe = function(s){ var e = q(s); return e ? Math.round(e.getBoundingClientRect().bottom + scrollY) : null; }, dobra = { galpao: fimDe('#porta-galpao'), completo: fimDe('#porta-completo'), semEnviar: fimDe('#porta-completo-sem-enviar'), janela: innerHeight }," +
+  " mede1a = innerWidth >= 1080 && innerHeight <= 900, na1a = [dobra.galpao, dobra.completo, dobra.semEnviar].every(function(v){ return v === null || v <= innerHeight; }), bcomp = q('#porta-completo'), raiz = q('#porta-sgo');" +
+  " return { ok: !!q('#porta-galpao') && !!q('#porta-completo') && sobra <= 0 && !baixos.length && !fontesFora.length && (!mede1a || na1a), largura: innerWidth, alturaJanela: innerHeight, alturaPagina: document.documentElement.scrollHeight, sobraHorizontal: sobra, fundoDaPagina: getComputedStyle(document.body).backgroundColor," +
   " barra: cs('#esc-barra'), app: T('.pe-quem strong'), organizacao: T('#esc-nome'), portal: T('#link-hub'), sair: T('#link-sair-aparelho'), pergunta: T('#esc-pergunta'), perguntaFonte: (cs('#esc-pergunta') || {}).fonte, frase: (cena && cena.offsetHeight) ? T('#esc-sub') : null," +
   " cena: cena && cena.offsetHeight ? { larg: cena.offsetWidth, alt: cena.offsetHeight } : null, selo: selo ? selo.innerText.trim() : null, seloNaPorta: sp ? sp.id : null," +
   " portaGalpao: cs('#sec-porta-galpao'), botaoGalpao: cs('#porta-galpao'), rotuloGalpao: T('#porta-galpao'), pilulaGalpao: T('#porta-galpao-rede')," +
-  " portaCompleto: cs('#sec-porta-completo'), botaoCompleto: cs('#porta-completo'), rotuloCompleto: T('#porta-completo'), pilulaCompleto: T('#porta-completo-rede'), semInternetNaPorta: T('#porta-completo-sem')," +
+  " portaCompleto: cs('#sec-porta-completo'), botaoCompleto: cs('#porta-completo'), rotuloCompleto: T('#porta-completo'), pilulaCompleto: T('#porta-completo-rede'), botaoCompletoDesligado: bcomp ? bcomp.getAttribute('aria-disabled') === 'true' : null, semEnviar: T('#porta-completo-sem-enviar'), notaSemEnviar: T('#porta-completo-nota'), estadoDaPorta: raiz ? raiz.className : null," +
   " lembrarMarcado: lem ? lem.checked : null, lembrado: T('#esc-lembrado'), ajudaLembrar: T('#esc-lembrar-txt'), trocarDepois: T('#esc-trocar-txt'), semInternet: T('#esc-sem-internet'), fila: T('#fila-esperando'), enviarFila: cs('[data-enviar-fila]'), rodape: T('#rodape-escolha')," +
-  " tarjaAltura: t && !t.hidden ? Math.round(t.getBoundingClientRect().height) : 0, tarjaTexto: t && !t.hidden ? t.innerText.trim() : null, fontesUsadas: Object.keys(fontes).sort(), pisoDeToque: piso, alvosAbaixoDoPiso: baixos, menorAlvo: alvos.length ? Math.min.apply(null, alvos.map(function(a){ return a.alt; })) : null };";
+  " tarjaAltura: t && !t.hidden ? Math.round(t.getBoundingClientRect().height) : 0, tarjaTexto: t && !t.hidden ? t.innerText.trim() : null, fontesUsadas: Object.keys(fontes).sort(), fontesForaDaEscala: fontesFora, botoesNa1aTela: mede1a ? na1a : null, fimDosBotoes: dobra, pisoDeToque: piso, alvosAbaixoDoPiso: baixos, menorAlvo: alvos.length ? Math.min.apply(null, alvos.map(function(a){ return a.alt; })) : null };";
 
 /* estado → { loja, sinal, espera (texto que tem de estar na tela), tablet (true = também o print de 768 px) } */
 const ESTADOS = {
@@ -52,7 +61,9 @@ const ESTADOS = {
   'porta-lembra-completo': { loja: aparelho(COOP, [], { modo: 'completo' }), sinal: true, espera: 'Continuar no App completo' },
   'porta-teste':           { loja: aparelho(TREINO), sinal: true, espera: 'treino, não vale para a oficial' },
   'porta-sem-sinal':       { loja: aparelho(COOP), sinal: false, espera: 'Sem internet agora' },
-  'porta-fila':            { loja: aparelho(COOP, [ESPERANDO]), sinal: true, espera: '1 lançamento esperando envio' }
+  'porta-fila':            { loja: aparelho(COOP, [ESPERANDO]), sinal: true, espera: 'Enviar e abrir o App completo' },
+  'porta-fila-sem-sinal':  { loja: aparelho(COOP, [ESPERANDO]), sinal: false, espera: 'Abre quando a internet voltar' },
+  'porta-fila-teste':      { loja: aparelho(TREINO, [ESPERANDO]), sinal: true, espera: 'Abrir sem enviar' }
 };
 fs.mkdirSync(path.join(saida, 'ROTEIROS'), { recursive: true });
 const linhas = [];
