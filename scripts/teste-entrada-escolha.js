@@ -4,11 +4,11 @@
  *   node scripts/teste-entrada-escolha.js <outro-index.html>    roda sobre outro arquivo (o «antes», para ver vermelho)
  *
  * Tobia (27/11): «precisava antes escolher entre App Galpão/Campo ou App Completo» · «no uso do Teste, pode ter uma tarja ou algo avisando que é Teste».
- *   1 · quem chega com a organização conhecida (aparelho que lembra, link `?org=`, a lista) vê as DUAS portas, do mesmo peso, cada uma com 1 linha; nada sai sozinho;
+ *   1 · quem chega com a organização conhecida (aparelho que lembra, link `?org=`, a lista) vê as DUAS portas (R5, 02/12/2026: a porta dupla aprovada; portão próprio em `teste-porta-sgo.js`); nada sai sozinho;
  *       QR COM lote segue direto à ficha; `?lista=1` segue na lista; a Beta segue como era;
  *   2 · «Galpão/Campo» segue o fluxo de antes (a preparação só começa DEPOIS do toque) e a aba não pergunta de novo; a volta do «Sincronizar» também não;
  *   3 · «App completo» abre o /exec pelo «Abrindo»; o «‹ voltar» e o Voltar do navegador devolvem a escolha; sem sinal, avisa e não grava nada;
- *   4 · A ESCOLHA É DADO: `?modo=galpao | completo` entra direto; «Lembrar neste aparelho» (desligado por padrão) grava a MESMA chave (`modo`) no aparelho;
+ *   4 · A ESCOLHA É DADO: `?modo=galpao | completo` entra direto; «Lembrar a escolha neste aparelho» (desligado por padrão) grava a MESMA chave (`modo`) no aparelho, mas o aparelho que lembra NÃO entra sozinho (D51 do sig-mandu, Tobia 30/11: «Eu queria tirar o automático»): mostra «Continuar no …»;
  *       valor estranho é ignorado; a URL ganha do aparelho; «Sair deste aparelho» esquece;
  *   5 · do Início há volta À VISTA para a escolha, no topo (antes do «Sincronizar» e da preparação);
  *   6 · a tarja «Teste»: ambiente ≠ produção OU nome com «teste» (sem caixa, sem acento), em toda tela da organização (escolha, Início, formulários, «Abrindo», sub-lançadora);
@@ -51,9 +51,9 @@ async function roda(indexTxt) {
   { const P = await abre({ loja: guardada(UMA, db(ORG)) }); const h = P.html();
     eq('1 · aparelho que lembra a organização (com os cadastros): a carga para na ESCOLHA dela, não no Início', [tela(P), P.run('TELA.org'), /id="btn-receber"/.test(h)], ['escolha', ORG, false]);
     ok(/id="esc-nome">Cooperativa Exemplo</.test(h), '1 · a tela diz o nome da organização');
-    const pg = /<button class="([^"]*)" id="porta-galpao" data-modo="galpao">([^<]*)<\/button>/.exec(h) || [], pc = /<button class="([^"]*)" id="porta-completo" data-modo="completo"[^>]*>([^<]*)<\/button>/.exec(h) || [];
-    eq('1 · duas portas, com os componentes que a lançadora já tinha e do MESMO peso (a mesma classe)', [pg[1], pc[1], pg[2], pc[2]], ['grande qr', 'grande qr', 'Galpão/Campo', 'App completo']);
-    ok(/id="porta-galpao-txt"[^>]*>[^<]*galpão[^<]*sem sinal[^<]*<\/p>/i.test(h) && /id="porta-completo-txt"[^>]*>[^<]*relatórios[^<]*internet[^<]*<\/p>/i.test(h), '1 · cada porta diz em 1 linha para que serve (lançar sem sinal · cadastros, análises e relatórios, com internet)');
+    const pg = /<button type="button" class="([^"]*)" id="porta-galpao" data-modo="galpao"><span>([^<]*)<\/span>/.exec(h) || [], pc = /<button type="button" class="([^"]*)" id="porta-completo" data-modo="completo"><span>([^<]*)<\/span>/.exec(h) || [];
+    eq('1 · duas portas (R5, 02/12/2026: a porta dupla aprovada tomou o lugar das duas lajes iguais), cada uma com o botão do MESMO componente', [pg[1], pc[1], pg[2], pc[2]], ['pe-bt', 'pe-bt', 'Entrar no Galpão/Campo', 'Abrir o App completo']);
+    ok(/id="porta-galpao-txt">[^<]*trabalho do dia[^<]*<\/p>/i.test(h) && /id="porta-galpao-rede">(?:<svg[\s\S]*?<\/svg>)?Funciona sem internet<\/p>/.test(h) && /id="porta-completo-txt">[^<]*gestão[^<]*<\/p>/i.test(h) && /id="porta-completo-rede">(?:<svg[\s\S]*?<\/svg>)?Precisa de internet<\/p>/.test(h), '1 · cada porta diz para que serve e se precisa de internet (R5: «Funciona sem internet» · «Precisa de internet»)');
     ok(h.indexOf('id="porta-galpao"') < h.indexOf('id="porta-completo"') && !/id="prep"/.test(h), '1 · Galpão/Campo vem primeiro; nada de preparação por baixo da pergunta');
     P.avanca(60000);
     eq('1 · e, com a pergunta na tela, nada sai sozinho nem depois de 60 s', [P.nav.length, tela(P)], [0, 'escolha']); }
@@ -109,9 +109,9 @@ async function roda(indexTxt) {
     P.el('porta-completo').onclick(); P.el('abrindo-cancelar').onclick(); P.avanca(5000);
     eq('3 · «‹ voltar» no «Abrindo»: devolve a escolha e cancela a ida', [tela(P), P.nav.length], ['escolha', 0]); }
   { const P = await abre({ onLine: false, loja: guardada(UMA, db(ORG)) });
-    ok(/class="pill off" id="pill-rede">sem rede</.test(P.html()), '3 · sem sinal a escolha diz «sem rede»');
+    ok(/<p class="pe-aviso" id="esc-sem-internet" role="status">/.test(P.html()) && /<b>Sem internet agora\.<\/b>/.test(P.html()), '3 · sem sinal a porta diz «Sem internet agora» (R5: o aviso tomou o lugar da pílula «sem rede»)');
     P.el('esc-lembrar').checked = true; P.el('porta-completo').onclick(); P.avanca(5000);
-    eq('3 · «App completo» sem sinal: avisa, fica na escolha, não navega e NÃO grava o «lembrar»', [tela(P), P.nav.length, /só abre com sinal/.test(P.el('toast').textContent), 'modo' in P.loja], ['escolha', 0, true, false]);
+    eq('3 · «App completo» sem sinal: avisa, fica na escolha, não navega e NÃO grava o «lembrar»', [tela(P), P.nav.length, /só abre com internet/.test(P.el('toast').textContent), 'modo' in P.loja], ['escolha', 0, true, false]);
     P.el('porta-galpao').onclick();
     ok(tela(P) === 'inicio' && /id="btn-receber"/.test(P.html()), '3 · e o Galpão/Campo segue abrindo sem sinal'); }
   });
@@ -129,22 +129,24 @@ async function roda(indexTxt) {
   { const P = await abre({ search: '?org=' + ORG + '&modo=sincronizar', loja: guardada(UMA, db(ORG)) });
     eq('4 · `modo` com valor que não é dos dois: ignorado, pergunta', tela(P), 'escolha'); }
   { const P = await abre({ loja: guardada(UMA, db(ORG)) });
-    ok(/<input type="checkbox" id="esc-lembrar"><span>Lembrar esta escolha neste aparelho<\/span>/.test(P.html()), '4 · «Lembrar esta escolha neste aparelho» existe e nasce DESMARCADO (r1 · m6: o texto diz que guarda a escolha)');
+    ok(/<input type="checkbox" id="esc-lembrar"><span>Lembrar a escolha neste aparelho<\/span>/.test(P.html()), '4 · «Lembrar a escolha neste aparelho» (o texto aprovado na R5) existe e nasce DESMARCADO');
     P.el('esc-lembrar').checked = true; P.el('porta-galpao').onclick();
     eq('4 · marcado + «Galpão/Campo»: grava a mesma chave estável no aparelho (`modo=galpao`)', P.loja.modo, 'galpao');
-    const Q = await abre({ loja: Object.assign({}, P.loja) });
-    eq('4 · e a próxima abertura (outra aba) entra direto, sem perguntar', [tela(Q), /id="btn-receber"/.test(Q.html())], ['inicio', true]);
-    Q.el('volta-escolha').onclick();
-    ok(tela(Q) === 'escolha' && /<input type="checkbox" id="esc-lembrar" checked>/.test(Q.html()), '4 · voltando à escolha, a caixa aparece marcada (o aparelho lembra)');
+    const Q = await abre({ loja: Object.assign({}, P.loja) }); Q.avanca(60000);
+    /* D51 do sig-mandu (= D131 do Lab = N, Tobia 30/11: «Eu queria tirar o automático, pode deixar o botão conforme já aprovado!») · o aparelho que lembra NÃO entra mais sozinho */
+    eq('4 · D51: a próxima abertura (outra aba) NÃO entra sozinha: fica na porta, com «Continuar no Galpão/Campo», e 60 s depois nada navegou', [tela(Q), /id="btn-receber"/.test(Q.html()), /<span>Continuar no Galpão\/Campo<\/span>/.test(Q.html()), Q.nav.length], ['escolha', false, true, 0]);
+    ok(/<input type="checkbox" id="esc-lembrar" checked>/.test(Q.html()), '4 · na porta, a caixa aparece marcada (o aparelho lembra)');
     Q.el('esc-lembrar').checked = false; Q.el('porta-galpao').onclick();
-    eq('4 · desmarcar e escolher de novo apaga a chave do aparelho', 'modo' in Q.loja, false); }
+    eq('4 · desmarcar e escolher de novo apaga a chave do aparelho (e o toque entra)', ['modo' in Q.loja, tela(Q)], [false, 'inicio']); }
   { const P = await abre({ loja: guardada(UMA, db(ORG)) });
     P.el('esc-lembrar').checked = true; P.el('porta-completo').onclick();
     eq('4 · marcado + «App completo» (com sinal): grava `modo=completo`', P.loja.modo, 'completo');
-    const Q = await abre({ loja: Object.assign({}, P.loja) });
-    eq('4 · a próxima abertura vai ao «Abrindo» sozinha (com o «‹ voltar» à vista)', [tela(Q), /id="abrindo-cancelar">‹ voltar</.test(Q.html())], ['abrindo', true]);
-    Q.avanca(2499); eq('4 · esse «Abrindo» que começa sozinho espera 2,5 s (dá para ler e tocar «‹ voltar»): aos 2,499 s nada saiu', Q.nav.length, 0);
-    Q.avanca(1); eq('4 · e aos 2,5 s vai ao /exec', Q.nav, [exec(UNICO) + '/' + ORG]);
+    const Q = await abre({ loja: Object.assign({}, P.loja) }); Q.avanca(60000);
+    eq('4 · D51: com «App completo» lembrado a próxima abertura fica na porta (o «Abrindo» não começa mais sozinho); 60 s depois nada saiu, e o botão diz «Continuar no App completo»', [tela(Q), Q.nav.length, /<span>Continuar no App completo<\/span>/.test(Q.html())], ['escolha', 0, true]);
+    Q.el('esc-lembrar').checked = true; Q.el('porta-completo').onclick();   /* o dublê não lê o HTML: a caixa fica como a tela a desenhou (marcada) */
+    eq('4 · o TOQUE em «Continuar no App completo» abre o «Abrindo» (com o «‹ voltar» à vista)', [tela(Q), /id="abrindo-cancelar">‹ voltar</.test(Q.html())], ['abrindo', true]);
+    Q.avanca(899); eq('4 · … que espera 0,9 s: aos 0,899 s nada saiu', Q.nav.length, 0);
+    Q.avanca(1); eq('4 · e aos 0,9 s vai ao /exec', Q.nav, [exec(UNICO) + '/' + ORG]);
     const L = await abre({ search: '?lista=1', loja: Object.assign({}, P.loja) });
     L.el('sel-geral').value = ORG; L.run('ligarGeral()'); L.el('btn-abrir-geral').onclick(); L.avanca(5000);
     eq('4 · pela lista («Trocar de organização») o «lembrar» não entra sozinho: a pessoa veio escolher', [tela(L), L.nav.length], ['escolha', 0]);
@@ -152,8 +154,8 @@ async function roda(indexTxt) {
     eq('4 · a mesma abertura SEM sinal: fica na escolha (dá para entrar no Galpão/Campo) e não navega', [tela(R), R.nav.length, /id="porta-galpao"/.test(R.html())], ['escolha', 0, true]);
     const S = await abre({ search: '?modo=galpao', loja: Object.assign({}, P.loja) });
     eq('4 · a URL ganha do aparelho: `?modo=galpao` com `completo` lembrado entra no Galpão/Campo', tela(S), 'inicio');
-    const T = await abre({ loja: Object.assign({}, P.loja) }); T.el('abrindo-cancelar').onclick(); T.run("irPara('?painel=x', { nome:'painel' })"); T.voltarDoAparelho(); T.avanca(5000);
-    eq('4 · cancelou o «Abrindo», foi a outra tela e tocou o Voltar do aparelho: a página não dispara o app de novo sozinha (só a carga dispara)', [tela(T), T.nav.length], ['escolha', 0]); }
+    const T = await abre({ search: '?org=' + ORG + '&modo=completo', loja: guardada(UMA, db(ORG)) }); T.el('abrindo-cancelar').onclick(); T.run("irPara('?painel=x', { nome:'painel' })"); T.voltarDoAparelho(); T.avanca(5000);
+    eq('4 · `?modo=completo` (o único «Abrindo» que ainda começa sozinho): cancelou, foi a outra tela e tocou o Voltar do aparelho: a página não dispara o app de novo sozinha (só a carga dispara)', [tela(T), T.nav.length], ['escolha', 0]); }
   { const P = await abre({ sessao: { modo: 'galpao' }, loja: guardada(UMA, Object.assign({ modo: 'galpao' }, db(ORG))) });
     P.run('limparAparelho_(ler(), false)');
     eq('4 · «Sair deste aparelho» esquece o modo (no aparelho e na aba)', ['modo' in P.loja, 'modo' in P.sessao], [false, false]); }
@@ -228,18 +230,17 @@ async function roda(indexTxt) {
   const M = [
     ['o link `?org=` volta a entrar sem perguntar', "    if (querEscolha_(oo)) { rotaDaEscolha_(oo, true); return; }", "    "],
     ['o aparelho que lembra a organização volta a entrar sem perguntar', "var oa = orgAtual(); if (querEscolha_(oa)) rotaDaEscolha_(oa, false); }", "var oa = orgAtual(); if (false) rotaDaEscolha_(oa, false); }"],
-    ['as portas ficam de peso diferente', "'<button class=\"grande qr\" id=\"porta-completo\"", "'<button class=\"grande sec\" id=\"porta-completo\""],
-    ['a porta perde a linha que diz para que serve', "'<p class=\"lu-sub\" id=\"porta-completo-txt\" style=\"margin:8px 0 0\">Cadastros, análises e relatórios. Precisa de internet.</p>'", "''"],
+    ['o botão de uma porta sai do componente das portas', "function bt(m, rot){ return '<button type=\"button\" class=\"pe-bt\" id=\"porta-' + m", "function bt(m, rot){ return '<button type=\"button\" class=\"' + (m === 'completo' ? 'grande sec' : 'pe-bt') + '\" id=\"porta-' + m"],
+    ['a porta perde a linha que diz para que serve', "'<p class=\"pe-para\" id=\"porta-completo-txt\">Para cuidar da gestão, com tudo à mão.</p>' +", "'' +"],
     ['«lembrar» nasce ligado (grava o modo sem a pessoa pedir)', "  lembrarModo_(modo, lembrar); entrarNoGalpao_(o);", "  lembrarModo_(modo, true); entrarNoGalpao_(o);"],
     ['a caixa «lembrar» não grava nada', "function lembrarModo_(modo, lembrar){ try { if (lembrar) localStorage.setItem(CH_MODO, modo);", "function lembrarModo_(modo, lembrar){ try { if (false) localStorage.setItem(CH_MODO, modo);"],
     ['`?modo=` na URL é ignorado', "  return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO)", "  return (sess(CH_MODO)"],
     ['qualquer valor de `modo` passa a valer', "return MODOS.indexOf(v) >= 0 ? v : ''; }", "return v ? 'galpao' : ''; }"],
     ['a aba esquece a escolha (a volta pergunta de novo)', "mudar(function(d){ d.orgOffline = o.id; }); sess(CH_MODO, 'galpao'); paraOInicio_(); }", "mudar(function(d){ d.orgOffline = o.id; }); paraOInicio_(); }"],
     ['a volta do «Sincronizar» cai na pergunta', "  if (VOLTOU_DO_ENVIO) return 'galpao';\n", ""],
-    ['«App completo» sem sinal grava o «lembrar»', "    if (!navigator.onLine) { toast('Sem sinal agora. O app completo só abre com sinal.'); return; }   /* sem sinal nada é gravado: a pergunta fica na tela */\n", ""],
-    ['o «completo» lembrado dispara de novo no Voltar interno', "  if (m === 'completo' && PRIMEIRA_ROTA && !filaDe_(o)", "  if (m === 'completo' && !filaDe_(o)"],
-    ['o «completo» lembrado sai em 0,9 s (não dá para se arrepender)', "var ABRINDO_MS = 900, ABRINDO_LEMBRADO_MS = 2500;", "var ABRINDO_MS = 900, ABRINDO_LEMBRADO_MS = 900;"],
-    ['a lista entra sozinha pelo modo lembrado', "    var m = modoDeEntrada_(true); ", "    var m = modoDeEntrada_(); "],
+    ['«App completo» sem sinal grava o «lembrar»', "    if (!navigator.onLine) { toast('Sem internet agora. O App completo só abre com internet.'); return; }   /* sem internet nada é gravado: a pergunta fica na tela */\n", ""],
+    ['o `?modo=completo` dispara de novo no Voltar interno', "  if (m === 'completo' && PRIMEIRA_ROTA && !filaDe_(o)", "  if (m === 'completo' && !filaDe_(o)"],
+    ['D51 · o modo lembrado volta a entrar sozinho (o automático que o Tobia tirou)', "  return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO) === 'galpao' ? 'galpao' : '');", "  return modoValido_(paramDaUrl(location.search, CH_MODO)) || (sess(CH_MODO) === 'galpao' ? 'galpao' : '') || modoLembrado_();"],
     ['o «Abrindo» volta para a lista, não para a escolha', "var o = TELA.de === 'escolha' ? achaOrg(TELA.org) : null; clearTimeout(entrar._t);", "var o = null; clearTimeout(entrar._t);"],
     ['a volta à escolha some do topo do Início', "(querEscolha_(org0) ? '<p class=\"lu-aviso\" id=\"p-volta-escolha\"", "(false ? '<p class=\"lu-aviso\" id=\"p-volta-escolha\""],
     ['a Beta passa a ter a pergunta', "!o.pendente && o.ambiente !== 'beta'); }", "!o.pendente); }"],

@@ -10,8 +10,8 @@
  *   G2 · a tarja «Teste» em UMA linha: «TESTE · treino, não vale para a oficial» (36 px no celular; eram 64).
  *   G3 · Receber · Abrir · Fechar logo abaixo do «Ler QR», SÓ no celular (< 768 px); o quadro «No galpão agora» desce; o tablet fica como estava.
  *   G4 · «retrato de …» vira «dados de …», com a FAIXA DE ESTADO separada do «Sincronizar» (I3): «1 guardado · sem sinal: vai quando houver» acima do botão; o botão só age.
- * Do pacote: I2 · «Tentar de novo» dentro do aviso vermelho «NÃO guardou» (Receber, Abrir, Fechar) · E1 · a escolha diz «Este aparelho abre direto no App completo · Esquecer»
- *   quando o aparelho lembra o modo · E2 · o rodapé da escolha numa linha só («Instalar · Portal Mandū») e «Sair deste aparelho» separado, abaixo.
+ * Do pacote: I2 · «Tentar de novo» dentro do aviso vermelho «NÃO guardou» (Receber, Abrir, Fechar) · E1 · a escolha diz «Este aparelho lembra o App completo. Esquecer» (texto da R5 + D51, 02/12: nada abre sozinho)
+ *   quando o aparelho lembra o modo · E2 · «Sair deste aparelho» à parte dos outros links (R5, 02/12: «Portal Mandū» e «Sair deste aparelho» nas duas pontas da barra da porta; o rodapé fica com «Instalar o ícone»).
  * CRÍTICA r1 (crítico independente, 30/11/2026; Início 26 → 32, escolha 27 → 29) · 3 consertos, cada um com asserts e mutante aqui (seções r1-1, r1-2, r1-3):
  *   r1-1 (M1) · dados com mais de 6 h: a pílula «dados de …» fica âmbar e diz «antigos: toque em «Sincronizar»». Só avisa: o P0 de 30/11 tirou a ida automática e ela não volta.
  *   r1-2 (M2) · a faixa de estado e o «Sincronizar» ficam num grupo preso só (`#sync-grupo`): a contagem «N guardado» segue à vista ao rolar.
@@ -81,8 +81,8 @@ async function roda(indexTxt) {
     ok(pri.fundo === MARINHO && pri.letra === 'FFFFFF', 'G5 · no painel e no QR de instalação o principal só lê ou abre: marinho');
     const B = botoesGrandes(), grava = Object.keys(B).filter(id => B[id].some(c => /\bgrava\b/.test(c))).sort();
     eq('G5 · quem veste o laranja (`.grava`) é quem grava, e só: Guardar (Receber, Abrir, Fechar), «Fechar esta operação» e «Usar num Abrir»', [grava, (B['btn-guardar'] || []).length, (B['btn-guardar'] || []).every(c => /\bgrava\b/.test(c))], [['btn-fechar-op', 'btn-guardar', 'btn-usar-abrir'], 3, true]);
-    const LE = ['porta-galpao', 'porta-completo', 'btn-abrir-geral', 'prep-comecar', 'btn-entrar-porteiro', 'sub-abrir', 'btn-lerqr'];
-    eq('G5 · quem lê ou abre NÃO veste o laranja: «Galpão/Campo», «App completo», «Continuar», «Começar», «Entrar com o Google», «Abrir o Estoque», «Ler QR/Ler outro»', LE.map(id => !!B[id] && B[id].every(c => !/\bgrava\b/.test(c))), LE.map(() => true));
+    const LE = ['btn-abrir-geral', 'prep-comecar', 'btn-entrar-porteiro', 'sub-abrir', 'btn-lerqr'];   /* as duas portas saíram daqui em 02/12 (R5): não são mais `.grande`; a regra delas está logo abaixo */
+    eq('G5 · quem lê ou abre NÃO veste o laranja: «Continuar», «Começar», «Entrar com o Google», «Abrir o Estoque», «Ler QR/Ler outro»', LE.map(id => !!B[id] && B[id].every(c => !/\bgrava\b/.test(c))), LE.map(() => true));
     ok(css.indexOf('.grande.grava{') > 0 && css.indexOf('.grande:disabled{') > css.indexOf('.grande.grava{'), 'G5 · a regra do desligado vem depois da do laranja (botão desligado não parece pronto para gravar)');
     { const P = await abre({ loja: LOJA([]) }), h = P.inicio(), tile = id => (new RegExp('<button class="([^"]*)" id="' + id + '"').exec(h) || [])[1];
       eq('G5 · no Início do celular: «Ler QR» marinho (`.qr-grande`), Receber laranja; Abrir e Fechar sem nada esperando ficam brancos', [tile('btn-lerqr'), tile('btn-receber'), tile('btn-abrir'), tile('btn-fechar')], ['qr-grande', 'ac prim', 'ac', 'ac']);
@@ -94,7 +94,7 @@ async function roda(indexTxt) {
       P.run("TELA = { nome:'receber', form:{ itens:[{ familia:'F1', nome:'Família Exemplo 1', kg:'5' }], busca:'', comunidade:'C1', produto:'Produto Exemplo', obs:'' } }; render();");
       ok(/<button class="grande grava" id="btn-guardar"/.test(P.html()), 'G5 · no Receber, «Guardar no aparelho» é laranja com letra marinho'); }
     { const P = await abre({ escolha: true, onLine: true }), h = P.html();
-      eq('G5 · na escolha, as duas portas são marinho (abrem)', [P.run('TELA.nome'), /<button class="grande qr" id="porta-galpao"/.test(h), /<button class="grande qr" id="porta-completo"/.test(h)], ['escolha', true, true]); }
+      eq('G5 · na escolha (R5, 02/12: a porta dupla aprovada), as portas abrem e NÃO vestem o laranja: Galpão/Campo com botão creme, App completo com botão na cor do programa', [P.run('TELA.nome'), /<button type="button" class="pe-bt" id="porta-galpao"/.test(h), /<button type="button" class="pe-bt" id="porta-completo"/.test(h), /class="[^"]*\bgrava\b[^"]*" id="porta-/.test(h), prop(decl(rs, '.pe-galpao .pe-bt'), 'background'), prop(decl(rs, '.pe-completo .pe-bt'), 'background')], ['escolha', true, true, false, 'var(--creme)', 'var(--prog)']); }
     { const P = await abre({ largura: 768, altura: 1024 }), h = P.inicio();
       eq('G5 · no tablet a mesma regra: Receber laranja, «Ler QR» marinho', [/<button class="ac prim" id="btn-receber">/.test(h), /<button class="ac qr" id="btn-lerqr">/.test(h)], [true, true]); }
   });
@@ -193,7 +193,7 @@ async function roda(indexTxt) {
     const P = await abre({ escolha: true, onLine: true }), h = P.html();
     const caixa = (/<div class="lu-caixa" id="fila-esperando">([\s\S]*?)<\/div>/.exec(h) || ['', ''])[1], bt = (/<button class="([^"]*)" data-enviar-fila="org-teste-a">([^<]*)<\/button>/.exec(caixa) || []);
     eq('r1-3 · na escolha com lançamento esperando, «Enviar 1 de …» é laranja com letra marinho (`.grande.grava`), dentro da caixa da fila', [P.run('TELA.nome'), bt[1], bt[2]], ['escolha', 'grande grava lu-gap', 'Enviar 1 de Organização A']);
-    eq('r1-3 · as portas seguem marinho: só o que grava ficou laranja', [/<button class="grande qr" id="porta-galpao"/.test(h), /<button class="grande qr" id="porta-completo"/.test(h), (h.match(/class="grande grava/g) || []).length], [true, true, 1]);
+    eq('r1-3 · as portas não vestem o laranja (R5: creme e cor do programa): só o que grava ficou laranja', [/<button type="button" class="pe-bt" id="porta-galpao"/.test(h), /<button type="button" class="pe-bt" id="porta-completo"/.test(h), (h.match(/class="grande grava/g) || []).length], [true, true, 1]);
     ok(/<button class="grande grava lu-gap" data-enviar-fila="org-teste-a">/.test(String(P.run('filaHtml_()'))) && /\[data-enviar-fila\]/.test(js), 'r1-3 · a mesma caixa serve a lista de organizações (uma função só, `filaHtml_`) e o toque segue ligado pelo `data-enviar-fila`');
     const k = cores('.grande.grava'), cx = hexDe(rs, prop(decl(rs, '.lu-caixa'), 'background'));
     ok(contraste(k.letra, k.fundo) >= 4.5 && k.fundo !== cx, 'r1-3 · letra #' + k.letra + ' sobre #' + k.fundo + ' = ' + virg(contraste(k.letra, k.fundo)) + ' : 1, e o botão se destaca do creme da caixa (#' + cx + ')');
@@ -227,13 +227,13 @@ async function roda(indexTxt) {
   /* E1 · a escolha diz o que o aparelho lembra */
   await secao('E1', async () => {
     const P = await abre({ escolha: true, onLine: true, loja: LOJA([item('tk-1', 'guardado')], CAD(), UMA, { modo: 'completo' }) }), h = P.html();
-    const linha = h2 => vis((/<p class="lu-lembrado" id="esc-lembrado">([\s\S]*?)<\/p>/.exec(h2) || ['', ''])[1]);
-    eq('E1 · o aparelho lembra «App completo» (e tem lançamento esperando, então não abre sozinho): a escolha diz o que ele lembra, com «Esquecer»', [P.run('TELA.nome'), linha(h)], ['escolha', 'Este aparelho abre direto no App completo · Esquecer']);
-    ok(h.indexOf('id="esc-nome"') < h.indexOf('id="esc-lembrado"') && h.indexOf('id="esc-lembrado"') < h.indexOf('id="esc-pergunta"') && /<button class="lu-linkpeq" id="esc-esquecer">Esquecer<\/button>/.test(h), 'E1 · a linha vem sob o nome da organização, antes das portas, e o «Esquecer» é um botão com 44 px de alvo (`.lu-linkpeq`)');
+    const linha = h2 => vis((/<p class="pe-ajuda pe-lembrado" id="esc-lembrado">([\s\S]*?)<\/p>/.exec(h2) || ['', ''])[1]);
+    eq('E1 · o aparelho lembra «App completo»: a porta diz o que ele lembra, com «Esquecer» (R5 + D51, 02/12: não diz mais «abre direto», porque nada abre sozinho)', [P.run('TELA.nome'), linha(h)], ['escolha', 'Este aparelho lembra o App completo . Esquecer']);
+    ok(/<\/label><p class="pe-ajuda pe-lembrado" id="esc-lembrado">/.test(h) && h.indexOf('id="esc-nome"') < h.indexOf('id="esc-lembrado"') && /<button type="button" class="pe-link" id="esc-esquecer">Esquecer<\/button>/.test(h) && px(decl(rs, '.pe-link'), 'min-height') >= 44, 'E1 · a linha vem junto da caixa «Lembrar» (R5: no meio das duas portas) e o «Esquecer» é um botão com ' + px(decl(rs, '.pe-link'), 'min-height') + ' px de alvo (`.pe-link`)');
     P.el('esc-esquecer').onclick();
-    eq('E1 · «Esquecer» apaga o modo lembrado: a linha some, a caixa «Lembrar» desmarca e a tela avisa', [P.loja.modo === undefined, /id="esc-lembrado"/.test(P.html()), /id="esc-lembrar" checked/.test(P.html()), /volta a perguntar/.test(P.el('toast').textContent), P.run('TELA.nome')], [true, false, false, true, 'escolha']);
+    eq('E1 · «Esquecer» apaga o modo lembrado: a linha some, a caixa «Lembrar» desmarca e a tela avisa', [P.loja.modo === undefined, /id="esc-lembrado"/.test(P.html()), /id="esc-lembrar" checked/.test(P.html()), /não lembra mais/.test(P.el('toast').textContent), P.run('TELA.nome')], [true, false, false, true, 'escolha']);
     const G = await abre({ onLine: true, loja: LOJA([], CAD(), UMA, { modo: 'galpao' }) }); G.run('paraAEscolha_(orgAtual())');
-    eq('E1 · lembrando «Galpão/Campo», a linha diz Galpão/Campo', linha(G.html()), 'Este aparelho abre direto no Galpão/Campo · Esquecer');
+    eq('E1 · lembrando «Galpão/Campo», a linha diz Galpão/Campo', linha(G.html()), 'Este aparelho lembra o Galpão/Campo . Esquecer');
     const N = await abre({ escolha: true, onLine: true });
     eq('E1 · sem nada lembrado: sem a linha', [N.run('TELA.nome'), /id="esc-lembrado"/.test(N.html())], ['escolha', false]);
   });
@@ -241,16 +241,14 @@ async function roda(indexTxt) {
   /* E2 · o rodapé da escolha */
   await secao('E2', async () => {
     const P = await abre({ escolha: true, onLine: true }), h = P.html();
-    const rod = (/<p class="lu-aviso lu-centro" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1];
-    eq('E2 · o rodapé da escolha é UMA linha: «Instalar · Portal Mandū»', [vis(rod), (h.match(/id="link-hub"/g) || []).length, /id="sub-inst"/.test(rod), /id="link-hub"/.test(rod)], ['Instalar · Portal Mandū ›', 1, true, true]);
-    const hub = String(P.run('hubHtml(achaOrg(TELA.org))')), a = (/<a class="lu-linkpeq" id="link-hub" href="[^"]*">Portal Mandū ›<\/a>/.exec(hub) || [''])[0];
-    ok(!!a && rod.indexOf(a) >= 0 && /href="https:\/\/mandu-apps\.lp\.agentesamanda\.com\/hub\/\?/.test(a), 'E2 · o «Portal Mandū» da linha é o mesmo link do `hubHtml` (o do Início): ' + a.replace(/<[^>]*>/g, '') + ' → ' + (/href="([^"]*)"/.exec(a) || [])[1]);
-    const sair = /<p class="lu-aviso lu-centro lu-sair-sep" id="p-sair-aparelho"><button class="lu-linkpeq" id="link-sair-aparelho" data-sair="1">Sair deste aparelho<\/button><\/p>/.exec(h);
-    ok(!!sair && sair.index > h.indexOf('id="rodape-escolha"') && !/link-sair-aparelho/.test(rod), 'E2 · «Sair deste aparelho» fica à parte, DEPOIS do rodapé, no parágrafo dele (`.lu-sair-sep`)');
-    const sep = decl(rs, '.lu-sair-sep');
-    ok(/border-top:[^;]*solid/.test(sep) && parseFloat(prop(sep, 'margin-top')) >= 16, 'E2 · separado de verdade: um fio em cima e ' + parseFloat(prop(sep, 'margin-top')) + ' px de respiro (os outros links têm 12)');
+    const barra = (/<header class="pe-barra" id="esc-barra">([\s\S]*?)<\/header>/.exec(h) || ['', ''])[1], rod = (/<p class="pe-rodape" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1];
+    /* R5 (02/12/2026, desenho aprovado): «Portal Mandū» e «Sair deste aparelho» saíram do rodapé e moram na barra da porta, um em cada ponta; o que a Mesa r5 pediu segue valendo: um link só para o Portal e o «Sair» à parte dos outros */
+    eq('E2 · a barra da porta: «Portal Mandū» · o app e a organização · «Sair deste aparelho»; o rodapé é UMA linha («Instalar o ícone»)', [vis(barra), vis(rod), (h.match(/id="link-hub"/g) || []).length, /id="link-hub"/.test(barra), /id="sub-inst"/.test(rod)], ['Portal Mandū Operação Organização A Sair deste aparelho', 'Instalar o ícone', 1, true, true]);
+    const hub = String(P.run('hubHtml(achaOrg(TELA.org))')), href = (/href="([^"]*)"/.exec(hub) || [])[1] || '', a = (/<a class="pe-barra-bt" id="link-hub" href="([^"]*)">/.exec(barra) || [])[1] || '';
+    ok(!!a && a === href && /^https:\/\/mandu-apps\.lp\.agentesamanda\.com\/hub\/\?/.test(a), 'E2 · o «Portal Mandū» da barra abre o mesmo endereço do `hubHtml` (o do Início) → ' + a);
+    ok(/<button type="button" class="pe-barra-bt" id="link-sair-aparelho" data-sair="1" aria-label="Sair deste aparelho">/.test(barra) && barra.indexOf('id="link-hub"') < barra.indexOf('id="esc-nome"') && barra.indexOf('id="esc-nome"') < barra.indexOf('id="link-sair-aparelho"') && !/link-sair-aparelho|data-sair/.test(rod), 'E2 · «Sair deste aparelho» segue À PARTE dos outros: na ponta oposta da barra, com a organização no meio (era abaixo de um fio, no rodapé)');
     P.run("TELA.instrucao = false;"); P.el('sub-inst').onclick();
-    eq('E2 · «Instalar» segue abrindo a instrução de instalar', P.run('TELA.instrucao'), true);
+    eq('E2 · «Instalar o ícone» segue abrindo a instrução de instalar', P.run('TELA.instrucao'), true);
     const I = await abre({ onLine: true });
     ok(/id="link-sair-aparelho"/.test(I.inicio()) && !/lu-sair-sep/.test(I.html()), 'E2 · o rodapé do Início não mudou nesta rodada');
   });
@@ -294,11 +292,11 @@ async function roda(indexTxt) {
     ['I2 · o Fechar volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardarFechar); return; }", "Anote no papel.', true); return; }"],
     ['I2 · «Tentar de novo» fecha o aviso e não repete o gesto', 'fecharToast_(); denovo(); } : null;', 'fecharToast_(); } : null;'],
     ['I2 · o «Fechar» de verdade some do aviso', "if (f) f.onclick = function(ev){ if (ev && ev.stopPropagation) ev.stopPropagation(); fecharToast_(); };", "if (f) f.onclick = null;"],
-    ['E1 · a escolha não diz mais o que o aparelho lembra', "  if (lemb) h += '<p class=\"lu-lembrado\"", "  if (false) h += '<p class=\"lu-lembrado\""],
+    ['E1 · a escolha não diz mais o que o aparelho lembra', "(lemb ? '<p class=\"pe-ajuda pe-lembrado\" id=\"esc-lembrado\">", "(false ? '<p class=\"pe-ajuda pe-lembrado\" id=\"esc-lembrado\">"],
     ['E1 · «Esquecer» não esquece', "eq.onclick = function(){ lembrarModo_('', false); render();", "eq.onclick = function(){ render();"],
-    ['E2 · o «Portal Mandū» sai da linha do rodapé', '  links.push(hubLink_(o));\n', ''],
-    ['E2 · «Sair deste aparelho» volta a ter o mesmo peso dos outros', 'avisoSemSW() + sairHtml_(true);', 'avisoSemSW() + sairHtml_();'],
-    ['E2 · «Instalar» volta ao rótulo comprido (o rodapé quebra em duas linhas)', 'aria-label="Instalar na tela de início">Instalar</button>', '>Instalar na tela de início</button>']
+    ['E2 · o «Portal Mandū» sai da barra da porta', "'<header class=\"pe-barra\" id=\"esc-barra\"><div class=\"pe-barra-in\">' + hubBarra_(o) +", "'<header class=\"pe-barra\" id=\"esc-barra\"><div class=\"pe-barra-in\">' +"],
+    ['E2 · «Sair deste aparelho» some da barra da porta', "+ sairBarra_() + '</div></header>'", "+ '</div></header>'"],
+    ['E2 · «Instalar» volta a não dizer o quê (crítica r1: «Instalar», sozinho, não diz o quê)', 'id="sub-inst">Instalar o ícone</button>', 'id="sub-inst">Instalar</button>']
   ];
   let ruim = 0;
   const filtro = process.env.MUTANTES || '', LISTA = filtro ? M.filter(m => m[0].indexOf(filtro) >= 0) : M;

@@ -4,7 +4,7 @@
  *   node scripts/teste-escolha-r1.js <outro-index.html>    roda sobre outro arquivo (o «antes», `8fc712c`, para ver vermelho)
  *
  *   G1 · a fila offline não fica parada nem invisível: a caixa «N lançamentos esperando envio» na escolha; com fila daquela organização o app completo NÃO abre
- *        sozinho (nem pelo «lembrar», nem pelo `?modo=completo`, nem pela lista); o toque em «App completo» com fila pergunta «Enviar antes?» (OK envia, Cancelar segue);
+ *        sozinho (nem pelo `?modo=completo`, nem pela lista; o «lembrar» do aparelho não abre mais nada sozinho desde a R5: D51, Tobia 30/11); o toque em «App completo» com fila pergunta «Enviar antes?» (OK envia, Cancelar segue);
  *   G2 · a lista do Porteiro guardada ANTES de 27/11 19h41 (Paris) renova UMA vez, pelo caminho do H10-1021 (sem sinal não vai; a volta não vai de novo; não se repete);
  *   M1 · antes de ir ao app completo, o `modo` sai do endereço e a aba fica marcada: o Voltar sem cache não manda de volta;
  *   M3 · a volta do «Sincronizar» (com ou sem `#r=`) leva `modo=galpao`: cai no Galpão/Campo, não na pergunta;
@@ -63,9 +63,9 @@ async function roda(indexTxt) {
   { const P = await abre({ loja: guardada(UMA, db(ORG)) });
     P.el('porta-completo').onclick(); P.avanca(5000);
     eq('G1 · sem fila, «App completo» abre direto, sem pergunta (controle verde)', [P.confirmas.length, P.nav.length, aoApp(P.nav[0])], [0, 1, true]); }
-  { const P = await abre({ loja: guardada(UMA, Object.assign(db(ORG), { modo: 'completo' })) });
+  { const P = await abre({ search: '?org=' + ORG + '&modo=completo', loja: guardada(UMA, db(ORG)) });
     P.avanca(5000);
-    eq('G1 · sem fila, o «lembrar App completo» segue abrindo sozinho (controle verde)', [P.nav.length, aoApp(P.nav[0])], [1, true]); }
+    eq('G1 · sem fila, o `?modo=completo` do endereço segue abrindo sozinho (controle verde; o «lembrar» do aparelho não abre mais sozinho: D51, Tobia 30/11, portão `teste-porta-sgo.js`)', [P.nav.length, aoApp(P.nav[0])], [1, true]); }
   });
 
   /* G2 · a lista guardada antes do nome novo */
@@ -131,7 +131,7 @@ async function roda(indexTxt) {
     const t = String(P.el('tarja-teste').innerHTML);
     ok(P.el('tarja-teste').hidden === false && /treino e demonstração, não vale/.test(t) && !/oficial/.test(t), 'm5 · demonstração: a tarja não fala em «oficial» (Mesa r5, 30/11: texto de uma linha) · «' + t.replace(/<[^>]*>/g, ' ').trim() + '»'); }
   { const P = await abre({ loja: guardada(UMA, db(ORG)) });
-    ok(/<span>Lembrar esta escolha neste aparelho<\/span>/.test(P.html()) && /guarda o botão que você tocar/.test(P.html()), 'm6 · o «Lembrar» diz que guarda a escolha (o botão tocado)'); }
+    ok(/<span>Lembrar a escolha neste aparelho<\/span>/.test(P.html()) && /guarda a porta que você tocar/.test(P.html()), 'm6 · o «Lembrar» diz que guarda a escolha (a porta tocada; texto da R5)'); }
   ok(/window\.addEventListener\('resize', function\(\)\{ pintarTarja_\(\); \}\);/.test(indexTxt), 'm3 · a tarja é medida de novo quando a tela muda de tamanho (girar o celular)');
   });
   return { falhas, log };
@@ -161,7 +161,7 @@ async function roda(indexTxt) {
     ['M3 · a volta do envio perde o `modo=galpao`', "juntaParam(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)), 'modo=galpao')", "(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)))"],
     ['m1 · «teste» volta a valer como pedaço de palavra', "return /\\bteste\\b/.test(semAcento(n)); });", "return /teste/.test(semAcento(n)); });"],
     ['m5 · a demonstração fala em «organização oficial»', "return o && o.ambiente === 'demonstracao' ? TARJA_DEMO_TXT : TARJA_TXT; }", "return TARJA_TXT; }"],
-    ['m6 · o «Lembrar» não diz o que guarda', "Marcado, o aparelho guarda o botão que você tocar agora e abre direto por ele da próxima vez, sem perguntar.", "Marcado, este aparelho abre direto da próxima vez, sem perguntar."],
+    ['m6 · o «Lembrar» não diz o que guarda', "Marcado, este aparelho guarda a porta que você tocar e mostra «Continuar» nela da próxima vez.", "Marcado, este aparelho mostra «Continuar» da próxima vez."],
     ['m3 · a tarja não é medida ao girar', "window.addEventListener('resize', function(){ pintarTarja_(); });", "window.addEventListener('resize', function(){ });"]
   ];
   let ruim = 0;
