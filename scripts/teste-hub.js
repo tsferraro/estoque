@@ -2,8 +2,8 @@
  *
  *   node scripts/teste-hub.js            (de dentro do repositório da lançadora; sai 0 se verde) · `node scripts/teste-hub.js <outro-index.html>` roda sobre outro arquivo
  *
- * Espelha o SGO (`hubDestino_`): a EQUIPE Mandū (o critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre o Hub na visão da equipe, `…/hub/?equipe=1&hub=1`;
- * o cooperado comum abre a visão da organização dele, `…/hub/?org=<orgApp>&hub=1` (sem `orgApp`, `?hub=1`: nunca a organização errada). O Hub é fixo, com a barra final.
+ * Espelha o SGO (`hubDestino_`): a EQUIPE Mandū (o critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre o Hub na visão da equipe, `…/portal/?equipe=1&hub=1`;
+ * o cooperado comum abre a visão da organização dele, `…/portal/?org=<orgApp>&hub=1` (sem `orgApp`, `?hub=1`: nunca a organização errada). O Hub é fixo, com a barra final.
  *   1 · o Início do Galpão/Campo tem o link «Portal Mandū» (`#link-hub`), na mesma aba;
  *   2 · aparelho comum → `?org=camtaua-oficial&hub=1`, sem `equipe=1`;
  *   3 · equipe (modo administrador) → `?equipe=1&hub=1`, sem `org=`;
@@ -11,7 +11,7 @@
  *   5 · o destino é sempre o Hub da Mandū com a barra final (nunca outro host). */
 const fs = require('fs'), path = require('path');
 const { pagina, jsDe, REPO } = require('./lib-pagina.js');
-const HUB = 'https://mandu-apps.lp.agentesamanda.com/hub/';
+const HUB = 'https://mandu-apps.lp.agentesamanda.com/portal/';   /* H10-1069 (05/12): o `/hub/` vai ser apagado, a volta é o Portal */
 
 function roda(indexTxt) {
   let falhas = 0; const log = [];
@@ -43,7 +43,7 @@ console.log(base.log.join('\n'));
 const M = [
   ['a equipe deixa de ser reconhecida (cai na visão da organização)', indexTxt.replace("if (ehAdmin()) return HUB_MANDU", "if (false) return HUB_MANDU")],
   ['o cooperado passa a receber a visão da equipe', indexTxt.replace("var id = org && org.orgApp ? String(org.orgApp) : '';", "return HUB_MANDU + '?equipe=1&hub=1';")],
-  ['o Hub perde a barra final', indexTxt.replace("var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/hub/'", "var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/hub'")],
+  ['o Hub perde a barra final', indexTxt.replace("var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/portal/'", "var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/portal'")],
   ['o link some do Início', indexTxt.replace("h += hubHtml(org);", "")]
 ];
 let ruim = 0;

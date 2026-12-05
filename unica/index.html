@@ -827,7 +827,7 @@ function ligarEscolha_(){
 }
 /* H10-612 (Tobia 22/10: «botão pra voltar ao Hub em todas as páginas») · «Hub Mandū» no Galpão/Campo. Espelha o SGO (`hubDestino_`): a EQUIPE (o mesmo critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre a visão da equipe,
    `<hub>?equipe=1&hub=1`; quem é da organização abre a dela, `<hub>?org=<orgApp>&hub=1` (sem o id do app, `?hub=1`: nunca a Camtauá de quem não é dela). `<hub>` é fixo, com a barra final. */
-var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/hub/';
+var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/portal/';   /* H10-1069 (05/12) · o `/hub/` vai ser apagado: a volta vai direto ao Portal, que lê os mesmos `?equipe=1` / `?org=` / `?hub=1` */
 function linkHub(org){
   if (ehAdmin()) return HUB_MANDU + '?equipe=1&hub=1';
   var id = org && org.orgApp ? String(org.orgApp) : '';
@@ -942,8 +942,12 @@ function carregarOrgs(){
 }
 function semLista_(){ return !ORGS.some(function(o){ return o.grupo !== 'beta'; }); }
 /* a ida: a aba inteira ao Porteiro. Sem rede não vai (ficaria numa página de erro do Google). A intenção do QR (`org`,`lote`) fica guardada para depois da volta. */
-function urlDoPorteiro_(st){
-  var base = ehAdmin() ? execDe(DEP_UNICO) : PORTEIRO_CURTO.replace('{dep}', DEP_UNICO);   /* a equipe pela forma longa: a curta cai em «Page introuvable» com 2 contas Google */
+/* H10-1066 (05/12) · a equipe vai pela forma LONGA: a curta cai em «Não foi possível abrir o arquivo» (404) com 2 contas Google no navegador.
+   É da equipe quem: está no modo administrador; abriu com `?equipe=1` (o Portal e a demo mandam); voltou do Porteiro como equipe; ou tocou «É da equipe Mandū?» (`longa`).
+   Como no Portal (`porteiroLongo`), isso só escolhe o ENDEREÇO: quem diz se a conta é da equipe continua sendo o Porteiro. Quem é da organização segue pela curta (o Gmail entra). */
+function porteiroLongo_(){ var g = lsGet_(CH_LISTA); return ehAdmin() || paramDaUrl(location.search, 'equipe') === '1' || !!(g && g.quem === 'equipe'); }
+function urlDoPorteiro_(st, longa){
+  var base = (longa || porteiroLongo_()) ? execDe(DEP_UNICO) : PORTEIRO_CURTO.replace('{dep}', DEP_UNICO);
   return base + '?quem=1&volta=' + encodeURIComponent(location.origin + location.pathname) + '&state=' + st;
 }
 function sortearState_(){
@@ -952,13 +956,13 @@ function sortearState_(){
   for (var j = 0; j < a.length; j++) t += ('0' + a[j].toString(16)).slice(-2);
   return t;
 }
-function irAoPorteiro(){
+function irAoPorteiro(longa){
   if (!navigator.onLine) { toast('Sem sinal agora. Para entrar com o Google, abra esta página com sinal.'); return; }
   AVISO_SAIU = ''; var st = sortearState_(), org = paramDaUrl(location.search, 'org'), lote = paramDaUrl(location.search, 'lote'), modo = modoValido_(paramDaUrl(location.search, CH_MODO));
   lsSet_(CH_STATE, { s:st, em:new Date().toISOString() });
   if (org || lote || modo) lsSet_(CH_INTENCAO, modo ? { org:org, lote:lote, modo:modo } : { org:org, lote:lote }); else lsDel_(CH_INTENCAO);   /* r1 (G2) · o `modo` do link volta junto */
   toast('Conferindo a sua conta Google…');
-  location.assign(urlDoPorteiro_(st));
+  location.assign(urlDoPorteiro_(st, longa === true));
 }
 /* a volta (antes de `lerRetorno`): confere o `state`, guarda a lista, limpa o endereço e devolve a intenção do QR */
 function lerVoltaDoPorteiro(){
@@ -1018,7 +1022,8 @@ function renovarListaVelha_(){
   return true;
 }
 function entrarHtml_(){
-  return navigator.onLine ? '<button class="grande lu-gap" id="btn-entrar-porteiro" data-porteiro="1">Entrar com o Google</button>' :
+  return navigator.onLine ? '<button class="grande lu-gap" id="btn-entrar-porteiro" data-porteiro="1">Entrar com o Google</button>' +
+      '<p class="lu-aviso lu-centro"><button class="lu-linkpeq" id="btn-entrar-equipe" data-porteiro="longa">É da equipe Mandū? Entrar pela conta da Mandū ›</button></p>' :   /* H10-1066 */
     '<p class="lu-aviso" id="entrar-sem-sinal">Sem sinal agora. Para ver as suas organizações, abra esta página com sinal e toque em «Entrar com o Google».</p>';
 }
 /* ═══ LU · SAIR DESTE APARELHO, SEM PERDER A FILA (onda S · lote C · 27/10/2026) ═══════════════════════════════════════════════════════════
@@ -3219,7 +3224,7 @@ lerVoltaDoPorteiro();                                                           
 lerRetorno();
 document.addEventListener('click', function(ev){                                      /* os botões do Porteiro, do «Sair» e do envio da fila (delegado: o re-render não os perde) */
   var t = ev.target, b = (t && t.closest) ? t.closest('[data-porteiro],[data-sair],[data-enviar-fila]') : null; if (!b) return;
-  if (b.hasAttribute('data-porteiro')) irAoPorteiro();
+  if (b.hasAttribute('data-porteiro')) irAoPorteiro(b.getAttribute('data-porteiro') === 'longa');
   else if (b.hasAttribute('data-sair')) sairDoAparelho();
   else enviarFila_(b.getAttribute('data-enviar-fila'));
 });

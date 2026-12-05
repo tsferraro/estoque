@@ -53,6 +53,18 @@ async function roda(indexTxt) {
     ok(P.nav.length === 0 && !P.loja['lu_state_v1'], '1 · sem rede NÃO navega (a página fica; nada de laço)'); }
   { const P = await abre({ onLine: true }); P.run('ehAdmin = function(){ return true; }; irAoPorteiro()');
     ok(/^https:\/\/script\.google\.com\/a\/macros\/mandusocial\.org\/s\/[^/]+\/exec\?quem=1&volta=/.test(P.nav[0] || ''), '1 · a equipe (modo administrador) vai pela forma LONGA do Porteiro (a curta cai em «Page introuvable» com 2 contas Google)'); }
+  /* 1b · H10-1066 (05/12, volta clicada da plataforma: a demo abria «Operação» e «Entrar com o Google» caía em «Não foi possível abrir o arquivo» com 2 contas) */
+  const LONGA = /^https:\/\/script\.google\.com\/a\/macros\/mandusocial\.org\/s\/[^/]+\/exec\?quem=1&volta=/, CURTA = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec\?quem=1&volta=/;
+  { const P = await abre({ onLine: true, search: '?org=coco-babacu&equipe=1' }); P.run('irAoPorteiro()');
+    ok(LONGA.test(P.nav[0] || ''), '1b · link com `?equipe=1` (o Portal e a demo mandam), aparelho sem modo administrador → forma LONGA · foi para: ' + String(P.nav[0] || '').slice(0, 70)); }
+  { const P = await abre({ onLine: true, loja: { lu_lista_porteiro_v1: JSON.stringify({ orgs: ORGS_PORTEIRO, em: agora(), quem: 'equipe' }) } }); P.run('irAoPorteiro()');
+    ok(LONGA.test(P.nav[0] || ''), '1b · aparelho que já voltou do Porteiro como EQUIPE renova pela forma LONGA'); }
+  { const P = await abre({ onLine: true, loja: { lu_lista_porteiro_v1: JSON.stringify({ orgs: ORGS_PORTEIRO, em: agora(), quem: 'org' }) } }); P.run('irAoPorteiro()');
+    ok(CURTA.test(P.nav[0] || ''), '1b · controle: quem voltou como ORGANIZAÇÃO segue pela forma curta (o Gmail entra)'); }
+  { const P = await abre({ onLine: true, search: '?org=coco-babacu' }); const h = String(P.run('entrarHtml_()'));
+    ok(/id="btn-entrar-porteiro" data-porteiro="1"/.test(h) && /id="btn-entrar-equipe" data-porteiro="longa">É da equipe Mandū\? Entrar pela conta da Mandū ›</.test(h), '1b · ao lado do «Entrar com o Google», o botão «É da equipe Mandū? Entrar pela conta da Mandū ›» (data-porteiro="longa")');
+    ok(/if \(b\.hasAttribute\('data-porteiro'\)\) irAoPorteiro\(b\.getAttribute\('data-porteiro'\) === 'longa'\);/.test(indexTxt), '1b · o toque no botão leva `longa` ao `irAoPorteiro` (o «Entrar com o Google» leva 1, a curta)');
+    P.run('irAoPorteiro(true)'); ok(LONGA.test(P.nav[0] || ''), '1b · `irAoPorteiro(true)` (o botão da equipe) vai pela forma LONGA sem `?equipe=1` e sem modo administrador'); }
 
   /* 2 · a volta */
   { const P = await abre(voltaDe(hex('a'), 'org', null, { loja: { lu_state_v1: JSON.stringify({ s: hex('a'), em: agora() }), lu_intencao_v1: JSON.stringify({ org: 'felipe', lote: 'ABC-1' }) } }));
@@ -141,7 +153,12 @@ async function roda(indexTxt) {
     ['a lista volta a vencer em 24 h (a trava que parou a reunião de 13/11)', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length); }', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length) && idadeMs_(g.em) < 24 * 3600e3; }'],
     ['sem lista, o aparelho inventa as organizações da cópia antiga (mostra o que não tem lançamento esperando)', 'montarDoPorteiro_(base, idsComFila_());', 'montarDoPorteiro_(base);'],
     ['os 3 demos perdem o alias (a fila antiga some)', 'var al = ALIAS_REGISTRO[p.id], id = al ? al.id : p.id;', 'var al = null, id = p.id;'],
-    ['o `#hub` deixa de cortar em 200', '.slice(0, 200)', '']
+    ['o `#hub` deixa de cortar em 200', '.slice(0, 200)', ''],
+    ['H10-1066 · o `?equipe=1` deixa de escolher a forma longa', "paramDaUrl(location.search, 'equipe') === '1' || ", ''],
+    ['H10-1066 · a lista da equipe deixa de escolher a forma longa', " || !!(g && g.quem === 'equipe')", ''],
+    ['H10-1066 · o botão da equipe deixa de levar `longa`', "location.assign(urlDoPorteiro_(st, longa === true));", "location.assign(urlDoPorteiro_(st));"],
+    ['H10-1066 · o botão da equipe some', "'<p class=\"lu-aviso lu-centro\"><button class=\"lu-linkpeq\" id=\"btn-entrar-equipe\" data-porteiro=\"longa\">É da equipe Mandū? Entrar pela conta da Mandū ›</button></p>' :", "'' :"],
+    ['H10-1066 · tudo pela forma curta de novo (o defeito do recado)', "var base = (longa || porteiroLongo_()) ? execDe(DEP_UNICO)", "var base = ehAdmin() ? execDe(DEP_UNICO)"]
   ];
   let ruim = 0;
   console.log('\n── mutantes ──');
