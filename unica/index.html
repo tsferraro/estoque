@@ -945,7 +945,13 @@ function semLista_(){ return !ORGS.some(function(o){ return o.grupo !== 'beta'; 
 /* H10-1066 (05/12) · a equipe vai pela forma LONGA: a curta cai em «Não foi possível abrir o arquivo» (404) com 2 contas Google no navegador.
    É da equipe quem: está no modo administrador; abriu com `?equipe=1` (o Portal e a demo mandam); voltou do Porteiro como equipe; ou tocou «É da equipe Mandū?» (`longa`).
    Como no Portal (`porteiroLongo`), isso só escolhe o ENDEREÇO: quem diz se a conta é da equipe continua sendo o Porteiro. Quem é da organização segue pela curta (o Gmail entra). */
-function porteiroLongo_(){ var g = lsGet_(CH_LISTA); return ehAdmin() || paramDaUrl(location.search, 'equipe') === '1' || !!(g && g.quem === 'equipe'); }
+/* H10-1076/1077 (Tobia 10/12, depois da demo CAMPPAX: «ele não lê minha conta… só do beta e da demonstração… cai nessa tela e não me deixa entrar, e não tem como dar voltas»)
+   · o Portal Mandū mora na MESMA origem e guarda o que o Porteiro disse dele (`hub_quem_v1`, `hubmav_quem_v2`, `beta:hub_quem_v1`). A lançadora lia só a própria lista
+   (`lu_lista_porteiro_v1`), que no aparelho do Tobia era a de 02/12 («quem: org», só a demo): ia pela forma CURTA e caía em «Page Not Found» com 2 contas Google.
+   Agora o que o Porteiro disse no Portal vale aqui também, para escolher o ENDEREÇO (quem decide continua sendo o Porteiro). */
+var CH_QUEM_PORTAL = ['hub_quem_v1', 'hubmav_quem_v2', 'beta:hub_quem_v1'];
+function equipePeloPortal_(){ for (var i = 0; i < CH_QUEM_PORTAL.length; i++) { var q = lsGet_(CH_QUEM_PORTAL[i]); if (q && q.tipo === 'equipe' && q.fonte === 'porteiro') return true; } return false; }
+function porteiroLongo_(){ var g = lsGet_(CH_LISTA); return ehAdmin() || paramDaUrl(location.search, 'equipe') === '1' || !!(g && g.quem === 'equipe') || equipePeloPortal_(); }
 function urlDoPorteiro_(st, longa){
   var base = (longa || porteiroLongo_()) ? execDe(DEP_UNICO) : PORTEIRO_CURTO.replace('{dep}', DEP_UNICO);
   return base + '?quem=1&volta=' + encodeURIComponent(location.origin + location.pathname) + '&state=' + st;
@@ -1013,12 +1019,25 @@ var LISTA_MIN_EM = '2026-11-27T18:41:00Z', CH_LISTA_MIN = 'lu_lista_min_v1';
 function renovarListaVelha_(){
   if (VOLTOU_DO_PORTEIRO || VOLTOU_DO_ENVIO || LISTA_ORIGEM !== 'aparelho' || !PRIMEIRA_ROTA || !navigator.onLine) return false;
   var g = lsGet_(CH_LISTA); if (!listaGuardada_(g)) return false;
+  if (renovarListaDeEquipe_(g)) return true;   /* H10-1076 */
   var em = Date.parse(g.em || 0); if (isFinite(em) && em >= Date.parse(LISTA_MIN_EM)) return false;
   if (lsGet_(CH_LISTA_MIN) === LISTA_MIN_EM) return false;
   var org = paramDaUrl(location.search, 'org'); if (org && HISTORICO_IDS.indexOf(org.toLowerCase()) >= 0) return false;   /* como o L6: o saco antigo segue direto */
   if (!lsSet_(CH_LISTA_MIN, LISTA_MIN_EM)) return false;
   TELA = { nome:'sub', org:'', renovando:true, listaVelha:true };
   irAoPorteiro();
+  return true;
+}
+/* H10-1076 (10/12) · LISTA DE ORGANIZAÇÃO NUM APARELHO DA EQUIPE. O Portal (mesma origem) já ouviu do Porteiro que esta conta é da equipe, e a lista guardada aqui
+ * ainda é a de quem entrou como organização (no aparelho do Tobia, 02/12: só a demo). Vai UMA vez ao Porteiro pela forma LONGA para trazer a lista inteira, com as
+ * travas do H10-1021: só a carga da página, nunca a volta do Porteiro nem a do envio, só com sinal, e não repete por STATE_MIN minutos (marca `lu_renovou_v1` com
+ * `org: '*equipe*'`); sem conseguir guardar a marca, não vai (o «É da equipe Mandū?» continua). */
+function renovarListaDeEquipe_(g){
+  if (!g || g.quem === 'equipe' || !equipePeloPortal_()) return false;
+  if (tentouHaPouco_('*equipe*')) return false;
+  if (!lsSet_(CH_RENOVOU, { org:'*equipe*', em:new Date().toISOString() })) return false;
+  TELA = { nome:'sub', org:'', renovando:true, listaVelha:true };
+  irAoPorteiro(true);
   return true;
 }
 function entrarHtml_(){
