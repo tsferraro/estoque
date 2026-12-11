@@ -1,0 +1,210 @@
+/* PORTÃO DA LANÇADORA · PONTO DE COLETA (H10-1093 · H10-1083 · H10-1091 · H10-1085 · C20, 11/12/2026 — demo com a Sol, CAMPPAX, 14/12).
+ *
+ *   node scripts/teste-ponto.js                       (de dentro do repositório da lançadora; sai 0 se verde)
+ *   node scripts/teste-ponto.js <outro-index.html>    roda sobre outro arquivo (o «antes», para ver vermelho)
+ *
+ * O que ele prende (a letra de quem pediu entre aspas):
+ *   1 · Receber pelo ponto: o 1º passo pergunta «Em qual ponto de coleta?»; a lista mostra as famílias da casa E as que também entregam ali (regra do servidor:
+ *       casa = X, outras = «todas», ou X na lista de outras); a de outra casa leva «mora em <casa>»; o item guardado leva `pontoEntrega` (e `comunidade` como antes).
+ *   2 · Ponto deste aparelho («a pessoa do ponto poder colocar ali, para mim, é o principal» · «Só lança as quantidades»): lembrado no `db` por organização;
+ *       o Receber já abre nele; o Início mostra «Receber em <ponto>» e «Estoque em <ponto>: N kg»; Abrir, Fechar e Estoque seguem à vista; esquecer volta ao de hoje.
+ *   3 · Estoque por ponto (C20): soma os lotes de etapa REC pelo `[7]` + os Receber guardados no aparelho; lote sem ponto vai a «Ponto não informado»; capacidade com barra e aviso.
+ *   4 · Aviso de capacidade no Receber (só acima do limite; o botão segue ligado) · 5 · aviso do despacho mínimo no Abrir (só um ponto, só abaixo do mínimo).
+ *   6 · A volta do envio guarda `it.avisos` (só se vier não vazio), conta no aviso flutuante e a lista mostra o texto.
+ *   7 · Cadastro SEM os campos novos: o comportamento de hoje (família só da casa, nenhum aviso, nada inventado).
+ * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho. */
+const fs = require('fs'), path = require('path');
+const { pagina, jsDe, REPO } = require('./lib-pagina.js');
+const agora = () => new Date().toISOString();
+const ORG = 'org-teste-a', UMA = [{ id: ORG, nome: 'Organização A', grupo: 'producao' }];
+const L = (cod, kg, et, ponto) => { const l = [cod, 'Fruto Exemplo', 'Cadeia Exemplo', kg, et, 0, 3]; if (ponto !== undefined) l.push(ponto); return l; };
+const CAD = extra => Object.assign({ etapas: [{ id: 'SEC', nome: 'Secagem', tipo: 'Beneficiamento', cad: [] }], ord: { REC: 1, SEC: 2 }, operadores: [['OP-1', 'Pessoa Exemplo']], geradoEm: agora(),
+  comunidades: [['P1', 'Ponto Rio Azul', 1000, 500], ['P2', 'Ponto Igarapé', null, null], ['P3', 'Ponto Vazio']],
+  familias: [['F1', 'Ana Exemplo', 'P1', ''], ['F2', 'Bia Exemplo', 'P2', 'P1; P3'], ['F3', 'Caio Exemplo', 'Ponto Igarapé', 'TODAS'], ['F4', 'Davi Exemplo', 'P2', ''], ['F5', 'Edu Exemplo', 'P3', 'P2,P1']],
+  materias: [['Fruto Exemplo', 'Cadeia Exemplo']], fichas: {},
+  lotes: [L('REC-20261201-001', 600, 'REC', 'P1'), L('REC-20261202-002', 300, 'REC', 'P2'), L('REC-20261203-003', 50, 'REC'), L('SEC-20261201-004', 700, 'SEC', 'P1'), L('REC-20261204-005', 0, 'REC', 'P1')] }, extra || {});
+/* o cadastro de ANTES (sem capacidade, sem outras, sem `[7]`) */
+const CAD_VELHO = () => ({ etapas: [{ id: 'SEC', nome: 'Secagem', tipo: 'Beneficiamento', cad: [] }], ord: { REC: 1, SEC: 2 }, operadores: [['OP-1', 'Pessoa Exemplo']], geradoEm: agora(),
+  comunidades: [['C1', 'Comunidade Um'], ['C2', 'Comunidade Dois']], familias: [['F1', 'Ana Exemplo', 'C1'], ['F2', 'Bia Exemplo', 'C2'], ['F3', 'Caio Exemplo', 'Comunidade Um']],
+  materias: [['Fruto Exemplo', 'Cadeia Exemplo']], fichas: {}, lotes: [L('REC-20261201-001', 900, 'REC'), L('REC-20261202-002', 100, 'REC')] });
+const rec = (tk, estado, kg, pay, org) => ({ token: tk, tipo: 'receber', org: org || ORG, estado, quando: agora(), enviadoEm: estado === 'enviado' ? agora() : undefined,
+  payload: Object.assign({ produto: 'Fruto Exemplo', operador: 'OP-1', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg }] }, pay) });
+const FILA = () => [rec('tk-1', 'guardado', 250, { comunidade: 'P1', comunidadeNome: 'Ponto Rio Azul', pontoEntrega: 'P1' }),
+  rec('tk-2', 'guardado', 40, { comunidade: 'P2', comunidadeNome: 'Ponto Igarapé' }),                   /* item de ANTES: sem `pontoEntrega`, vale a `comunidade` */
+  rec('tk-3', 'enviado', 999, { comunidade: 'P1', pontoEntrega: 'P1' }), rec('tk-4', 'guardado', 777, { comunidade: 'P1', pontoEntrega: 'P1' }, 'outra-org')];
+const LOJA = (fila, cad, extra) => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: UMA, em: agora(), quem: 'org' }),
+  estoque_offline_v1: JSON.stringify(Object.assign({ fila: fila || [], cadastros: { [ORG]: cad || CAD() }, operador: {}, orgOffline: ORG, recebidas: [ORG] }, extra || {})) });
+const vis = h => String(h).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const b64url = t => Buffer.from(t, 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function roda(indexTxt) {
+  let falhas = 0; const log = [];
+  const ok = (c, m) => { if (!c) falhas++; log.push((c ? '  ✅ ' : '  ❌ ') + m); };
+  const eq = (m, g, e) => ok(JSON.stringify(g) === JSON.stringify(e), m + ' → ' + JSON.stringify(g) + (JSON.stringify(g) === JSON.stringify(e) ? '' : '  (esperado ' + JSON.stringify(e) + ')'));
+  const js = jsDe(indexTxt);
+  const abre = async opc => { opc = opc || {}; const P = pagina(js, Object.assign({ semLista: true, largura: 390, onLine: false, sessao: { modo: 'galpao' }, loja: LOJA(FILA()) }, opc)); await P.pronto();
+    P.html = () => String(P.el('app').innerHTML); P.db = () => { try { return JSON.parse(P.loja.estoque_offline_v1); } catch (e) { return {}; } };
+    P.inicio = () => { P.run("TELA = { nome:'inicio', form:null }; render();"); return P.html(); };
+    P.receber = form => { P.ctx.__f = form; P.run("TELA = { nome:'receber', form: Object.assign({ itens:[], busca:'', obs:'' }, __f) }; render();"); return P.html(); };
+    P.estoque = aba => { P.run("sess('lu_estoque_aba', " + JSON.stringify(aba) + "); TELA = { nome:'estoque' }; render();"); return P.html(); }; return P; };
+  const secao = async (n, f) => { try { await f(); } catch (e) { ok(false, n + ' · a seção estourou: ' + e.message); } };
+  const grupos = h => { const o = []; let m; const re = /<div class="grupo" data-ponto="([^"]*)" data-kg="([^"]*)"/g; while ((m = re.exec(h))) o.push([m[1], +m[2]]); return o; };
+  const familias = h => { const o = []; let m; const re = /<label class="fam"><input type="checkbox" data-fam="([^"]*)"><span>([^<]*)(?:<small[^>]*>([^<]*)<\/small>)?<\/span>/g; while ((m = re.exec(h))) o.push([m[1], m[3] || '']); return o; };
+
+  /* 1 · Receber pelo ponto */
+  await secao('1', async () => {
+    const P = await abre();
+    const h0 = P.receber({ comunidade: '' });
+    ok(/Em qual ponto de coleta\?/.test(h0) && /data-com="P1"[^>]*>Ponto Rio Azul</.test(h0) && /data-com="P3"/.test(h0), '1 · o 1º passo do Receber pergunta «Em qual ponto de coleta?» com a lista dos pontos');
+    const h = P.receber({ comunidade: 'P1', produto: 'Fruto Exemplo' });
+    eq('1 · no Ponto Rio Azul: as da casa (Ana) e as que também entregam ali (Bia pela lista «P1; P3», Caio por «TODAS», Edu por «P2,P1»), com «mora em» na de outra casa; Davi (só P2) fora',
+      familias(h), [['F1', ''], ['F2', 'mora em Ponto Igarapé'], ['F3', 'mora em Ponto Igarapé'], ['F5', 'mora em Ponto Vazio']]);
+    eq('1 · no Ponto Igarapé: Bia, Caio (casa pelo NOME) e Davi da casa; Edu por «P2,P1»', familias(P.receber({ comunidade: 'P2', produto: 'Fruto Exemplo' })).map(x => x[0]), ['F2', 'F3', 'F4', 'F5']);
+    P.receber({ comunidade: 'P1', produto: 'Fruto Exemplo', itens: [{ familia: 'F2', nome: 'Bia Exemplo', kg: '12,5' }] });
+    P.el('sel-op').value = 'OP-1'; P.run('guardar()');
+    const it = (P.db().fila || []).slice(-1)[0] || {}, pl = it.payload || {};
+    eq('1 · o item guardado leva `pontoEntrega` = o ponto escolhido, e segue com `comunidade` e `comunidadeNome`', [it.estado, pl.pontoEntrega, pl.comunidade, pl.comunidadeNome, (pl.itens || []).map(i => [i.familia, i.kg])],
+      ['guardado', 'P1', 'P1', 'Ponto Rio Azul', [['F2', 12.5]]]);
+  });
+
+  /* 2 · Ponto deste aparelho */
+  await secao('2', async () => {
+    const P = await abre();
+    let h = P.inicio();
+    ok(!/id="btn-receber-ponto"/.test(h) && /id="link-ponto-aparelho"[^>]*>Este aparelho é de um ponto de coleta\?/.test(h), '2 · sem ponto lembrado: o Início de hoje + o link discreto «Este aparelho é de um ponto de coleta?»');
+    P.run('ligarInicio()'); P.el('btn-receber').onclick();
+    eq('2 · sem ponto lembrado o Receber abre no 1º passo (escolher o ponto)', [P.run('TELA.nome'), P.run('TELA.form.comunidade')], ['receber', '']);
+    P.run("TELA = { nome:'ponto' }; render();"); h = P.html();
+    ok(/Ponto deste aparelho/.test(h) && ['P1', 'P2', 'P3'].every(id => h.indexOf('data-ponto-aparelho="' + id + '"') >= 0), '2 · a tela «Ponto deste aparelho» lista os pontos para escolher');
+    P.run("escolherPontoDoAparelho_('P1')");
+    eq('2 · escolher grava o ponto no aparelho, por organização, e volta ao Início', [(P.db().pontoDoAparelho || {})[ORG], P.run('TELA.nome')], ['P1', 'inicio']);
+    h = P.inicio();
+    ok(/<button class="grande grava" id="btn-receber-ponto">Receber em Ponto Rio Azul<\/button>/.test(h), '2 · com ponto lembrado: o botão grande «Receber em Ponto Rio Azul»');
+    ok(/Estoque em Ponto Rio Azul: 850 kg de 1\.000 kg/.test(vis(h)), '2 · e a linha «Estoque em Ponto Rio Azul: 850 kg de 1.000 kg» (600 do retrato + 250 guardados no aparelho)');
+    ok(h.indexOf('id="btn-receber-ponto"') < h.indexOf('id="acoes"') && ['btn-receber', 'btn-abrir', 'btn-fechar'].every(i => new RegExp('<button class="ac[^"]*" id="' + i + '"').test(h)) && /<button class="bt" id="btn-estoque">/.test(h), '2 · no topo das ações, e Receber, Abrir, Fechar e Estoque seguem à vista');
+    ok(/Ponto deste aparelho: <b>Ponto Rio Azul<\/b> · <button class="lu-linkpeq" id="link-ponto-aparelho">trocar<\/button>/.test(h), '2 · o link discreto vira «Ponto deste aparelho: Ponto Rio Azul · trocar»');
+    P.run('ligarInicio()'); P.el('btn-receber-ponto').onclick();
+    eq('2 · «Receber em …» abre o Receber já no ponto (pula o 1º passo)', [P.run('TELA.nome'), P.run('TELA.form.comunidade'), /Em qual ponto de coleta/.test(P.html()), /id="troca-com"[^>]*>Ponto Rio Azul ✕/.test(P.html())], ['receber', 'P1', false, true]);
+    P.inicio(); P.run('ligarInicio()'); P.el('btn-receber').onclick();
+    eq('2 · o Receber comum também abre no ponto lembrado', P.run('TELA.form.comunidade'), 'P1');
+    P.inicio(); P.run('ligarInicio()'); P.el('link-estoque-ponto').onclick();
+    eq('2 · tocar na linha do estoque leva ao Estoque, na aba «Por ponto»', [P.run('TELA.nome'), /id="estoque-ponto"/.test(P.html())], ['estoque', true]);
+    const T = await abre({ largura: 1024, altura: 768, loja: LOJA(FILA(), CAD(), { pontoDoAparelho: { [ORG]: 'P1' } }) });
+    ok(/id="btn-receber-ponto"/.test(T.inicio()) && /id="acoes-b2"/.test(T.html()), '2 · no tablet o mesmo «Receber em …», no topo das 4 peças');
+    P.run("escolherPontoDoAparelho_('')");
+    eq('2 · «Este aparelho não é de um ponto» esquece e o Início volta ao de hoje', [(P.db().pontoDoAparelho || {})[ORG] || null, /id="btn-receber-ponto"/.test(P.inicio())], [null, false]);
+    const Q = await abre({ loja: LOJA(FILA(), CAD(), { pontoDoAparelho: { [ORG]: 'P-QUE-SUMIU' } }) });
+    ok(!/id="btn-receber-ponto"/.test(Q.inicio()), '2 · ponto lembrado que não existe mais nos cadastros: nada de botão (nunca inventa)');
+  });
+
+  /* 3 · Estoque por ponto */
+  await secao('3', async () => {
+    const P = await abre();
+    let h = P.estoque('etapa');
+    ok(/<h2>Estoque por etapa<\/h2>/.test(h) && /id="estoque"/.test(h) && /data-aba="etapa"/.test(h) && /class="opc on"[^>]*data-aba="etapa"/.test(h), '3 · a aba «Por etapa» é a de hoje (e é a primeira)');
+    h = P.estoque('ponto');
+    eq('3 · «Por ponto»: P1 = 600 + 250 guardados; P2 = 300 + 40 (item antigo, pela `comunidade`); lote sem ponto em «Ponto não informado» (50), ao fim · sem SEC, sem saldo 0, sem enviado, sem outra organização',
+      grupos(h), [['P1', 850], ['P2', 340], ['', 50]]);
+    ok(/<h2>Estoque por ponto de coleta<\/h2>/.test(h) && /Ponto não informado/.test(h), '3 · título e o grupo «Ponto não informado»');
+    ok(/data-ponto="P1"[^>]*data-cap="1000"><h3><b>Ponto Rio Azul<\/b><span>850 de 1\.000 kg<\/span>/.test(h) && /data-barra="1"/.test(h), '3 · ponto com capacidade: «850 de 1.000 kg» e a barra');
+    ok(/data-ficha="REC-20261201-001"/.test(h) && /guardado no aparelho/.test(h), '3 · o lote do retrato abre a ficha; o guardado aparece «guardado no aparelho»');
+    ok(!/data-passou/.test(h) && /Nada parado em: Ponto Vazio\./.test(vis(h)), '3 · abaixo da capacidade sem aviso; o ponto sem nada numa linha só');
+    const Q = await abre({ loja: LOJA(FILA().concat([rec('tk-9', 'guardado', 300, { comunidade: 'P1', pontoEntrega: 'P1' })])) });
+    h = Q.estoque('ponto');
+    ok(/data-ponto="P1" data-kg="1150"/.test(h) && /Passou da capacidade em 150 kg\. Combine a retirada\./.test(vis(h)), '3 · passou (1.150 de 1.000): o aviso «Passou da capacidade em 150 kg»');
+    eq('3 · a aba fica lembrada só nesta aba do navegador (sessionStorage)', [Q.sessao.lu_estoque_aba, Q.loja.lu_estoque_aba], ['ponto', undefined]);
+  });
+
+  /* 4 · aviso de capacidade no Receber */
+  await secao('4', async () => {
+    const P = await abre();
+    const cap = kg => { P.receber({ comunidade: 'P1', produto: 'Fruto Exemplo', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg }] }); P.el('sel-op').value = 'OP-1'; P.run('atualizarGuardar()');
+      return { aviso: vis(P.el('slot-capacidade').innerHTML), naTela: /id="aviso-capacidade"/.test(P.html()), desligado: P.el('btn-guardar').disabled }; };
+    eq('4 · 850 + 100 = 950 de 1.000: sem aviso', cap('100'), { aviso: '', naTela: false, desligado: false });
+    eq('4 · 850 + 150 = 1.000, igual à capacidade: sem aviso (passar é > , não ≥)', cap('150'), { aviso: '', naTela: false, desligado: false });
+    const a = cap('151');
+    ok(/O ponto Ponto Rio Azul passa da capacidade: ficará com 1\.001 kg de 1\.000 kg\. Combine a retirada\./.test(a.aviso) && a.naTela, '4 · 850 + 151: «O ponto Ponto Rio Azul passa da capacidade: ficará com 1.001 kg de 1.000 kg. Combine a retirada.»');
+    eq('4 · …e o «Guardar no aparelho» segue ligado (só avisa)', a.desligado, false);
+    const h = P.html(); ok(h.indexOf('id="aviso-capacidade"') < h.indexOf('id="btn-guardar"'), '4 · o aviso fica ACIMA do «Guardar no aparelho»');
+    P.run('guardar()'); ok((P.db().fila || []).some(i => i.tipo === 'receber' && i.payload.itens[0].kg === 151), '4 · e guardar com o aviso guarda');
+    P.receber({ comunidade: 'P2', produto: 'Fruto Exemplo', itens: [{ familia: 'F4', nome: 'Davi Exemplo', kg: '99999' }] }); P.run('atualizarGuardar()');
+    eq('4 · ponto sem capacidade (null): nunca avisa', vis(P.el('slot-capacidade').innerHTML), '');
+  });
+
+  /* 5 · despacho mínimo no Abrir */
+  await secao('5', async () => {
+    const P = await abre();
+    const abrir = lotes => { P.ctx.__l = lotes; P.run("TELA = { nome:'abrir', form:{ etapa:'SEC', lotes:{}, obs:'' } }; Object.keys(__l).forEach(function(k){ TELA.form.lotes[k] = { kg: String(__l[k]), naoAcabou: false }; }); render(); atualizarAbrir();");
+      return vis(P.el('slot-despacho').innerHTML); };
+    ok(/A leva do ponto Ponto Rio Azul tem 499 kg; o mínimo para valer o transporte é 500 kg\./.test(abrir({ 'REC-20261201-001': 499 })), '5 · só lotes do Ponto Rio Azul, 499 de 500: o aviso do mínimo');
+    eq('5 · 500, igual ao mínimo: sem aviso', abrir({ 'REC-20261201-001': 500 }), '');
+    eq('5 · lotes de dois pontos (P1 + P2): sem aviso (a leva não é de UM ponto)', abrir({ 'REC-20261202-002': 100, 'REC-20261201-001': 100 }), '');
+    eq('5 · lote sem ponto: sem aviso', abrir({ 'REC-20261203-003': 10 }), '');
+    eq('5 · lote de outra etapa (SEC), mesmo com ponto: sem aviso', abrir({ 'SEC-20261201-004': 10 }), '');
+    abrir({ 'REC-20261201-001': 100 }); P.el('sel-op').value = 'OP-1'; P.run('atualizarAbrir()');
+    eq('5 · com o aviso, o «Guardar» segue ligado (só avisa)', P.el('btn-guardar').disabled, false);
+  });
+
+  /* 6 · os avisos do servidor na volta */
+  await secao('6', async () => {
+    const volta = { org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, codigo: 'REC-20261211-001', avisos: ['O ponto Ponto Rio Azul passou da capacidade (1.150 de 1.000 kg).'] }, { token: 'tk-2', ok: true, codigo: 'REC-20261211-002', avisos: [] }] };
+    const P = await abre({ hash: '#r=' + b64url(JSON.stringify(volta)) });
+    const f = P.db().fila || [], a = f.find(i => i.token === 'tk-1') || {}, b = f.find(i => i.token === 'tk-2') || {};
+    eq('6 · a volta guarda `it.avisos` no item (só quando vem não vazio)', [a.estado, a.avisos, b.estado, 'avisos' in b], ['enviado', ['O ponto Ponto Rio Azul passou da capacidade (1.150 de 1.000 kg).'], 'enviado', false]);
+    ok(/2 na planilha · 1 aviso/.test(P.el('toast').textContent), '6 · o aviso flutuante conta: «… · 1 aviso» · «' + P.el('toast').textContent + '»');
+    const h = P.inicio();
+    ok(/data-aviso-item="1"[^>]*>O ponto Ponto Rio Azul passou da capacidade \(1\.150 de 1\.000 kg\)\.<\/div>/.test(h), '6 · a lista de lançamentos mostra o aviso ao lado do item enviado');
+  });
+
+  /* 7 · cadastro SEM os campos novos = o comportamento de hoje */
+  await secao('7', async () => {
+    const P = await abre({ loja: LOJA([rec('tk-v', 'guardado', 50, { comunidade: 'C1', comunidadeNome: 'Comunidade Um' })], CAD_VELHO()) });
+    eq('7 · Receber em Comunidade Um: só as famílias da casa (pelo id e pelo nome), sem «mora em»', familias(P.receber({ comunidade: 'C1', produto: 'Fruto Exemplo' })), [['F1', ''], ['F3', '']]);
+    P.receber({ comunidade: 'C1', produto: 'Fruto Exemplo', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg: '999999' }] }); P.el('sel-op').value = 'OP-1'; P.run('atualizarGuardar()');
+    eq('7 · sem capacidade no cadastro: nenhum aviso no Receber, botão ligado', [vis(P.el('slot-capacidade').innerHTML), P.el('btn-guardar').disabled], ['', false]);
+    P.run("TELA = { nome:'abrir', form:{ etapa:'SEC', lotes:{ 'REC-20261201-001': { kg:'1', naoAcabou:false } }, obs:'' } }; render(); atualizarAbrir();");
+    eq('7 · sem mínimo no cadastro: nenhum aviso no Abrir', vis(P.el('slot-despacho').innerHTML), '');
+    const h = P.inicio();
+    ok(!/id="btn-receber-ponto"/.test(h) && /Este aparelho é de um ponto de coleta\?/.test(h), '7 · o Início de hoje (o link discreto só oferece)');
+    eq('7 · Estoque por ponto sem `[7]` no lote: o retrato vai a «Ponto não informado» (nunca adivinha); o guardado vai ao ponto dele', grupos(P.estoque('ponto')), [['C1', 50], ['', 1000]]);
+  });
+  return { falhas, log };
+}
+
+const MUT = [
+  ['a família de outra casa some (tira o `outras`)', "  var o = String(fa[3] == null ? '' : fa[3]).trim(); if (!o) return false;", "  var o = ''; if (!o) return false;"],
+  ['o Estoque por ponto soma lote de etapa que não é REC', "if (l.etapa !== 'REC' || !(l.saldo > 0.001)", "if (!(l.saldo > 0.001)"],
+  ['o Estoque por ponto esquece a fila guardada', "if (l.etapa !== 'REC' || !(l.saldo > 0.001)", "if (l.local || l.etapa !== 'REC' || !(l.saldo > 0.001)"],
+  ['o item de antes (só `comunidade`) perde o ponto', "ponto: p.pontoEntrega || p.comunidade || ''", "ponto: p.pontoEntrega || ''"],
+  ['lote sem `[7]` vai ao 1º ponto (inventa)', "var c = pontoDe_(cad, l.ponto), g = c ? mapa[c[0]] : ni;", "var c = pontoDe_(cad, l.ponto) || (cad.comunidades || [])[0], g = c ? mapa[c[0]] : ni;"],
+  ['o aviso de capacidade trava o botão', "&& sop && sop.value);\n  var sc = document.getElementById('slot-capacidade');", "&& sop && sop.value) || !!avisoCapacidadeHtml_(ler(), orgAtual(), ler().cadastros[orgAtual().id], f);\n  var sc = document.getElementById('slot-capacidade');"],
+  ['a capacidade compara ≥ em vez de >', "if (!(fica > cap)) return '';", "if (!(fica >= cap)) return '';"],
+  ['o mínimo de despacho compara ≤ em vez de <', "if (!min || !(soma < min)) return '';", "if (!min || !(soma <= min)) return '';"],
+  ['o despacho mínimo mistura pontos', "if (!c || (ponto && ponto[0] !== c[0])) return '';", "if (!c) return '';"],
+  ['o payload perde `pontoEntrega`', "pontoEntrega: f.comunidade, ", ""],
+  ['a volta ignora `res.avisos`', "{ it.avisos = res.avisos.map(String); nAvisos += it.avisos.length; }", "{ }"],
+  ['o ponto lembrado não abre o Receber nele', "comunidade: p ? p[0] : '' }; }", "comunidade: '' }; }"],
+  ['some o «mora em»', "(casa ? '<small class=\"nota-linha\" data-mora=\"1\"", "(false ? '<small class=\"nota-linha\" data-mora=\"1\""],
+  ['o Estoque por ponto não avisa a capacidade passada', "(cap && g.kg > cap ? '<p class=\"aviso-saida\" data-passou", "(false ? '<p class=\"aviso-saida\" data-passou"],
+  ['o Início com ponto lembrado esconde o Abrir', "'<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" id=\"btn-abrir\">", "(pontoDoAparelho_(db, org, cad) ? '<i ' : '<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" ') + 'id=\"btn-abrir\">"]
+];
+
+(async () => {
+  const indexTxt = fs.readFileSync(process.argv[2] || path.join(REPO, 'unica/index.html'), 'utf8');
+  const base = await roda(indexTxt);
+  console.log(base.log.join('\n'));
+  let vivos = 0, naoAplicou = 0;
+  console.log('\n── mutantes ──');
+  const filtro = process.env.MUTANTES || '';
+  for (const [nome, de, para] of MUT) {
+    if (filtro && nome.indexOf(filtro) < 0) continue;
+    const n = indexTxt.split(de).length - 1;
+    if (n < 1) { console.log('  🔴 o mutante «' + nome + '» NÃO aplicou (' + n + ' ocorrências)'); naoAplicou++; continue; }
+    const r = await roda(indexTxt.split(de).join(para));
+    if (r.falhas > 0) console.log('  ✅ vermelho  · ' + nome + ' (' + r.falhas + ' ❌)'); else { console.log('  🔴 VIVO      · ' + nome); vivos++; }
+  }
+  const ok = base.falhas === 0 && vivos === 0 && naoAplicou === 0;
+  console.log('\n' + (ok ? '🟢 lançadora: ponto de coleta (Receber pelo ponto, ponto do aparelho, Estoque por ponto, avisos de capacidade e despacho, avisos da volta) verde · ' + MUT.length + ' mutantes vermelhos'
+    : '🔴 ' + base.falhas + ' falha(s), ' + vivos + ' mutante(s) vivo(s), ' + naoAplicou + ' não aplicado(s)'));
+  process.exit(ok ? 0 : 1);
+})();

@@ -1257,11 +1257,13 @@ function lerRetorno(){
   history.replaceState(null, '', location.pathname + location.search);
   sess('estoque_auto', 'tentou');                                  /* OFF5 · B6 · voltou do envio: o automático não tenta de novo nesta volta da rede */
   var r; try { r = JSON.parse(deB64url(h.slice(3))); } catch(e){ toast('O retorno do envio veio ilegível — nada foi marcado; envie de novo.'); return; }
-  var ok = 0, rec = 0, espera = 0, esperaConta = 0, deNovo = 0, chegouCad = false;
+  var ok = 0, rec = 0, espera = 0, esperaConta = 0, deNovo = 0, chegouCad = false, nAvisos = 0;
   var gravou = mudar(function(db){
     (r.resultados || []).forEach(function(res){
       var it = db.fila.find(function(i){ return i.token === res.token; }); if (!it) return;
       it.mensagem = res.mensagem || '';
+      /* H10-1085 · os avisos do servidor (capacidade do ponto, mínimo de despacho…) ficam no item e aparecem na lista; nunca em silêncio */
+      if (Array.isArray(res.avisos) && res.avisos.length) { it.avisos = res.avisos.map(String); nAvisos += it.avisos.length; } else delete it.avisos;
       /* H10-896 (B-02) · ERRO PASSAGEIRO do servidor (`transitorio: true`: cadeado ocupado, o Google demorou — talvez DEPOIS de gravar): NÃO é recusa. O item VOLTA
          PARA A FILA (`guardado`) com o MESMO token e ganha «tentar de novo»; o servidor reconhece o token e não grava duas vezes. Vale também para a resposta que
          traz a marca sem `pendente`. Recusa de verdade (sem a marca) segue «recusado», que só se descarta. */
@@ -1284,7 +1286,7 @@ function lerRetorno(){
   var daPrep = prepVolta_(r.org, chegouCad && gravou, !gravou);     /* B3 · a volta da 1ª preparação: confere o que ficou guardado e a tela da preparação diz o resultado */
   if (daPrep && !(r.resultados || []).length) return;               /* r1 · P3-1 · sem aviso flutuante por cima da preparação (ele dizia «preparado» antes de a tela dizer) */
   toast(!gravou ? 'O aparelho recusou guardar o retorno — confira o espaço livre.' :
-        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (deNovo ? ' · ' + deNovo + ' para tentar de novo (continuam guardados)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Sincronizar»')) :
+        (r.resultados||[]).length ? (ok + ' na planilha' + (rec ? ' · ' + rec + ' recusado(s)' : '') + (deNovo ? ' · ' + deNovo + ' para tentar de novo (continuam guardados)' : '') + (espera ? ' · ' + espera + ' esperando a origem' : '') + (esperaConta ? ' · ' + esperaConta + ' esperando a conta de quem lançou' : '') + (nAvisos ? ' · ' + nAvisos + (nAvisos === 1 ? ' aviso' : ' avisos') : '') + (r.cadastros ? ' · cadastros atualizados' : ' · cadastros NÃO atualizados — toque em «Sincronizar»')) :
         chegouCad ? 'Galpão/Campo preparado · cadastros guardados no aparelho' : 'Os cadastros não vieram desta vez. Tente de novo, com sinal.');
 }
 
@@ -1375,6 +1377,7 @@ function render(){
   if (TELA.nome === 'escolha') { app.innerHTML = textoVisivel_(telaEscolha_(db)); ligarEscolha_(); return; }   /* H10-1031 */
   if (TELA.nome === 'ficha')   { app.innerHTML = textoVisivel_(telaFicha(db));   ligarFicha();   return; }
   if (TELA.nome === 'estoque') { app.innerHTML = textoVisivel_(telaEstoque(db)); ligarEstoque(); return; }
+  if (TELA.nome === 'ponto')   { app.innerHTML = textoVisivel_(telaPonto_(db));  ligarPonto_();  return; }   /* H10-1091 · o ponto deste aparelho */
   if (TELA.nome === 'leitor')  { app.innerHTML = textoVisivel_(telaLeitor());    ligarLeitor();  return; }
   if (TELA.nome === 'receber') { app.innerHTML = textoVisivel_(telaReceber(db)); ligarReceber(); return; }
   if (TELA.nome === 'abrir')   { app.innerHTML = textoVisivel_(telaAbrir(db));   ligarAbrir();   return; }
@@ -1667,7 +1670,7 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
      o quadro «No galpão agora» desce, com o filtro de cadeia e o «Estoque por etapa» (que são dele: filtram e detalham o que o quadro mostra). */
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
-  h += '<div class="sec" id="sec-acoes" style="margin-top:0"><p class="lbl">O que fazer agora</p><div class="ac3" id="acoes">' +
+  h += '<div class="sec" id="sec-acoes" style="margin-top:0"><p class="lbl">O que fazer agora</p>' + pontoInicioHtml_(db, org, cad) + '<div class="ac3" id="acoes">' +
        '<button class="ac prim" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
@@ -1680,6 +1683,7 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
                    : '<p class="aviso" style="margin:0 0 12px">Nada lançado neste aparelho ainda.</p>';
   }
   h += '<p class="aviso">Quem assina o envio é a conta Google aberta no celular na hora de enviar. Enviar de novo é seguro: o que já entrou não entra duas vezes. O botão «Sincronizar» no topo envia o que está guardado e atualiza os cadastros numa ida só.</p>';
+  h += pontoLinkHtml_(db, org, cad);                               /* H10-1091 · «Este aparelho é de um ponto de coleta?» / «Ponto deste aparelho: X · trocar» */
   h += hubHtml(org);
   return h;
 }
@@ -1715,7 +1719,7 @@ function telaB2_(db, org, cad, proj, fila, fuso){
   var rows = resumoDoGalpao(cad, proj, FILTRO), pend = fila.filter(function(i){ return i.estado === 'guardado'; }), rec = fila.filter(function(i){ return i.estado === 'recusado'; }), h = '';
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
-  h += '<div class="sec b2-acoes"><p class="lbl">O que fazer agora</p><div class="ac4" id="acoes-b2">' +
+  h += '<div class="sec b2-acoes"><p class="lbl">O que fazer agora</p>' + pontoInicioHtml_(db, org, cad) + '<div class="ac4" id="acoes-b2">' +
        '<button class="ac prim" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
@@ -1759,7 +1763,10 @@ function ligarInicio(){
   var lac = document.getElementById('link-app-completo'); if (lac) lac.onclick = function(){ abrirAppCompleto_(achaOrg(lac.getAttribute('data-app-completo'))); };
   var lto = document.getElementById('link-trocar-org'); if (lto) lto.onclick = paraALista;
   var ve = document.getElementById('volta-escolha'); if (ve) ve.onclick = function(){ var o = orgAtual(); if (o) paraAEscolha_(o); };   /* H10-1031 */
-  var br = document.getElementById('btn-receber'); if (br) br.onclick = function(){ TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render(); };
+  var br = document.getElementById('btn-receber'); if (br) br.onclick = function(){ TELA = { nome:'receber', form: formReceber_() }; render(); };   /* H10-1091 · com ponto lembrado o Receber já abre nele */
+  var brp = document.getElementById('btn-receber-ponto'); if (brp) brp.onclick = function(){ TELA = { nome:'receber', form: formReceber_() }; render(); };
+  var lep = document.getElementById('link-estoque-ponto'); if (lep) lep.onclick = function(){ sess(CH_ABA_ESTOQUE, 'ponto'); TELA = { nome:'estoque' }; render(); };
+  var lpa = document.getElementById('link-ponto-aparelho'); if (lpa) lpa.onclick = function(){ TELA = { nome:'ponto' }; render(); };
   var ba = document.getElementById('btn-abrir'); if (ba) ba.onclick = function(){ TELA = { nome:'abrir', form:{ etapa:'', lotes:{}, obs:'' } }; render(); };
   var bf = document.getElementById('btn-fechar'); if (bf) bf.onclick = function(){ TELA = { nome:'fechar', form:{ op:'', pesoSaida:'', principal:'', subs:['','',''], obs:'' } }; render(); };
   var be = document.getElementById('btn-enviar'); if (be) be.onclick = function(){ enviar(false); };
@@ -1807,10 +1814,25 @@ function gruposDoEstoque(cad, proj, filtro){
     return g;
   });
 }
+var CH_ABA_ESTOQUE = 'lu_estoque_aba';                              /* C20 · a aba do Estoque (por etapa · por ponto), lembrada só nesta aba do navegador */
+function abaEstoque_(){ return sess(CH_ABA_ESTOQUE) === 'ponto' ? 'ponto' : 'etapa'; }
+/* o cartão de lote do Estoque por ponto: o MESMO do Estoque por etapa (que fica escrito lá, onde a varredura do `teste-chip.js` o enxerga) */
+function loteEstoqueHtml_(lo, cad){
+  var venda = acabaVendaDe(cad, lo);
+  return '<' + (lo.codigo ? 'div role="button" tabindex="0" data-ficha="' + esc(lo.codigo) + '"' : 'div') + ' class="lt' + (lo.sub ? ' sub' : '') + (lo.local ? ' local' : '') + '"' + bordaSub(lo.sub) + ' data-lote="' + esc(lo.chave) + '">' +
+    '<b>' + esc(lo.produto) + chipSub(lo.sub) + '</b><span class="kg">' + kgTxt(lo.saldo) + ' kg</span>' +
+    '<small' + (lo.local ? ' class="local"' : '') + '>' + esc(lo.codigo ? lo.codigo + ' · ' + (lo.sub ? 'subproduto' : diasTxt(lo.dias)) : LOCAL_TXT) + (venda ? ' · acaba na venda ' + esc(venda) : '') + '</small>' +
+    (lo.proximo && !venda ? '<button class="mini" data-abrir="' + esc(lo.chave) + '" data-etapa-abrir="' + esc(lo.proximo.id) + '">' + esc(acaoDaEtapa(lo.proximo)) + '</button>' : '<span></span>') + '</div>';
+}
 function telaEstoque(db){
   var org = orgAtual(), cad = db.cadastros[org.id], proj = projecao(db, org);
-  var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Estoque por etapa</h2><p class="nota-linha" style="margin:-6px 0 0">toque no lote para ver a ficha</p>';
+  var temPontos = (cad.comunidades || []).length > 0, aba = temPontos ? abaEstoque_() : 'etapa';
+  var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>' + (aba === 'ponto' ? 'Estoque por ponto de coleta' : 'Estoque por etapa') + '</h2>';
+  if (temPontos) h += '<div class="grade" id="estoque-abas" role="tablist" style="margin:0 0 12px">' + [['etapa', 'Por etapa'], ['ponto', 'Por ponto']].map(function(a){
+    return '<button class="opc' + (aba === a[0] ? ' on' : '') + '" role="tab" aria-selected="' + (aba === a[0]) + '" data-aba="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>';
+  h += '<p class="nota-linha" style="margin:-6px 0 0">toque no lote para ver a ficha</p>';
   h += chipsHtml(cad, proj);
+  if (aba === 'ponto') return h + estoquePontoHtml_(db, org, cad);
   var gs = gruposDoEstoque(cad, proj, FILTRO);
   if (!gs.length) return h + '<p class="aviso" id="estoque-vazio">Nenhum lote com saldo' + (FILTRO ? ' nesta cadeia' : '') + ' nos dados deste aparelho.</p>';
   h += '<div id="estoque">' + gs.map(function(g){
@@ -1824,10 +1846,30 @@ function telaEstoque(db){
   }).join('') + '</div>';
   return h;
 }
+/* C20 · ESTOQUE POR PONTO (a prioridade da Sol, demo 10/12): o kg parado em cada ponto de coleta = lotes de recebimento do retrato com aquele ponto + Receber guardados
+   no aparelho («guardado no aparelho»). Com capacidade: «N de C kg» e a barra; passou → o aviso (só avisa). Sem ponto no lote: «Ponto não informado», ao fim. */
+function estoquePontoHtml_(db, org, cad){
+  var e = estoquePorPonto_(db, org, cad, FILTRO), lembrado = pontoDoAparelho_(db, org, cad);
+  var com = e.grupos.filter(function(g){ return g.lotes.length; }), vazios = e.grupos.filter(function(g){ return !g.lotes.length; });
+  if (lembrado) com.sort(function(a, b){ return (b.com[0] === lembrado[0]) - (a.com[0] === lembrado[0]); });   /* o ponto deste aparelho primeiro */
+  function grupo(g, nome, id){
+    var cap = g.cap || 0, kg = Math.round(g.kg), pct = cap ? g.kg / cap * 100 : 0;
+    return '<div class="grupo" data-ponto="' + esc(id) + '" data-kg="' + g.kg + '"' + (cap ? ' data-cap="' + cap + '"' : '') + '><h3><b>' + esc(nome) + '</b><span>' + kgTxt(kg) + (cap ? ' de ' + kgTxt(cap) : '') + ' kg</span></h3>' +
+      (cap ? '<div class="rl" data-barra="1"><span class="et">Capacidade<small>' + kgTxt(cap) + ' kg</small></span><span class="bar"><i style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></span><span class="kg">' + kgTxt(Math.round(pct)) + ' %</span></div>' : '') +
+      (cap && g.kg > cap ? '<p class="aviso-saida" data-passou="1" style="margin:0">Passou da capacidade em ' + kgTxt(arred2(g.kg - cap)) + ' kg. Combine a retirada.</p>' : '') +
+      g.lotes.map(function(l){ return loteEstoqueHtml_(l, cad); }).join('') + '</div>';
+  }
+  var h = '<div id="estoque-ponto">' + com.map(function(g){ return grupo(g, g.com[1], g.com[0]); }).join('') +
+          (e.ni.lotes.length ? grupo(e.ni, 'Ponto não informado', '') : '') + '</div>';
+  if (!com.length && !e.ni.lotes.length) h += '<p class="aviso" id="estoque-vazio">Nada parado nos pontos de coleta' + (FILTRO ? ' nesta cadeia' : '') + ', segundo os dados deste aparelho.</p>';
+  if (com.length && vazios.length) h += '<p class="nota-linha" id="pontos-vazios" style="margin:10px 0 0">Nada parado em: ' + vazios.map(function(g){ return esc(g.com[1]); }).join(', ') + '.</p>';
+  return h;
+}
 function ligarEstoque(){
   var org = orgAtual(), db = ler(), cad = db.cadastros[org.id];
   document.getElementById('btn-voltar').onclick = function(){ TELA = { nome:'inicio' }; render(); };
   document.querySelectorAll('[data-cadeia]').forEach(function(b){ b.onclick = function(){ FILTRO = b.dataset.cadeia; render(); }; });
+  document.querySelectorAll('[data-aba]').forEach(function(b){ b.onclick = function(){ sess(CH_ABA_ESTOQUE, b.dataset.aba); render(); }; });   /* C20 */
   document.querySelectorAll('[data-ficha]').forEach(function(c){ c.onclick = function(){ abrirFicha(org.id, c.dataset.ficha, 'estoque'); }; });
   document.querySelectorAll('[data-abrir]').forEach(function(b){ b.onclick = function(ev){
     ev.stopPropagation();
@@ -1997,7 +2039,7 @@ function filhosDoFechar(cad, it, p, op){
 function projecao(db, org){
   var cad = db.cadastros[org.id], P = { lotes:{}, lista:[], abertas:{}, alista:[] };
   (cad.lotes || []).forEach(function(l){
-    P.lotes[l[0]] = { chave:l[0], codigo:l[0], ref:'', produto:l[1], cadeia:l[2], saldo:l[3], etapa:l[4], sub:!!l[5], dias:l[6], local:false };
+    P.lotes[l[0]] = { chave:l[0], codigo:l[0], ref:'', produto:l[1], cadeia:l[2], saldo:l[3], etapa:l[4], sub:!!l[5], dias:l[6], local:false, ponto: l[7] == null ? '' : String(l[7]) };
     P.lista.push(l[0]); });
   (cad.abertas || []).forEach(function(a){
     P.abertas[a[0]] = { chave:a[0], codigo:a[0], ref:'', etapa:a[1], produto:a[2], cadeia:a[3], kg:a[4], local:false };
@@ -2006,7 +2048,7 @@ function projecao(db, org){
     var p = it.payload || {};
     if (it.tipo === 'receber') {
       var k = 'ref:' + it.token, tot = (p.itens || []).reduce(function(a, x){ return a + x.kg; }, 0);
-      P.lotes[k] = { chave:k, codigo:'', ref:it.token, produto:p.produto, cadeia:cadeiaDoProduto(cad, p.produto), saldo:arred2(tot), etapa:'REC', sub:false, dias:null, local:true };
+      P.lotes[k] = { chave:k, codigo:'', ref:it.token, produto:p.produto, cadeia:cadeiaDoProduto(cad, p.produto), saldo:arred2(tot), etapa:'REC', sub:false, dias:null, local:true, ponto: p.pontoEntrega || p.comunidade || '' };
       P.lista.push(k);
     } else if (it.tipo === 'abrir') {
       var total = 0;
@@ -2083,6 +2125,7 @@ function linhaFila(i, fila, fuso){
   if (depRecusado) st = 'depende de um lançamento recusado — descarte o recusado e este sai junto';
   return '<li class="' + i.estado + (i.alerta ? ' alerta' : '') + (i.aviso && i.estado === 'guardado' ? ' espera' : '') + '"><b>' + esc(titulo) + '</b>' +
          (detH != null ? detH + esc(' · ' + quandoTxt(i.quando, fuso)) : esc(det + ' · ' + quandoTxt(i.quando, fuso))) + '<div class="st">' + (stH != null ? stH : esc(st)) + '</div>' +
+         ((i.avisos || []).length ? i.avisos.map(function(a){ return '<div class="aviso-saida" data-aviso-item="1" style="margin:6px 0 0">' + esc(a) + '</div>'; }).join('') : '') +   /* H10-1085 · o aviso que o servidor mandou na volta */
          /* H10-896 (B-02) · «tentar de novo» só no que voltou com a marca de erro passageiro: reenvia a fila com o MESMO token (`tentarDeNovo_`). O recusado de verdade não ganha o botão. */
          ((i.estado === 'guardado' && i.transitorio === true && !depRecusado) ? '<button class="link" data-denovo="' + esc(i.token) + '">tentar de novo</button> · ' : '') +
          ((i.estado === 'recusado' || (i.estado === 'guardado' && i.aviso)) ? '<button class="link" data-descartar="' + esc(i.token) + '">descartar este lançamento</button>' : '') + '</li>';
@@ -2138,7 +2181,7 @@ function telaAbrir(db){
   }).join('') : '<p class="aviso" style="margin:0">' + (naOp.length ? 'Nenhum outro lote disponível para esta etapa.' : 'Nenhum lote disponível para esta etapa. Todos estão sem saldo, em operação aberta, ou ainda não chegaram ao aparelho.') + '</p>';
   if (naOp.length >= max) h += '<p class="nota-linha">No máximo ' + max + ' lotes por operação.</p>';
   var tot = naOp.reduce(function(a, l){ return a + numDe(f.lotes[l.chave].kg); }, 0);
-  h += '<div class="total">Total que entra: <b id="total">' + kgTxt(tot) + ' kg</b></div><div id="slot-balanco"></div>';
+  h += '<div class="total">Total que entra: <b id="total">' + kgTxt(tot) + ' kg</b></div><div id="slot-despacho"></div><div id="slot-balanco"></div>';   /* H10-1085 · o aviso do mínimo de despacho (só avisa) */
   if (ehMov(et)) h += '<p class="aviso" style="margin:0 0 8px">Esta etapa não transforma o produto — ele entra e sai igual. Fecha num gesto só.</p>';
   h += '<p class="lbl">Observação (opcional)</p><input class="txt" id="obs" value="' + esc(f.obs || '') + '" placeholder="algo fora do normal nesta operação">';
   h += blocoOperador(db, org, cad);
@@ -2166,6 +2209,7 @@ function atualizarAbrir(){
     else el.textContent = '';
   });
   var t = document.getElementById('total'); if (t) t.textContent = kgTxt(tot) + ' kg';
+  var sd = document.getElementById('slot-despacho'); if (sd) sd.innerHTML = textoVisivel_(avisoDespachoHtml_(ler().cadastros[orgAtual().id], g.proj, f));   /* H10-1085 · só avisa: o «Guardar» não olha para ele */
   /* OFF5 · B4 · a barra dos lotes usados. Movimentação (Armazenamento): entra = sai, sem balanço de transformação. */
   var sl = document.getElementById('slot-balanco');
   if (sl) {
@@ -2658,17 +2702,110 @@ function lacoLeitor(){
 
 /* ── RECEBER simplificado: comunidade → produto → famílias e peso ─────────── */
 function semAcento(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-/* as famílias da comunidade escolhida — pelo ID ou pelo NOME (o cadastro antigo guarda o nome: D-167) — em ordem alfabética */
+/* ══ PONTO DE COLETA (H10-1093 · H10-1083 · H10-1091 · H10-1085 · C20, 11/12/2026) ══════════════════════════════════════════════
+   O cadastro que o servidor manda (`cadastrosOffline_`), lido por ÍNDICE e tudo opcional (o aparelho com o cadastro de antes segue como era):
+   · `comunidades[i]` = [id, nome, capacidadeKg, despachoMinKg] — o ponto de coleta. Capacidade/mínimo ausente, vazio ou 0 = sem limite.
+   · `familias[i]` = [id, nome, casa, outras] — casa = id OU nome do ponto; outras = '' · 'todas' · 'COM-001, COM-003' (`,` ou `;`).
+     A regra é a do servidor: a família entrega no ponto X se a casa é X, ou se outras = todas, ou se X está na lista de outras.
+   · `lotes[i][7]` = o id do ponto (só lote de etapa REC). Sem ele o lote vai a «Ponto não informado»: nunca se adivinha.
+   Capacidade e mínimo SÓ AVISAM (Tobia, 10/12: «Cada ponto e transporte podem ter limites mínimos e máximos diferentes»): nenhum botão trava por eles. */
+function mesmoPonto_(v, c){ v = String(v == null ? '' : v).trim().toLowerCase(); return !!(v && c) && (v === String(c[0]).trim().toLowerCase() || v === String(c[1]).trim().toLowerCase()); }
+function pontoDe_(cad, v){ return ((cad && cad.comunidades) || []).filter(function(c){ return mesmoPonto_(v, c); })[0] || null; }
+function limiteKg_(v){ var n = typeof v === 'number' ? v : numDe(v); return isFinite(n) && n > 0 ? n : 0; }
+function capDe_(c){ return c ? limiteKg_(c[2]) : 0; }
+function minDe_(c){ return c ? limiteKg_(c[3]) : 0; }
+function familiaEntregaEm_(fa, com){
+  if (mesmoPonto_(fa[2], com)) return true;
+  var o = String(fa[3] == null ? '' : fa[3]).trim(); if (!o) return false;
+  if (o.toLowerCase() === 'todas') return true;
+  return o.split(/[,;]/).some(function(x){ return mesmoPonto_(x, com); });
+}
+/* as famílias que entregam no ponto escolhido — as da CASA (pelo ID ou pelo NOME: o cadastro antigo guarda o nome, D-167) e as que TAMBÉM entregam ali — em ordem alfabética */
 function familiasDaComunidade(cad, idCom, com){
-  return (cad.familias || []).filter(function(fa){ return fa[2] === idCom || (com && fa[2] === com[1]); })
+  com = com || [idCom, idCom];
+  return (cad.familias || []).filter(function(fa){ return familiaEntregaEm_(fa, com); })
     .sort(function(a, b){ return String(a[1]).localeCompare(String(b[1]), 'pt-BR'); });
+}
+/* a família de OUTRA casa: o nome da casa dela (para o «mora em …»); da casa do ponto ou sem casa: '' */
+function casaDeFora_(cad, fa, com){ if (!fa[2] || mesmoPonto_(fa[2], com)) return ''; var c = pontoDe_(cad, fa[2]); return c ? String(c[1]) : String(fa[2]); }
+/* o ponto que este aparelho lembra (por organização, no `db`), se ele ainda existe nos cadastros */
+function pontoDoAparelho_(db, org, cad){ var id = org && (db.pontoDoAparelho || {})[org.id]; return id ? pontoDe_(cad, id) : null; }
+function guardarPontoDoAparelho_(id){
+  var org = orgAtual(); if (!org) return false;
+  return mudar(function(d){ d.pontoDoAparelho = d.pontoDoAparelho || {}; if (id) d.pontoDoAparelho[org.id] = id; else delete d.pontoDoAparelho[org.id]; });
+}
+function formReceber_(){ var db = ler(), org = orgAtual(), cad = org && db.cadastros && db.cadastros[org.id], p = cad ? pontoDoAparelho_(db, org, cad) : null; return { itens:[], busca:'', comunidade: p ? p[0] : '' }; }
+/* o estoque PARADO em cada ponto: os lotes de etapa REC com saldo (a projeção já tira o que um Abrir guardado levou) — os do retrato pelo `[7]` e os Receber
+   guardados no aparelho pelo `pontoEntrega` (ou `comunidade`, do item de antes). Devolve { grupos:[{com, lotes, kg, cap}], ni:{lotes, kg} } na ordem do cadastro. */
+function estoquePorPonto_(db, org, cad, filtro){
+  var proj = projecao(db, org), eleg = elegiveisPorEtapa(cad, proj), mapa = {}, ni = { com:null, lotes:[], kg:0 };
+  var gs = (cad.comunidades || []).map(function(c){ return (mapa[c[0]] = { com:c, lotes:[], kg:0, cap: capDe_(c) }); });
+  proj.lista.forEach(function(k){
+    var l = proj.lotes[k]; if (l.etapa !== 'REC' || !(l.saldo > 0.001) || (filtro && l.cadeia !== filtro)) return;
+    var c = pontoDe_(cad, l.ponto), g = c ? mapa[c[0]] : ni;
+    l.proximo = proximoDoLote(cad, eleg, l); g.lotes.push(l); g.kg += l.saldo;
+  });
+  gs.concat([ni]).forEach(function(g){ g.kg = arred2(g.kg); g.lotes.sort(function(a, b){ return (a.codigo ? codData(a.codigo) : '99999999').localeCompare(b.codigo ? codData(b.codigo) : '99999999'); }); });
+  return { grupos: gs, ni: ni };
+}
+function kgNoPonto_(db, org, cad, idPonto){ var g = estoquePorPonto_(db, org, cad, '').grupos.filter(function(x){ return x.com[0] === idPonto; })[0]; return g ? g.kg : 0; }
+/* H10-1085 · o aviso do Receber: o ponto passa da capacidade com esta entrega. SÓ AVISA: o «Guardar no aparelho» não olha para ele */
+function avisoCapacidadeHtml_(db, org, cad, f){
+  var c = pontoDe_(cad, f.comunidade), cap = capDe_(c); if (!cap) return '';
+  var fica = arred2(kgNoPonto_(db, org, cad, c[0]) + (f.itens || []).reduce(function(a, i){ return a + numDe(i.kg); }, 0));
+  if (!(fica > cap)) return '';
+  return '<div class="aviso-saida" id="aviso-capacidade" role="status" style="margin:12px 0 0">O ponto <b>' + esc(c[1]) + '</b> passa da capacidade: ficará com ' + kgTxt(fica) + ' kg de ' + kgTxt(cap) + ' kg. Combine a retirada.</div>';
+}
+/* H10-1085 · o aviso do Abrir: todos os lotes marcados são do recebimento de UM ponto com mínimo de despacho e a soma não chega lá. SÓ AVISA */
+function avisoDespachoHtml_(cad, proj, f){
+  var ks = Object.keys(f.lotes || {}), ponto = null, soma = 0; if (!ks.length) return '';
+  for (var i = 0; i < ks.length; i++) {
+    var l = proj.lotes[ks[i]], c = l && l.etapa === 'REC' ? pontoDe_(cad, l.ponto) : null;
+    if (!c || (ponto && ponto[0] !== c[0])) return '';
+    ponto = c; soma += numDe(f.lotes[ks[i]].kg);
+  }
+  var min = minDe_(ponto); soma = arred2(soma);
+  if (!min || !(soma < min)) return '';
+  return '<div class="aviso-saida" id="aviso-despacho" role="status" style="margin:0 0 8px">A leva do ponto <b>' + esc(ponto[1]) + '</b> tem ' + kgTxt(soma) + ' kg; o mínimo para valer o transporte é ' + kgTxt(min) + ' kg.</div>';
+}
+/* H10-1091 · o Início com ponto lembrado: «Receber em <ponto>» e o estoque de lá, no topo das ações (Abrir, Fechar e Estoque seguem à vista: a pessoa do ponto também transporta) */
+function pontoInicioHtml_(db, org, cad){
+  var p = pontoDoAparelho_(db, org, cad); if (!p) return '';
+  var kg = kgNoPonto_(db, org, cad, p[0]), cap = capDe_(p);
+  return '<div id="ponto-inicio" style="margin:0 0 10px"><button class="grande grava" id="btn-receber-ponto">Receber em ' + esc(p[1]) + '</button>' +
+    '<button class="lu-linkpeq" id="link-estoque-ponto">Estoque em ' + esc(p[1]) + ': ' + kgTxt(Math.round(kg)) + ' kg' + (cap ? ' de ' + kgTxt(cap) + ' kg' + (kg > cap ? ' · passou da capacidade' : '') : '') + ' ›</button></div>';
+}
+function pontoLinkHtml_(db, org, cad){
+  if (!(cad.comunidades || []).length) return '';
+  var p = pontoDoAparelho_(db, org, cad);
+  return '<p class="lu-aviso lu-centro" id="p-ponto-aparelho">' + (p ? 'Ponto deste aparelho: <b>' + esc(p[1]) + '</b> · <button class="lu-linkpeq" id="link-ponto-aparelho">trocar</button>'
+    : '<button class="lu-linkpeq" id="link-ponto-aparelho">Este aparelho é de um ponto de coleta?</button>') + '</p>';
+}
+function telaPonto_(db){
+  var org = orgAtual(), cad = db.cadastros[org.id], p = pontoDoAparelho_(db, org, cad);
+  return '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Ponto deste aparelho</h2>' +
+    '<p class="aviso" style="margin:0 0 4px">Se este celular fica num ponto de coleta, escolha o ponto: o Receber já abre nele e o Início mostra o estoque de lá. Abrir, Fechar e o estoque de todos os pontos seguem iguais.</p>' +
+    '<p class="lbl">Qual ponto de coleta?</p><div class="grade">' + (cad.comunidades || []).map(function(c){
+      return '<button class="opc' + (p && p[0] === c[0] ? ' on' : '') + '" data-ponto-aparelho="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
+    (p ? '<div style="margin-top:16px"><button class="grande sec" id="btn-esquecer-ponto">Este aparelho não é de um ponto</button></div>' : '');
+}
+function ligarPonto_(){
+  var v = luEl('btn-voltar'); if (v) v.onclick = function(){ TELA = { nome:'inicio' }; render(); };
+  document.querySelectorAll('[data-ponto-aparelho]').forEach(function(b){ b.onclick = function(){ escolherPontoDoAparelho_(b.dataset.pontoAparelho); }; });
+  var e = luEl('btn-esquecer-ponto'); if (e) e.onclick = function(){ escolherPontoDoAparelho_(''); };
+}
+function escolherPontoDoAparelho_(id){
+  var ok = guardarPontoDoAparelho_(id), db = ler(), org = orgAtual(), p = id && org ? pontoDe_(db.cadastros[org.id], id) : null;
+  TELA = { nome:'inicio' }; render();
+  if (!ok) toast('O aparelho NÃO guardou o ponto (sem espaço ou modo privado).', true);
+  else toast(p ? 'Este aparelho agora é do ponto ' + p[1] + '.' : 'Este aparelho não é mais de um ponto.');
 }
 function telaReceber(db){
   var org = orgAtual(), cad = db.cadastros[org.id], f = TELA.form;
   var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Receber</h2>';
   var com = cad.comunidades.find(function(c){ return c[0] === f.comunidade; });
   if (!f.comunidade) {
-    return h + '<p class="lbl">De qual comunidade?</p><div class="grade">' + cad.comunidades.map(function(c){
+    return h + '<p class="lbl">Em qual ponto de coleta?</p><div class="grade">' + cad.comunidades.map(function(c){
       return '<button class="opc" data-com="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
   }
   h += '<div class="faixa"><button class="pill laranja" id="troca-com">' + esc(com ? com[1] : f.comunidade) + ' ✕</button>' +
@@ -2685,14 +2822,15 @@ function telaReceber(db){
   var lista = restantes.filter(function(fa){ return !qn || semAcento(fa[1]).indexOf(qn) >= 0; });
   h += '<p class="lbl">Famílias e peso' + (f.itens.length ? ' · ' + f.itens.length + ' marcada(s)' : '') + '</p>';
   h += f.itens.map(function(it, k){
-    return '<div class="linha"><div class="nome">' + esc(it.nome) + (it.nova ? '<small>família nova · o gestor completa o cadastro</small>' : '') + '</div>' +
+    return '<div class="linha"><div class="nome">' + esc(it.nome) + (it.nova ? '<small>família nova · o gestor completa o cadastro</small>' : '') + (it.casa ? '<small>mora em ' + esc(it.casa) + '</small>' : '') + '</div>' +
            '<input inputmode="decimal" data-kg="' + k + '" value="' + esc(it.kg) + '" placeholder="kg"><button class="x" data-tira="' + k + '" aria-label="tirar">×</button></div>';
   }).join('');
-  h += '<p class="lbl">Marcar famílias de ' + esc(com ? com[1] : '') + ' · ' + lista.length + (q ? ' de ' + restantes.length : '') + '</p>' +
+  h += '<p class="lbl">Famílias que entregam em ' + esc(com ? com[1] : '') + ' · ' + lista.length + (q ? ' de ' + restantes.length : '') + '</p>' +
        '<input class="txt" id="busca" type="search" placeholder="filtrar pelo nome (sem acento)" value="' + esc(f.busca || '') + '" autocomplete="off">' +
-       '<div class="lista-fam" id="lista-fam" role="group" aria-label="Famílias da comunidade">' +
-       (lista.length ? lista.map(function(fa){ return '<label class="fam"><input type="checkbox" data-fam="' + esc(fa[0]) + '"><span>' + esc(fa[1]) + '</span></label>'; }).join('')
-         : '<div class="vazio-fam">' + (q ? 'Nenhuma família com «' + esc(q) + '» nesta comunidade.' : (daCom.length ? 'Todas as famílias da comunidade já estão marcadas.' : 'Nenhuma família cadastrada nesta comunidade.')) + '</div>') + '</div>';
+       '<div class="lista-fam" id="lista-fam" role="group" aria-label="Famílias que entregam neste ponto">' +
+       (lista.length ? lista.map(function(fa){ var casa = casaDeFora_(cad, fa, com || [f.comunidade, f.comunidade]);   /* H10-1083 · a família de outra casa que também entrega aqui */
+           return '<label class="fam"><input type="checkbox" data-fam="' + esc(fa[0]) + '"><span>' + esc(fa[1]) + (casa ? '<small class="nota-linha" data-mora="1" style="display:block;margin:0">mora em ' + esc(casa) + '</small>' : '') + '</span></label>'; }).join('')
+         : '<div class="vazio-fam">' + (q ? 'Nenhuma família com «' + esc(q) + '» neste ponto.' : (daCom.length ? 'Todas as famílias deste ponto já estão marcadas.' : 'Nenhuma família cadastrada neste ponto.')) + '</div>') + '</div>';
   h += '<div class="sug">' + (q && !daCom.some(function(fa){ return semAcento(fa[1]) === qn; }) && !f.itens.some(function(i){ return semAcento(i.nome) === qn; })
        ? '<button class="nova" id="fam-nova">+ família nova: «' + esc(q) + '»</button>' : '') + '</div>';
   var total = f.itens.reduce(function(a,i){ return a + numDe(i.kg); }, 0);
@@ -2703,6 +2841,7 @@ function telaReceber(db){
   var op = db.operador[org.id] || eu || '';
   h += '<p class="lbl">Quem está lançando</p><select class="txt" id="sel-op"><option value="">— escolha —</option>' + ops.map(function(o){
     return '<option value="' + esc(o[0]) + '"' + (o[0] === op ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+  h += '<div id="slot-capacidade">' + avisoCapacidadeHtml_(db, org, cad, f) + '</div>';   /* H10-1085 · só avisa */
   h += '<div style="margin-top:16px"><button class="grande grava" id="btn-guardar"' + (pronto && op ? '' : ' disabled') + '>Guardar no aparelho</button></div>' +
        '<p class="aviso">Fica guardado neste celular, mesmo sem rede e mesmo se fechar a página. Vai para a planilha quando você tocar em «Enviar».</p>';
   return h;
@@ -2725,7 +2864,8 @@ function ligarReceber(){
     if (!b.checked) return;
     var fa = cad.familias.find(function(x){ return x[0] === b.dataset.fam; });
     var lf = document.getElementById('lista-fam'), rolou = lf ? lf.scrollTop : 0;      /* marcar não leva a lista de volta ao topo */
-    f.itens.push({ familia: fa[0], nome: fa[1], kg:'' }); render();
+    var comR = cad.comunidades.find(function(c){ return c[0] === f.comunidade; }) || [f.comunidade, f.comunidade];
+    f.itens.push({ familia: fa[0], nome: fa[1], kg:'', casa: casaDeFora_(cad, fa, comR) }); render();
     var lf2 = document.getElementById('lista-fam'); if (lf2) lf2.scrollTop = rolou; }; });
   var fn = document.getElementById('fam-nova'); if (fn) fn.onclick = function(){
     var nome = f.busca.trim(); f.itens.push({ familia: 'NOVA:' + nome, nome: nome, kg:'', nova:true }); f.busca = ''; render(); };
@@ -2741,6 +2881,8 @@ function ligarReceber(){
 function atualizarGuardar(){
   var f = TELA.form, bg = document.getElementById('btn-guardar'), sop = document.getElementById('sel-op'); if (!bg) return;
   bg.disabled = !(f.itens.length && f.itens.every(function(i){ return numDe(i.kg) > 0; }) && sop && sop.value);
+  var sc = document.getElementById('slot-capacidade');                       /* H10-1085 · o aviso acompanha o peso digitado; o botão NÃO olha para ele */
+  if (sc) { var db = ler(), org = orgAtual(); sc.innerHTML = textoVisivel_(avisoCapacidadeHtml_(db, org, db.cadastros[org.id], f)); }
 }
 
 function guardar(){
@@ -2749,7 +2891,7 @@ function guardar(){
   var com = cad.comunidades.find(function(c){ return c[0] === f.comunidade; });
   var item = {
     token: novoToken(), tipo: 'receber', org: org.id, quando: new Date().toISOString(), estado: 'guardado',
-    payload: { operador: op, comunidade: f.comunidade, comunidadeNome: com ? com[1] : '', produto: f.produto,
+    payload: { operador: op, comunidade: f.comunidade, comunidadeNome: com ? com[1] : '', pontoEntrega: f.comunidade, produto: f.produto,
       itens: f.itens.map(function(i){ return { familia: i.familia, nome: i.nome, kg: numDe(i.kg), obs: (f.obs || '').trim() }; }) }
   };
   /* clique duplo: o mesmo conteúdo do último guardado não vira segundo lançamento (referência 08 §4.1) */
