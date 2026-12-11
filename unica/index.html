@@ -1261,6 +1261,7 @@ function lerRetorno(){
   var ok = 0, rec = 0, espera = 0, esperaConta = 0, deNovo = 0, chegouCad = false, nAvisos = 0;
   var gravou = mudar(function(db){
     var novosRec = lotesRecNovos_(db.cadastros && db.cadastros[r.org], r.cadastros);   /* H10-1117 r2 · ANTES de o retrato da volta substituir o que o aparelho guardava */
+    var prova = provaDaVolta_(db.cadastros && db.cadastros[r.org], r.cadastros);       /* H10-1121 · idem, para o Abrir e o Fechar */
     (r.resultados || []).forEach(function(res){
       var it = db.fila.find(function(i){ return i.token === res.token; }); if (!it) return;
       it.mensagem = res.mensagem || '';
@@ -1272,12 +1273,15 @@ function lerRetorno(){
       var trans = res.transitorio === true && !res.ok;
       /* H10-1117 r2 · a prova é o LOTE, nunca o relógio: o item só sai da soma quando o retrato DESTA volta traz um lote REC novo que casa com ele (`loteDoTransitorio_`) */
       if (trans) { it.estado = 'guardado'; it.aviso = res.mensagem || 'não deu para gravar agora — fica guardado; envie de novo'; it.transitorio = true; it.erro = ''; deNovo++;
-                   if (!it.loteNoRetrato) { var lt = loteDoTransitorio_(it, res, novosRec, r.cadastros); if (lt) it.loteNoRetrato = lt; } }
+                   if (!it.loteNoRetrato) {
+                     if (it.tipo === 'receber') { var lt = loteDoTransitorio_(it, res, novosRec, r.cadastros); if (lt) it.loteNoRetrato = lt; }
+                     else if (it.tipo === 'abrir') { var ab = abertaDoTransitorio_(it, res, prova, r.cadastros); if (ab) it.loteNoRetrato = ab; }   /* H10-1121 · a aberta (ou o lote da Movimentação) */
+                     else if (it.tipo === 'fechar') { var fe = fechoDoTransitorio_(it, res, prova, db.fila); if (fe) { it.loteNoRetrato = fe.codigo; it.filhosNoRetrato = fe.filhos; } } } }
       else if (res.pendente) { delete it.transitorio; it.estado = 'guardado'; it.aviso = res.mensagem || ''; if (res.identidade) esperaConta++; else espera++; }                 /* fica na fila: NÃO é recusa · C4-P3 H10-215: a pendência de IDENTIDADE espera a CONTA certa, não a origem */
       else if (res.ok) { delete it.transitorio; it.estado = 'enviado'; it.codigos = res.codigos || []; it.codigo = res.codigo || (res.codigos||[])[0] || ''; it.filhos = res.filhos || [];
                          it.repetido = !!res.repetido; it.alerta = !!res.jaFechada; it.enviadoEm = r.quando; it.erro = ''; it.aviso = ''; ok++; }
       else { delete it.transitorio; it.estado = 'recusado'; it.erro = res.erro || 'recusado'; it.aviso = ''; rec++; }
-      if (it.transitorio !== true) delete it.loteNoRetrato;
+      if (it.transitorio !== true) { delete it.loteNoRetrato; delete it.filhosNoRetrato; }
     });
     trocarRefs(db);
     db.cadVelho = db.cadVelho || {};
@@ -2056,16 +2060,92 @@ function mesmoPontoDoLote_(cad, a, b){
   var ca = pontoDe_(cad, a), cb = pontoDe_(cad, b);
   return ca && cb ? ca[0] === cb[0] : (!!String(a || '').trim() && String(a).trim() === String(b || '').trim());
 }
+/* a volta que DIZ que nada foi gravado (o cadeado do `comLock_`, a recusa que não escreveu): nunca marca, nos 3 tipos */
+function nadaGravado_(res){ return /nada foi gravado|outra gravação está em andamento/i.test(String((res && res.erro) || '') + ' ' + String((res && res.mensagem) || '')); }
 function loteDoTransitorio_(it, res, novos, cad){
-  if (!it || it.tipo !== 'receber' || /nada foi gravado|outra gravação está em andamento/i.test(String((res && res.erro) || '') + ' ' + String((res && res.mensagem) || ''))) return '';
+  if (!it || it.tipo !== 'receber' || nadaGravado_(res)) return '';
   var p = it.payload || {}, kg = arred2((p.itens || []).reduce(function(a, x){ return a + (Number(x.kg) || 0); }, 0)), ponto = p.pontoEntrega || p.comunidade || '';
   var l = (novos || []).find(function(n){ return n.livre && n.produto === String(p.produto == null ? '' : p.produto).trim() && Math.abs(n.kg - kg) < 1e-6 && mesmoPontoDoLote_(cad, n.ponto, ponto); });
   if (!l) return '';
   l.livre = false; return l.codigo;
 }
-function talvezNaPlanilha_(it){ return !!it && it.transitorio === true && !!it.loteNoRetrato; }
+/* H10-1121 · ABRIR e FECHAR transitórios: o mesmo método do Receber (prova pelo RETRATO desta volta contra o que o aparelho guardava, nunca pelo relógio).
+   O que o retrato carrega (`cadastrosOffline_`, Offline.gs): `abertas[i]` = [código, etapa, produto de ENTRADA (o dos lotes, `validarAbertura_`), cadeia, kg de entrada
+   (Σ dos pares Lote/Qtd da linha, `operacao_entrada_kg`)] e `lotes[i]` = [código, produto, cadeia, saldo, etapa, sub, dias, ponto]. Nenhum carrega o token.
+   · Abrir: absorve quando o retrato traz uma ABERTA que não existia no retrato anterior e casa com o item (etapa, produto, kg = `arred2` da soma dos lotes do payload,
+     o `round2_` que o servidor grava). Etapa de Movimentação abre e fecha no mesmo gesto (nunca vira aberta): a prova é um LOTE novo daquela etapa com o mesmo kg.
+   · Fechar: o lote principal que o Fechar gera tem o PRÓPRIO código da operação (`filhosDaOperacao_`: filho 'principal' = código da operação). Então a prova é
+     (a) a aberta que ele fecha não está mais no retrato desta volta e existia no anterior (ou veio de um Abrir desta fila) e (b) o retrato traz um lote NOVO com o código
+     da operação e o kg do principal. Um lote com o código da operação só existe depois que a operação fecha, e o kg separa o fechamento de outro aparelho com outro peso.
+     O produto não entra: o servidor escolhe o de saída pelo cadastro (`produtoDeSaida_`), e uma diferença de grafia só produziria falso «não gravou». Os subprodutos
+     (lotes novos com sub, mesmo produto e kg) entram no mapa dos filhos, para a cadeia `ref`.
+   Cada aberta/lote novo absorve UM item. A volta que diz que nada foi gravado nunca marca; volta sem cadastros não prova nada. */
+function provaDaVolta_(velho, novo){
+  var pv = { abertas: [], lotes: [], abertasAntes: {}, abertasAgora: null };
+  if (!velho || !novo) return pv;
+  if (Array.isArray(velho.abertas) && Array.isArray(novo.abertas)) {
+    velho.abertas.forEach(function(a){ if (a) pv.abertasAntes[String(a[0])] = true; });
+    pv.abertasAgora = {}; novo.abertas.forEach(function(a){ if (a) pv.abertasAgora[String(a[0])] = true; });
+    pv.abertas = novo.abertas.filter(function(a){ return a && !pv.abertasAntes[String(a[0])]; })
+      .map(function(a){ return { codigo: String(a[0]), etapa: String(a[1] == null ? '' : a[1]).trim(), produto: String(a[2] == null ? '' : a[2]).trim(), kg: arred2(Number(a[4]) || 0), livre: true }; });
+  }
+  if (Array.isArray(velho.lotes) && Array.isArray(novo.lotes)) {
+    var antes = {}; velho.lotes.forEach(function(l){ if (l) antes[String(l[0])] = true; });
+    pv.lotes = novo.lotes.filter(function(l){ return l && !antes[String(l[0])]; })
+      .map(function(l){ return { codigo: String(l[0]), produto: String(l[1] == null ? '' : l[1]).trim(), kg: arred2(Number(l[3]) || 0), etapa: String(l[4] == null ? '' : l[4]), sub: !!l[5], livre: true }; });
+  }
+  return pv;
+}
+function abertaDoTransitorio_(it, res, pv, cad){
+  if (!it || it.tipo !== 'abrir' || nadaGravado_(res) || !pv) return '';
+  var p = it.payload || {}, et = String(p.etapa == null ? '' : p.etapa), prod = String(p.produto == null ? '' : p.produto).trim();
+  var kg = arred2((p.lotes || []).reduce(function(a, x){ return a + (Number(x.kg) || 0); }, 0));
+  var a = ehMov(etapaDeCad(cad || {}, et))
+    ? pv.lotes.find(function(n){ return n.livre && !n.sub && n.etapa === et && Math.abs(n.kg - kg) < 1e-6; })
+    : pv.abertas.find(function(n){ return n.livre && n.etapa === et && n.produto === prod && Math.abs(n.kg - kg) < 1e-6; });
+  if (!a) return '';
+  a.livre = false; return a.codigo;
+}
+/* o código que o item `token` da fila já tem: o que voltou (enviado) ou o que o retrato provou (absorvido) */
+function codigoDoItem_(fila, token){
+  var o = token ? (fila || []).find(function(x){ return x.token === token; }) : null;
+  if (!o) return '';
+  if (o.estado === 'enviado') return o.codigo || '';                                  /* a volta `ok` já guarda o 1º código em `it.codigo` */
+  return talvezNaPlanilha_(o) ? o.loteNoRetrato : '';
+}
+function fechoDoTransitorio_(it, res, pv, fila){
+  if (!it || it.tipo !== 'fechar' || nadaGravado_(res) || !pv || !pv.abertasAgora) return null;
+  var p = it.payload || {}, op = p.codigo || codigoDoItem_(fila, p.ref);
+  if (!op) return null;
+  if (pv.abertasAgora[op] || !(pv.abertasAntes[op] || (!p.codigo && p.ref))) return null;     /* (a) a aberta sumiu, e existia antes (ou nasceu de um Abrir desta fila) */
+  var kgP = arred2(Number(p.principal ? p.principal.kg : p.pesoSaida) || 0);
+  var l = pv.lotes.find(function(n){ return n.livre && n.codigo === op && Math.abs(n.kg - kgP) < 1e-6; });   /* (b) o lote principal, pelo código da operação */
+  if (!l) return null;
+  l.livre = false;
+  var filhos = { principal: op };
+  (p.principal ? p.subprodutos || [] : []).forEach(function(s, k){
+    if (!((Number(s.kg) || 0) > 0)) return;
+    var sl = pv.lotes.find(function(n){ return n.livre && n.sub && n.produto === String(s.produto == null ? '' : s.produto).trim() && Math.abs(n.kg - arred2(Number(s.kg))) < 1e-6; });
+    if (sl) { sl.livre = false; filhos[k] = sl.codigo; }
+  });
+  return { codigo: op, filhos: filhos };
+}
+/* H10-1117 r2 · H10-1121 · os 3 tipos: o item cujo retrato provou que já entrou não conta de novo na projeção */
+function talvezNaPlanilha_(it){ return !!it && it.transitorio === true && !!it.loteNoRetrato && (it.tipo === 'receber' || it.tipo === 'abrir' || it.tipo === 'fechar'); }
+/* H10-1121 · a cadeia `ref`: o dependente aponta para o TOKEN do item absorvido, que não tem mais `ref:<token>` na projeção. Resolve para o código que o retrato provou
+   (o lote do Receber, a aberta do Abrir, o principal ou o subproduto do Fechar). Só na projeção: o que vai ao servidor segue com o token, que ele reconhece. */
+function absorvidos_(fila, orgId){
+  var m = {};
+  (fila || []).forEach(function(i){ if (i.org === orgId && i.estado === 'guardado' && talvezNaPlanilha_(i)) m[i.token] = { codigo: i.loteNoRetrato, filhos: i.filhosNoRetrato || { principal: i.loteNoRetrato } }; });
+  return m;
+}
+function chaveNaProjecao_(abs, l){
+  var a = !l.codigo && l.ref ? abs[l.ref] : null;
+  if (!a) return chaveLote(l);
+  return (temFilho(l) ? a.filhos[l.filho] : a.codigo) || chaveLote(l);
+}
 function projecao(db, org){
-  var cad = db.cadastros[org.id], P = { lotes:{}, lista:[], abertas:{}, alista:[] };
+  var cad = db.cadastros[org.id], P = { lotes:{}, lista:[], abertas:{}, alista:[] }, abs = absorvidos_(db.fila, org.id);
   (cad.lotes || []).forEach(function(l){
     P.lotes[l[0]] = { chave:l[0], codigo:l[0], ref:'', produto:l[1], cadeia:l[2], saldo:l[3], etapa:l[4], sub:!!l[5], dias:l[6], local:false, ponto: l[7] == null ? '' : String(l[7]) };
     P.lista.push(l[0]); });
@@ -2074,15 +2154,15 @@ function projecao(db, org){
     P.alista.push(a[0]); });
   (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; }).forEach(function(it){
     var p = it.payload || {};
+    if (talvezNaPlanilha_(it)) return;                                                   /* H10-1117 r2 · H10-1121 · o retrato desta volta já trouxe o que ele gravou */
     if (it.tipo === 'receber') {
-      if (talvezNaPlanilha_(it)) return;
       var k = 'ref:' + it.token, tot = (p.itens || []).reduce(function(a, x){ return a + x.kg; }, 0);
       P.lotes[k] = { chave:k, codigo:'', ref:it.token, produto:p.produto, cadeia:cadeiaDoProduto(cad, p.produto), saldo:arred2(tot), etapa:'REC', sub:false, dias:null, local:true, ponto: p.pontoEntrega || p.comunidade || '' };
       P.lista.push(k);
     } else if (it.tipo === 'abrir') {
       var total = 0;
       (p.lotes || []).forEach(function(l){
-        var l0 = P.lotes[chaveLote(l)]; total += Number(l.kg) || 0;
+        var l0 = P.lotes[chaveNaProjecao_(abs, l)]; total += Number(l.kg) || 0;
         if (l0) l0.saldo = l.esgotou ? 0 : arred2(l0.saldo - l.kg);
       });
       var et = etapaDeCad(cad, p.etapa);
@@ -2092,7 +2172,7 @@ function projecao(db, org){
         P.alista.push(ka);
       }
     } else if (it.tipo === 'fechar') {
-      var opk = p.codigo || ('ref:' + p.ref), opx = P.abertas[opk];
+      var opk = p.codigo || chaveNaProjecao_(abs, { ref: p.ref }), opx = P.abertas[opk];
       delete P.abertas[opk];
       /* OFF3 · o que o Fechar GERA vira lote projetado: a etapa seguinte o oferece sem rede */
       filhosDoFechar(cad, it, p, opx).forEach(function(l){ P.lotes[l.chave] = l; P.lista.push(l.chave); });
@@ -2148,7 +2228,7 @@ function linhaFila(i, fila, fuso){
   else if (i.estado === 'recusado') {
     st = 'recusado pela planilha: ' + i.erro;
   } else if (i.transitorio === true) { st = 'o Google não confirmou: toque em tentar de novo (o que já entrou não entra duas vezes)';
-    if (i.tipo === 'receber' && talvezNaPlanilha_(i)) st = st.replace('o Google não confirmou:', 'o Google não confirmou e pode já estar na planilha (não soma de novo no estoque):'); }   /* H10-1117 r2 · o retrato da volta trouxe o lote novo dele */     /* H10-896 (B-02) · erro passageiro: nem «recusado», nem «esperando a origem». H10-922 (m1): NÃO afirma onde o lançamento está — o Google pode ter falhado DEPOIS de gravar */
+    if (talvezNaPlanilha_(i)) st = st.replace('o Google não confirmou:', 'o Google não confirmou e pode já estar na planilha (' + (i.tipo === 'receber' ? 'não soma' : 'não conta') + ' de novo no estoque):'); }   /* H10-1117 r2 · H10-1121 · o retrato da volta trouxe o que ele gravou */     /* H10-896 (B-02) · erro passageiro: nem «recusado», nem «esperando a origem». H10-922 (m1): NÃO afirma onde o lançamento está — o Google pode ter falhado DEPOIS de gravar */
   else if (i.aviso) st = 'esperando: ' + i.aviso;
   else st = 'guardado no aparelho · ainda não está na planilha';
   var depRecusado = i.estado === 'guardado' && refsDe(i).some(function(r){ var o = fila.find(function(x){ return x.token === r; }); return o && o.estado === 'recusado'; });

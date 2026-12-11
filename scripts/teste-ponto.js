@@ -370,11 +370,11 @@ const MUT = [
   ['1117 r2 · (m-b) ignora a recusa «nada foi gravado» (cadeado)', "/nada foi gravado|outra gravação está em andamento/i.test(", "/(?!)/.test("],
   ['1117 r2 · (m-c) aceita lote que já estava no retrato anterior', "return l && l[4] === 'REC' && !antes[String(l[0])]; })", "return l && l[4] === 'REC'; })"],
   ['1117 r2 · (m-d) um lote absorve 2 itens', "  l.livre = false; return l.codigo;", "  return l.codigo;"],
-  ['1117 r2 · a projeção volta a somar o item absorvido', "      if (talvezNaPlanilha_(it)) return;\n", ""],
+  ['1117 r2 · a projeção volta a somar o item absorvido', "    if (talvezNaPlanilha_(it)) return;", "    if (false) return;"],
   ['1117 r2 · o kg não entra no casamento', " && Math.abs(n.kg - kg) < 1e-6 && ", " && "],
   ['1117 r2 · o ponto não entra no casamento', " && mesmoPontoDoLote_(cad, n.ponto, ponto); });", "; });"],
-  ['1117 r2 · o item confirmado fica com a marca velha', "      if (it.transitorio !== true) delete it.loteNoRetrato;\n", ""],
-  ['1117 r2 · o item absorvido não diz «pode já estar na planilha»', "if (i.tipo === 'receber' && talvezNaPlanilha_(i)) st = st.replace(", "if (false) st = st.replace("],
+  ['1117 r2 · o item confirmado fica com a marca velha', "      if (it.transitorio !== true) { delete it.loteNoRetrato; delete it.filhosNoRetrato; }\n", ""],
+  ['1117 r2 · o item absorvido não diz «pode já estar na planilha»', "    if (talvezNaPlanilha_(i)) st = st.replace(", "    if (false) st = st.replace("],
   ['1115 · «outras» compara o id sem caixa («p1» = «P1»)', "return String(x).trim() === String(com[0]).trim(); });", "return String(x).trim().toLowerCase() === String(com[0]).trim().toLowerCase(); });"]
 ];
 
