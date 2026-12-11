@@ -305,6 +305,28 @@ async function roda(indexTxt) {
     const C = await abre({ loja: LOJA([], CAD({ familias: [['F1', 'Ana Exemplo', 'P1', ''], ['F6', 'Gil Exemplo', 'P2', 'p1'], ['F7', 'Hugo Exemplo', 'P2', 'P1'], ['F8', 'Iara Exemplo', 'P3', 'P3; p1 ']] })) });
     eq('9 · 1115 · «outras» com o id em minúscula («p1») fica FORA do Ponto Rio Azul (P1), como no servidor; «P1» entra', familias(C.receber({ comunidade: 'P1', produto: 'Fruto Exemplo' })).map(x => x[0]), ['F1', 'F7']);
   });
+
+  /* 10 · H10-1126 · ponto INATIVO (`comunidades[i][4] === false`, H10-1114 no servidor) não liga o «ponto de coleta» nem aparece nas grades; o pacote de antes (4 posições) = ativo */
+  await secao('10', async () => {
+    const grade = h => { const o = []; let m; const re = /data-(?:com|ponto-aparelho)="([^"]*)"/g; while ((m = re.exec(h))) o.push(m[1]); return o; };
+    const INATIVO = () => CAD({ comunidades: [['P9', 'Ponto Velho', 2000, null, false], ['P2', 'Ponto Igarapé', null, null, true], ['P3', 'Ponto Vazio']], lotes: [L('REC-20261201-001', 900, 'REC', 'P2')] });
+    const I = await abre({ loja: LOJA([], INATIVO(), { pontoDoAparelho: { [ORG]: 'P2' } }) });
+    let h = I.inicio();
+    ok(!/id="btn-receber-ponto"|link-ponto-aparelho|link-estoque-ponto|ponto de coleta/i.test(h) && /<button class="ac prim" id="btn-receber">/.test(h),
+      '10 · 1126 · o único ponto com limite está INATIVO (P9, 2.000 kg, [4] = false): Início sem «ponto de coleta», sem «Receber em…», tile laranja de sempre');
+    ok(/<h2>Estoque por etapa<\/h2>/.test(I.estoque('ponto')) && !/data-aba=|id="estoque-ponto"/.test(I.estoque('ponto')), '10 · 1126 · …Estoque sem a aba «Por ponto»');
+    const hr = I.receber({ comunidade: '' });
+    eq('10 · 1126 · …o Receber pergunta «De qual comunidade?» e a grade não oferece o P9 inativo (o P3 do pacote de antes, sem [4], segue)', [/<p class="lbl">De qual comunidade\?<\/p>/.test(hr), grade(hr)], [true, ['P2', 'P3']]);
+    const ATIVO = () => CAD({ comunidades: [['P9', 'Ponto Velho', 2000, null, false], ['P1', 'Ponto Rio Azul', 1000, 500, true], ['P3', 'Ponto Vazio']] });
+    const A = await abre({ loja: LOJA([], ATIVO()) });
+    ok(/id="link-ponto-aparelho"/.test(A.inicio()), '10 · 1126 · controle: com um ponto ATIVO com limite (P1, [4] = true) o recurso liga');
+    eq('10 · 1126 · …e as duas grades (Receber e «Ponto deste aparelho») oferecem P1 e P3, sem o P9 inativo', [grade(A.receber({ comunidade: '' })), grade((A.run("TELA = { nome:'ponto' }; render();"), A.html()))], [['P1', 'P3'], ['P1', 'P3']]);
+    const K = await abre({ loja: LOJA([], ATIVO(), { pontoDoAparelho: { [ORG]: 'P9' } }) });
+    K.run("TELA = { nome:'ponto' }; render();");
+    eq('10 · 1126 · o ponto JÁ escolhido no aparelho segue na grade «Ponto deste aparelho» mesmo inativo (como o app faz com o chip da família), aceso', [grade(K.html()), /class="opc on" data-ponto-aparelho="P9"/.test(K.html())], [['P9', 'P1', 'P3'], true]);
+    const V = await abre({ loja: LOJA([], CAD({ comunidades: [['P9', 'Ponto Velho', 2000, null]] })) });
+    ok(/id="link-ponto-aparelho"/.test(V.inicio()) && grade(V.receber({ comunidade: '' })).join() === 'P9', '10 · 1126 · pacote de antes (4 posições, sem `ativa`): o ponto com limite liga como hoje e aparece na grade');
+  });
   return { falhas, log };
 }
 
@@ -324,7 +346,11 @@ const MUT = [
   ['some o «mora em»', "(casa ? '<small class=\"nota-linha\" data-mora=\"1\"", "(false ? '<small class=\"nota-linha\" data-mora=\"1\""],
   ['o Estoque por ponto não avisa a capacidade passada', "(passou ? '<p class=\"aviso-saida\" data-passou", "(false ? '<p class=\"aviso-saida\" data-passou"],
   ['G1 · a régua de ligar vira «sempre» (comunidade de origem vira ponto)', "function trabalhaComPontos_(cad){ return ((cad && cad.comunidades) || []).some(", "function trabalhaComPontos_(cad){ return true || ((cad && cad.comunidades) || []).some("],
-  ['G1 · a régua de ligar só olha a capacidade (esquece o mínimo)', "return capDe_(c) > 0 || minDe_(c) > 0; }); }", "return capDe_(c) > 0; }); }"],
+  ['G1 · a régua de ligar só olha a capacidade (esquece o mínimo)', "(capDe_(c) > 0 || minDe_(c) > 0); }); }", "(capDe_(c) > 0); }); }"],
+  ['1126 · a régua de ligar esquece o `ativaPac_` (ponto inativo com limite liga)', "return ativaPac_(c) && (capDe_(c) > 0 || minDe_(c) > 0); }); }", "return (capDe_(c) > 0 || minDe_(c) > 0); }); }"],
+  ['1126 · as grades oferecem o ponto inativo', "return ativaPac_(c) || (!!idAtual && c[0] === idAtual); }); }", "return true; }); }"],
+  ['1126 · a grade esquece o ponto já escolhido inativo', "return ativaPac_(c) || (!!idAtual && c[0] === idAtual); }); }", "return ativaPac_(c); }); }"],
+  ['1126 · o pacote de antes (sem [4]) vira inativo', "function ativaPac_(c){ return !!c && c[4] !== false; }", "function ativaPac_(c){ return !!c && c[4] === true; }"],
   ['M1 · «outras» volta a aceitar o NOME do ponto', "return String(x).trim() === String(com[0]).trim(); });", "return mesmoPonto_(x, com); });"],
   ['a casa compara com acento', "function chavePonto_(v){ return semAcento(v).replace(", "function chavePonto_(v){ return String(v == null ? '' : v).toLowerCase().replace("],
   ['o Início compara o kg sem arredondar (1.000,4 «passou»)', "(kg > cap ? ' · passou da capacidade'", "(kgNoPonto_(db, org, cad, p[0]) > cap ? ' · passou da capacidade'"],

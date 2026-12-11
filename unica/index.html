@@ -2734,13 +2734,15 @@ function lacoLeitor(){
 function semAcento(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 /* ══ PONTO DE COLETA (H10-1093 · H10-1083 · H10-1091 · H10-1085 · C20, 11/12/2026) ══════════════════════════════════════════════
    O cadastro que o servidor manda (`cadastrosOffline_`), lido por ÍNDICE e tudo opcional (o aparelho com o cadastro de antes segue como era):
-   · `comunidades[i]` = [id, nome, capacidadeKg, despachoMinKg] — o ponto de coleta. Capacidade/mínimo ausente, vazio ou 0 = sem limite.
+   · `comunidades[i]` = [id, nome, capacidadeKg, despachoMinKg, ativa] — o ponto de coleta. Capacidade/mínimo ausente, vazio ou 0 = sem limite. H10-1126 · [4] `ativa`
+     (H10-1114 no servidor): `false` = inativa; o pacote de antes, sem a 5ª posição, vale como ativa (`ativaPac_`: `undefined !== false`).
    · `familias[i]` = [id, nome, casa, outras] — casa = id OU nome do ponto; outras = '' · 'todas' · 'COM-001, COM-003' (`,` ou `;`), SÓ pelo id.
      A regra é a do servidor (`familiaEntregaEm_`, Escrita.gs): a família entrega no ponto X se a casa é X, ou se outras = todas, ou se o ID de X está na lista
      de outras (nome em outras o servidor recusa: aqui também fica de fora).
    · O recurso só LIGA com a régua do app (`trabalhaComPontos_`, app/index.html): algum ponto com capacidade ou mínimo de despacho. Sem isso a comunidade é a
      ORIGEM (o material está no galpão): nada de «ponto de coleta» na tela, nem aba «Por ponto», nem ponto lembrado — o Receber pergunta «De qual comunidade?».
-     O app ainda exige a comunidade ativa; o cadastro offline não traz a coluna `ativa`, então aqui a régua olha só os limites.
+     Como no app, só o ponto ATIVO conta (`ativaPac_`): ponto inativo com limite não liga o recurso, e as grades (Receber e «Ponto deste aparelho») não o oferecem,
+     salvo o que já está escolhido (o app: `comunidadesParaChip_`).
    · `lotes[i][7]` = o id do ponto (só lote de etapa REC). Sem ele o lote vai a «Ponto não informado»: nunca se adivinha.
    Capacidade e mínimo SÓ AVISAM (Tobia, 10/12: «Cada ponto e transporte podem ter limites mínimos e máximos diferentes»): nenhum botão trava por eles. */
 /* a chave de comparação do servidor (`chaveTexto_`): sem acento, sem maiúscula, espaços em um — «Agua Branca» = «Água  Branca» */
@@ -2750,8 +2752,12 @@ function pontoDe_(cad, v){ return ((cad && cad.comunidades) || []).filter(functi
 function limiteKg_(v){ var n = typeof v === 'number' ? v : numDe(v); return isFinite(n) && n > 0 ? n : 0; }
 function capDe_(c){ return c ? limiteKg_(c[2]) : 0; }
 function minDe_(c){ return c ? limiteKg_(c[3]) : 0; }
-/* a MESMA régua do app (`trabalhaComPontos_`, app/index.html): o recurso liga quando algum ponto tem capacidade ou mínimo de despacho */
-function trabalhaComPontos_(cad){ return ((cad && cad.comunidades) || []).some(function(c){ return capDe_(c) > 0 || minDe_(c) > 0; }); }
+/* H10-1126 · ativo = a 5ª posição não é `false` (pacote de antes, sem ela, = ativo) */
+function ativaPac_(c){ return !!c && c[4] !== false; }
+/* a MESMA régua do app (`trabalhaComPontos_`, app/index.html): o recurso liga quando algum ponto ATIVO tem capacidade ou mínimo de despacho */
+function trabalhaComPontos_(cad){ return ((cad && cad.comunidades) || []).some(function(c){ return ativaPac_(c) && (capDe_(c) > 0 || minDe_(c) > 0); }); }
+/* H10-1126 · os pontos que uma grade oferece: os ativos e, se houver, o já escolhido (mesmo inativo), como o `comunidadesParaChip_` do app */
+function pontosDaGrade_(cad, idAtual){ return ((cad && cad.comunidades) || []).filter(function(c){ return ativaPac_(c) || (!!idAtual && c[0] === idAtual); }); }
 function familiaEntregaEm_(fa, com){
   if (mesmoPonto_(fa[2], com)) return true;
   var o = String(fa[3] == null ? '' : fa[3]).trim(); if (!o) return false;
@@ -2829,7 +2835,7 @@ function telaPonto_(db){
   var org = orgAtual(), cad = db.cadastros[org.id], p = pontoDoAparelho_(db, org, cad);
   return '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Ponto deste aparelho</h2>' +
     '<p class="aviso" style="margin:0 0 4px">Se este celular fica num ponto de coleta, escolha o ponto: o Receber já abre nele e o Início mostra o estoque de lá. Abrir, Fechar e o estoque de todos os pontos seguem iguais.</p>' +
-    '<p class="lbl">Qual ponto de coleta?</p><div class="grade">' + (cad.comunidades || []).map(function(c){
+    '<p class="lbl">Qual ponto de coleta?</p><div class="grade">' + pontosDaGrade_(cad, p ? p[0] : '').map(function(c){
       return '<button class="opc' + (p && p[0] === c[0] ? ' on' : '') + '" data-ponto-aparelho="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>' +
     (p ? '<div style="margin-top:16px"><button class="grande sec" id="btn-esquecer-ponto">Este aparelho não é de um ponto</button></div>' : '');
 }
@@ -2849,7 +2855,8 @@ function telaReceber(db){
   var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Receber</h2>';
   var com = cad.comunidades.find(function(c){ return c[0] === f.comunidade; }), pts = trabalhaComPontos_(cad);   /* G1 · «ponto de coleta» só quando o recurso liga */
   if (!f.comunidade) {
-    return h + '<p class="lbl">' + (pts ? 'Em qual ponto de coleta?' : 'De qual comunidade?') + '</p><div class="grade">' + cad.comunidades.map(function(c){
+    var lembrado = pontoDoAparelho_(db, org, cad);
+    return h + '<p class="lbl">' + (pts ? 'Em qual ponto de coleta?' : 'De qual comunidade?') + '</p><div class="grade">' + pontosDaGrade_(cad, lembrado ? lembrado[0] : '').map(function(c){
       return '<button class="opc" data-com="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
   }
   h += '<div class="faixa"><button class="pill laranja" id="troca-com">' + esc(com ? com[1] : f.comunidade) + ' ✕</button>' +
