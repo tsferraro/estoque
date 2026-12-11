@@ -207,12 +207,12 @@ async function roda(indexTxt) {
     const A = await abre({ loja: LOJA([], CAD({ comunidades: [['P1', 'Ponto Rio Azul', 1000, 500], ['P4', 'Água Branca']], familias: [['F8', 'Iara Exemplo', 'agua  BRANCA', ''], ['F9', 'Juca Exemplo', 'P1', '']] })) });
     eq('8 · casa «agua  BRANCA» (sem acento, maiúscula, espaço duplo) aparece em «Água Branca»', familias(A.receber({ comunidade: 'P4', produto: 'Fruto Exemplo' })), [['F8', '']]);
 
-    /* 6 · arredondamento: o Início e o Estoque comparam o número que mostram (1.000,4 de 1.000) */
+    /* 6 · o Início e o Estoque comparam o número que mostram (1.000,4 de 1.000) · H10-1129: o número mostrado é o REAL (2 casas), e 1.000,4 passa */
     const R = await abre({ loja: LOJA([], CAD({ lotes: [L('REC-20261201-001', 1000.4, 'REC', 'P1')] }), { pontoDoAparelho: { [ORG]: 'P1' } }) });
     h = vis(R.inicio());
-    ok(/Estoque em Ponto Rio Azul: 1\.000 kg de 1\.000 kg ›/.test(h) && !/passou/.test(h), '8 · 1.000,4 de 1.000 no Início: «1.000 kg de 1.000 kg», sem «passou da capacidade» · «' + (h.match(/Estoque em [^›]*›/) || [''])[0] + '»');
+    ok(/Estoque em Ponto Rio Azul: 1\.000,4 kg de 1\.000 kg · passou da capacidade ›/.test(h), '8 · H10-1129 · 1.000,4 de 1.000 no Início: «1.000,4 kg de 1.000 kg · passou da capacidade» (o real, e o «passou» do mesmo número) · «' + (h.match(/Estoque em [^›]*›/) || [''])[0] + '»');
     h = R.estoque('ponto');
-    ok(/<span>1\.000 de 1\.000 kg<\/span>/.test(h) && !/data-passou|class="passou"/.test(h), '8 · 1.000,4 de 1.000 no Estoque por ponto: «1.000 de 1.000 kg», sem aviso e barra sem o tom de «passou»');
+    ok(/<span>1\.000,4 de 1\.000 kg<\/span>/.test(h) && /data-passou/.test(h) && /class="passou"/.test(h), '8 · H10-1129 · 1.000,4 de 1.000 no Estoque por ponto: «1.000,4 de 1.000 kg», com o aviso e a barra no tom de «passou»');
 
     /* 3b · o Estoque por ponto respeita o filtro de cadeia */
     const lOutra = ['REC-20261205-006', 'Outro Fruto', 'Outra Cadeia', 120, 'REC', 0, 3, 'P1'];
@@ -240,23 +240,30 @@ async function roda(indexTxt) {
 
   /* 9 · os 3 menores da crítica do ponto (H10-1116 · H10-1117 · H10-1115, 11/12) */
   await secao('9', async () => {
-    /* H10-1116 · UM só valor arredondado (o kg que a tela mostra) alimenta o «X de C kg», o % e o «passou em N kg» — no Estoque por ponto, no Início e no aviso do Receber */
+    /* H10-1116 · UM só valor (o kg que a tela mostra) alimenta o «X de C kg», o % e o «passou em N kg» — no Estoque por ponto, no Início e no aviso do Receber.
+       H10-1129 (Tobia 11/12: «sem arredondamento em nenhum número») · esse valor deixa de ser o inteiro e passa a ser o kg REAL (até 3 casas, D12); o % tem 2 casas fixas.
+       A coerência do H10-1116 segue: nunca «100,00 %» ao lado de «passou» (a sobra menor que 0,005 % diz «mais de 100,00 %») */
     const estP1 = async (kg, cap) => { const E = await abre({ loja: LOJA([], CAD({ comunidades: [['P1', 'Ponto Rio Azul', cap || 1000, 500]], lotes: [L('REC-20261201-001', kg, 'REC', 'P1')] }), { pontoDoAparelho: { [ORG]: 'P1' } }) });
       const h = E.estoque('ponto'), v = vis(h);
       return { de: (h.match(/data-ponto="P1"[^>]*><h3><b>[^<]*<\/b><span>([^<]*)<\/span>/) || [])[1], pct: (h.match(/data-barra="1">[^]*?<span class="kg">([^<]*)<\/span>/) || [])[1],
         passou: (v.match(/Passou da capacidade em ([^ ]+) kg/) || [])[1] || null, barra: /<i class="passou"/.test(h), inicio: (vis(E.inicio()).match(/Estoque em Ponto Rio Azul: [^›]*›/) || [''])[0] }; };
-    eq('9 · 1116 · 1.000,6 de 1.000 no Estoque por ponto: «1.001 de 1.000 kg», «100 %» e «passou em 1 kg» (o 1.001 que a tela mostra, nunca 0,6) · barra em alerta · Início igual',
-      await estP1(1000.6), { de: '1.001 de 1.000 kg', pct: '100 %', passou: '1', barra: true, inicio: 'Estoque em Ponto Rio Azul: 1.001 kg de 1.000 kg · passou da capacidade ›' });
-    eq('9 · 1116 · 999,6 de 1.000: «1.000 de 1.000 kg», «100 %», sem «passou»', await estP1(999.6),
-      { de: '1.000 de 1.000 kg', pct: '100 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 1.000 kg de 1.000 kg ›' });
-    eq('9 · 1116 · 1.000,4 de 1.000: «1.000 de 1.000 kg», «100 %», sem «passou»', await estP1(1000.4),
-      { de: '1.000 de 1.000 kg', pct: '100 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 1.000 kg de 1.000 kg ›' });
-    eq('9 · 1116 · o % vem do MESMO kg: 10,4 de 10 mostra «10 de 10 kg» e «100 %» (nunca 104 % ao lado de «10 de 10»)', await estP1(10.4, 10),
-      { de: '10 de 10 kg', pct: '100 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 10 kg de 10 kg ›' });
+    eq('9 · 1129 · 1.000,6 de 1.000 no Estoque por ponto: «1.000,6 de 1.000 kg», «100,06 %» e «passou em 0,6 kg» · barra em alerta · Início igual',
+      await estP1(1000.6), { de: '1.000,6 de 1.000 kg', pct: '100,06 %', passou: '0,6', barra: true, inicio: 'Estoque em Ponto Rio Azul: 1.000,6 kg de 1.000 kg · passou da capacidade ›' });
+    eq('9 · 1129 · 999,6 de 1.000: «999,6 de 1.000 kg», «99,96 %», sem «passou»', await estP1(999.6),
+      { de: '999,6 de 1.000 kg', pct: '99,96 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 999,6 kg de 1.000 kg ›' });
+    eq('9 · 1129 · 1.000,4 de 1.000: «1.000,4 de 1.000 kg», «100,04 %», «passou em 0,4 kg» (antes do H10-1129: «1.000 de 1.000», sem «passou»)', await estP1(1000.4),
+      { de: '1.000,4 de 1.000 kg', pct: '100,04 %', passou: '0,4', barra: true, inicio: 'Estoque em Ponto Rio Azul: 1.000,4 kg de 1.000 kg · passou da capacidade ›' });
+    eq('9 · 1129 · o % vem do MESMO kg: 10,4 de 10 mostra «10,4 de 10 kg» e «104,00 %» (nunca 104 % ao lado de «10 de 10»)', await estP1(10.4, 10),
+      { de: '10,4 de 10 kg', pct: '104,00 %', passou: '0,4', barra: true, inicio: 'Estoque em Ponto Rio Azul: 10,4 kg de 10 kg · passou da capacidade ›' });
+    eq('9 · 1129 · coerência do 1116: 10.000,4 de 10.000 (100,004 %) com «passou» diz «mais de 100,00 %», nunca «100,00 %»', await estP1(10000.4, 10000),
+      { de: '10.000,4 de 10.000 kg', pct: 'mais de 100,00 %', passou: '0,4', barra: true, inicio: 'Estoque em Ponto Rio Azul: 10.000,4 kg de 10.000 kg · passou da capacidade ›' });
+    eq('9 · 1129 · exatamente na capacidade: «1.000 de 1.000 kg», «100,00 %», sem «passou»', await estP1(1000),
+      { de: '1.000 de 1.000 kg', pct: '100,00 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 1.000 kg de 1.000 kg ›' });
     const P = await abre();
     const avisoRec = kg => { P.receber({ comunidade: 'P1', produto: 'Fruto Exemplo', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg }] }); P.el('sel-op').value = 'OP-1'; P.run('atualizarGuardar()'); return vis(P.el('slot-capacidade').innerHTML); };
-    eq('9 · 1116 · Receber: 850 + 150,6 = 1.000,6 → «ficará com 1.001 kg de 1.000 kg» (o número que o Estoque por ponto vai mostrar)', avisoRec('150,6'), 'Ponto Rio Azul passa da capacidade: ficará com 1.001 kg de 1.000 kg. Combine a retirada.');
-    eq('9 · 1116 · Receber: 850 + 150,4 = 1.000,4 → sem aviso (o Estoque por ponto vai dizer «1.000 de 1.000», sem «passou»)', avisoRec('150,4'), '');
+    eq('9 · 1129 · Receber: 850 + 150,6 = 1.000,6 → «ficará com 1.000,6 kg de 1.000 kg» (o número que o Estoque por ponto vai mostrar)', avisoRec('150,6'), 'Ponto Rio Azul passa da capacidade: ficará com 1.000,6 kg de 1.000 kg. Combine a retirada.');
+    eq('9 · 1129 · Receber: 850 + 150,4 = 1.000,4 → AVISA (antes do H10-1129 o inteiro 1.000 calava o aviso)', avisoRec('150,4'), 'Ponto Rio Azul passa da capacidade: ficará com 1.000,4 kg de 1.000 kg. Combine a retirada.');
+    eq('9 · 1129 · Receber: 850 + 150 = 1.000 → sem aviso (igual à capacidade não passa)', avisoRec('150'), '');
 
     /* H10-1117 r2 · a PROVA é o LOTE, não o relógio. O retrato não carrega o token do envio (`cadastrosOffline_`, Offline.gs: [código, produto, cadeia, saldo, etapa, sub, dias, ponto]),
        e o retrato da volta é SEMPRE posterior à tentativa (r1: a regra do tempo escondia o Receber que o cadeado recusou). O item transitório só sai da soma quando o retrato DA VOLTA
@@ -355,8 +362,6 @@ const MUT = [
   ['1126 · o pacote de antes (sem [4]) vira inativo', "function ativaPac_(c){ return !!c && c[4] !== false; }", "function ativaPac_(c){ return !!c && c[4] === true; }"],
   ['M1 · «outras» volta a aceitar o NOME do ponto', "return String(x).trim() === String(com[0]).trim(); });", "return mesmoPonto_(x, com); });"],
   ['a casa compara com acento', "function chavePonto_(v){ return semAcento(v).replace(", "function chavePonto_(v){ return String(v == null ? '' : v).toLowerCase().replace("],
-  ['o Início compara o kg sem arredondar (1.000,4 «passou»)', "(kg > cap ? ' · passou da capacidade'", "(kgNoPonto_(db, org, cad, p[0]) > cap ? ' · passou da capacidade'"],
-  ['o Estoque por ponto compara o kg sem arredondar', "passou = !!cap && kg > cap;", "passou = !!cap && g.kg > cap;"],
   ['a barra acima de 100 % fica no laranja de sempre', "(passou ? ' class=\"passou\"' : '')", "''"],
   ['o Estoque por ponto ignora o filtro de cadeia', "(filtro && l.cadeia !== filtro)", "(false)"],
   ['a volta sem aviso deixa o aviso velho no item', "nAvisos += it.avisos.length; } else delete it.avisos;", "nAvisos += it.avisos.length; }"],
@@ -365,9 +370,13 @@ const MUT = [
   ['o aviso de capacidade volta a dizer «O ponto»', "role=\"status\" style=\"margin:12px 0 0\"><b>' + esc(c[1])", "role=\"status\" style=\"margin:12px 0 0\">O ponto <b>' + esc(c[1])"],
   ['o aviso flutuante volta a dizer «do ponto»', "'Este aparelho agora é de ' + p[1]", "'Este aparelho agora é do ponto ' + p[1]"],
   ['o Início com ponto lembrado esconde o Abrir', "'<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" id=\"btn-abrir\">", "(pontoDoAparelho_(db, org, cad) ? '<i ' : '<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" ') + 'id=\"btn-abrir\">"],
-  ['1116 · o «passou em» volta ao kg cru (1.001 de 1.000 «passou em 0,6»)', "kgTxt(arred2(kg - cap))", "kgTxt(arred2(g.kg - cap))"],
-  ['1116 · o % volta ao kg cru (10,4 de 10: «10 de 10 kg» e «104 %»)', "pct = cap ? kg / cap * 100 : 0", "pct = cap ? g.kg / cap * 100 : 0"],
-  ['1116 · o aviso do Receber compara o kg cru (1.000,4 «passa»)', "var fica = Math.round(kgNoPonto_(", "var fica = arred2(kgNoPonto_("],
+  /* H10-1129 · os 2 mutantes do H10-1116 «o Início / o Estoque por ponto compara o kg sem arredondar» saíram: com o kg real (até 3 casas; o `kgNoPonto_` já vem do `arred3`) eles viraram EQUIVALENTES.
+     No lugar, os 5 abaixo devolvem o arredondamento (ou tiram a coerência) e ficam vermelhos */
+  ['1129 · o Estoque por ponto volta ao kg inteiro (1.000,4 «1.000 de 1.000», sem passar)', "kg = arred3(g.kg), pct = cap", "kg = Math.round(g.kg), pct = cap"],
+  ['1129 · o aviso do Receber volta ao inteiro (1.000,4 cala)', "var fica = arred3(kgNoPonto_(", "var fica = Math.round(kgNoPonto_("],
+  ['1129 · o Início volta ao inteiro (1.000,4 «1.000 kg de 1.000 kg»)', "var kg = arred3(kgNoPonto_(db, org, cad, p[0]))", "var kg = Math.round(kgNoPonto_(db, org, cad, p[0]))"],
+  ['1129 · coerência do 1116: «100,00 %» ao lado de «passou»', "return (kg > cap && t === pctTxt(1)) ? 'mais de ' + t : t;", "return t;"],
+  ['1129 · o % da capacidade volta ao inteiro', "pctCapTxt_(kg, cap) + '</span></div>'", "kgTxt(Math.round(kg / cap * 100)) + ' %</span></div>'"],
   ['1117 r2 · (m-a) marca sempre, como antes (sem lote que case)', "  if (!l) return '';\n  l.livre = false; return l.codigo;", "  if (!l) return 'sempre';\n  l.livre = false; return l.codigo;"],
   ['1117 r2 · (m-b) ignora a recusa «nada foi gravado» (cadeado)', "/nada foi gravado|outra gravação está em andamento/i.test(", "/(?!)/.test("],
   ['1117 r2 · (m-c) aceita lote que já estava no retrato anterior', "return l && l[4] === 'REC' && !antes[String(l[0])]; })", "return l && l[4] === 'REC'; })"],

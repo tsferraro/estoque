@@ -38,8 +38,12 @@ const ESTADOS = {
   'receber-ponto':    { loja: loja(), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'P1', produto:'Fruto Exemplo', obs:'' } }; render();", espera: 'mora em' },
   'inicio-ponto':     { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'Receber em Ponto Rio Azul' },
   'estoque-ponto':    { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "sess('lu_estoque_aba', 'ponto'); TELA = { nome:'estoque' }; render();", espera: 'Passou da capacidade' },
-  /* H10-1116 · 1.000,6 kg no Ponto Rio Azul (capacidade 1.000): «1.001 de 1.000 kg», o % e o «passou em 1 kg» do MESMO número */
-  'estoque-ponto-1000-6': { loja: loja({ fila: [], pontoDoAparelho: { [ORG]: 'P1' }, cadastros: { [ORG]: Object.assign({}, CAD, { lotes: [L('REC-20261205-001', 'Fruto Exemplo', 620, 'REC', 6, 'P1'), L('REC-20261208-002', 'Fruto Exemplo', 380.6, 'REC', 3, 'P1'), L('REC-20261207-003', 'Semente Exemplo', 1480, 'REC', 4, 'P2')] }) } }), depois: SEM_AUTO + "sess('lu_estoque_aba', 'ponto'); TELA = { nome:'estoque' }; render();", espera: 'Passou da capacidade' },
+  /* H10-1116 → H10-1129 · 1.000,6 kg no Ponto Rio Azul (capacidade 1.000): «1.000,6 de 1.000 kg», «100,06 %» e «passou em 0,6 kg» do MESMO número real (antes do 1129: «1.001», «100 %», «1 kg») */
+  'estoque-ponto-1000-6': { larguras: [390, 1280], loja: loja({ fila: [], pontoDoAparelho: { [ORG]: 'P1' }, cadastros: { [ORG]: Object.assign({}, CAD, { lotes: [L('REC-20261205-001', 'Fruto Exemplo', 620, 'REC', 6, 'P1'), L('REC-20261208-002', 'Fruto Exemplo', 380.6, 'REC', 3, 'P1'), L('REC-20261207-003', 'Semente Exemplo', 1480, 'REC', 4, 'P2')] }) } }), depois: SEM_AUTO + "sess('lu_estoque_aba', 'ponto'); TELA = { nome:'estoque' }; render();", espera: 'Passou da capacidade' },
+  /* H10-1129 · o Início com kg quebrado (380,64 no Recebido, 412,37 na Secagem aberta): a régua (390) e o B2 (1280) mostram o real, sem arredondar a inteiro */
+  'inicio-1129': { larguras: [390, 1280], loja: loja({ fila: [], pontoDoAparelho: { [ORG]: 'P1' }, cadastros: { [ORG]: Object.assign({}, CAD, { lotes: [L('REC-20261205-001', 'Fruto Exemplo', 620, 'REC', 6, 'P1'),
+      L('REC-20261208-002', 'Fruto Exemplo', 380.64, 'REC', 3, 'P1'), L('SEC-20261203-006', 'Fruto Exemplo', 900.37, 'SEC', 8, 'P1')], abertas: [['SEC-20261209-009', 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 412.37]] }) } }),
+    depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'Receber em Ponto Rio Azul' },
   'receber-sem-pontos': { loja: lojaSem(), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'', obs:'' } }; render();", espera: 'De qual comunidade?' },
   'inicio-sem-pontos':  { loja: lojaSem(), depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'O que fazer agora' },
   'aviso-capacidade': { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[{ familia:'F5', nome:'Edson Exemplo', kg:'180' }, { familia:'F3', nome:'Carlos Exemplo', kg:'95', casa:'Ponto Igarapé Grande' }], busca:'', comunidade:'P1', produto:'Fruto Exemplo', obs:'' } }; render(); atualizarGuardar(); var a = document.getElementById('aviso-capacidade'); if (a) a.scrollIntoView({ block:'center' });", espera: 'passa da capacidade', rola: true }
@@ -55,6 +59,7 @@ Object.keys(ESTADOS).forEach(nome => {
   fs.writeFileSync(path.join(saida, nome + '.html'), index.replace(MAIN, () => MAIN + '\n' + antes).replace('</body>', () => depois + '\n</body>').replace('<link rel="manifest" href="manifest.webmanifest">', ''));
   const passo = { nome, largura: 390, altura: 844, tema: 'light', espera: 0.8, espera_texto: e.espera, pagina_inteira: !e.rola, tolera_erros: true,
     verifica: "return { ok: !!document.body.innerText, largura: innerWidth };" };
-  fs.writeFileSync(path.join(saida, 'ROTEIROS', nome + '.json'), JSON.stringify([passo], null, 1));
+  const passos = (e.larguras || [390]).map(w => Object.assign({}, passo, w === 390 ? {} : { nome: nome + '-' + w, largura: w, altura: 800 }));   /* H10-1129 · celular e computador, quando o estado pede */
+  fs.writeFileSync(path.join(saida, 'ROTEIROS', nome + '.json'), JSON.stringify(passos, null, 1));
 });
 console.log('🟢 ' + Object.keys(ESTADOS).length + ' estados em ' + path.resolve(saida));
