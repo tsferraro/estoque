@@ -72,12 +72,14 @@ async function roda(indexTxt) {
     const P = await abre();
     let h = P.inicio();
     ok(!/id="btn-receber-ponto"/.test(h) && /id="link-ponto-aparelho"[^>]*>Este aparelho é de um ponto de coleta\?/.test(h), '2 · sem ponto lembrado: o Início de hoje + o link discreto «Este aparelho é de um ponto de coleta?»');
+    ok(/<button class="ac prim" id="btn-receber">.*?<span class="s">entrega nova<\/span>/.test(h), '2 · r1 · sem ponto lembrado o tile «Receber / entrega nova» segue laranja');
     P.run('ligarInicio()'); P.el('btn-receber').onclick();
     eq('2 · sem ponto lembrado o Receber abre no 1º passo (escolher o ponto)', [P.run('TELA.nome'), P.run('TELA.form.comunidade')], ['receber', '']);
     P.run("TELA = { nome:'ponto' }; render();"); h = P.html();
     ok(/Ponto deste aparelho/.test(h) && ['P1', 'P2', 'P3'].every(id => h.indexOf('data-ponto-aparelho="' + id + '"') >= 0), '2 · a tela «Ponto deste aparelho» lista os pontos para escolher');
     P.run("escolherPontoDoAparelho_('P1')");
     eq('2 · escolher grava o ponto no aparelho, por organização, e volta ao Início', [(P.db().pontoDoAparelho || {})[ORG], P.run('TELA.nome')], ['P1', 'inicio']);
+    eq('2 · r1 · o aviso flutuante sem o artigo dobrado: «Este aparelho agora é de Ponto Rio Azul.»', P.el('toast').textContent, 'Este aparelho agora é de Ponto Rio Azul.');
     h = P.inicio();
     ok(/<button class="grande grava" id="btn-receber-ponto">Receber em Ponto Rio Azul<\/button>/.test(h), '2 · com ponto lembrado: o botão grande «Receber em Ponto Rio Azul»');
     ok(/Estoque em Ponto Rio Azul: 850 kg de 1\.000 kg/.test(vis(h)), '2 · e a linha «Estoque em Ponto Rio Azul: 850 kg de 1.000 kg» (600 do retrato + 250 guardados no aparelho)');
@@ -85,8 +87,11 @@ async function roda(indexTxt) {
     ok(/Ponto deste aparelho: <b>Ponto Rio Azul<\/b> · <button class="lu-linkpeq" id="link-ponto-aparelho">trocar<\/button>/.test(h), '2 · o link discreto vira «Ponto deste aparelho: Ponto Rio Azul · trocar»');
     P.run('ligarInicio()'); P.el('btn-receber-ponto').onclick();
     eq('2 · «Receber em …» abre o Receber já no ponto (pula o 1º passo)', [P.run('TELA.nome'), P.run('TELA.form.comunidade'), /Em qual ponto de coleta/.test(P.html()), /id="troca-com"[^>]*>Ponto Rio Azul ✕/.test(P.html())], ['receber', 'P1', false, true]);
-    P.inicio(); P.run('ligarInicio()'); P.el('btn-receber').onclick();
-    eq('2 · o Receber comum também abre no ponto lembrado', P.run('TELA.form.comunidade'), 'P1');
+    h = P.inicio();
+    ok(/<button class="ac" id="btn-receber"><span class="n">&nbsp;<\/span><span class="v">Receber<\/span><span class="s">outro ponto<\/span><\/button>/.test(h) && (h.match(/class="grande grava"|class="ac prim" id="btn-receber"/g) || []).length === 1,
+      '2 · r1 · com ponto lembrado o tile «Receber» deixa de ser laranja e diz «outro ponto» (um só botão laranja de Receber)');
+    P.run('ligarInicio()'); P.el('btn-receber').onclick();
+    eq('2 · r1 · …e abre o 1º passo, para escolher OUTRO ponto', [P.run('TELA.nome'), P.run('TELA.form.comunidade'), /Em qual ponto de coleta\?/.test(P.html())], ['receber', '', true]);
     P.inicio(); P.run('ligarInicio()'); P.el('link-estoque-ponto').onclick();
     eq('2 · tocar na linha do estoque leva ao Estoque, na aba «Por ponto»', [P.run('TELA.nome'), /id="estoque-ponto"/.test(P.html())], ['estoque', true]);
     const T = await abre({ largura: 1024, altura: 768, loja: LOJA(FILA(), CAD(), { pontoDoAparelho: { [ORG]: 'P1' } }) });
@@ -112,6 +117,8 @@ async function roda(indexTxt) {
     const Q = await abre({ loja: LOJA(FILA().concat([rec('tk-9', 'guardado', 300, { comunidade: 'P1', pontoEntrega: 'P1' })])) });
     h = Q.estoque('ponto');
     ok(/data-ponto="P1" data-kg="1150"/.test(h) && /Passou da capacidade em 150 kg\. Combine a retirada\./.test(vis(h)), '3 · passou (1.150 de 1.000): o aviso «Passou da capacidade em 150 kg»');
+    ok(/data-ponto="P1"[^]*?<span class="bar"><i class="passou" style="width:100\.0%">/.test(h) && !/<i class="passou"/.test(P.estoque('ponto')),
+      '3 · r1 · acima de 100 % a barra ganha a classe «passou» (o tom de alerta); a 85 % fica a de sempre');
     eq('3 · a aba fica lembrada só nesta aba do navegador (sessionStorage)', [Q.sessao.lu_estoque_aba, Q.loja.lu_estoque_aba], ['ponto', undefined]);
   });
 
@@ -123,7 +130,7 @@ async function roda(indexTxt) {
     eq('4 · 850 + 100 = 950 de 1.000: sem aviso', cap('100'), { aviso: '', naTela: false, desligado: false });
     eq('4 · 850 + 150 = 1.000, igual à capacidade: sem aviso (passar é > , não ≥)', cap('150'), { aviso: '', naTela: false, desligado: false });
     const a = cap('151');
-    ok(/O ponto Ponto Rio Azul passa da capacidade: ficará com 1\.001 kg de 1\.000 kg\. Combine a retirada\./.test(a.aviso) && a.naTela, '4 · 850 + 151: «O ponto Ponto Rio Azul passa da capacidade: ficará com 1.001 kg de 1.000 kg. Combine a retirada.»');
+    ok(/^Ponto Rio Azul passa da capacidade: ficará com 1\.001 kg de 1\.000 kg\. Combine a retirada\.$/.test(a.aviso) && a.naTela, '4 · 850 + 151: «Ponto Rio Azul passa da capacidade: ficará com 1.001 kg de 1.000 kg. Combine a retirada.» (r1 · sem «O ponto Ponto»)');
     eq('4 · …e o «Guardar no aparelho» segue ligado (só avisa)', a.desligado, false);
     const h = P.html(); ok(h.indexOf('id="aviso-capacidade"') < h.indexOf('id="btn-guardar"'), '4 · o aviso fica ACIMA do «Guardar no aparelho»');
     P.run('guardar()'); ok((P.db().fila || []).some(i => i.tipo === 'receber' && i.payload.itens[0].kg === 151), '4 · e guardar com o aviso guarda');
@@ -136,7 +143,7 @@ async function roda(indexTxt) {
     const P = await abre();
     const abrir = lotes => { P.ctx.__l = lotes; P.run("TELA = { nome:'abrir', form:{ etapa:'SEC', lotes:{}, obs:'' } }; Object.keys(__l).forEach(function(k){ TELA.form.lotes[k] = { kg: String(__l[k]), naoAcabou: false }; }); render(); atualizarAbrir();");
       return vis(P.el('slot-despacho').innerHTML); };
-    ok(/A leva do ponto Ponto Rio Azul tem 499 kg; o mínimo para valer o transporte é 500 kg\./.test(abrir({ 'REC-20261201-001': 499 })), '5 · só lotes do Ponto Rio Azul, 499 de 500: o aviso do mínimo');
+    ok(/^A leva de Ponto Rio Azul tem 499 kg; o mínimo para valer o transporte é 500 kg\.$/.test(abrir({ 'REC-20261201-001': 499 })), '5 · só lotes do Ponto Rio Azul, 499 de 500: o aviso do mínimo (r1 · «A leva de Ponto Rio Azul», sem «do ponto Ponto»)');
     eq('5 · 500, igual ao mínimo: sem aviso', abrir({ 'REC-20261201-001': 500 }), '');
     eq('5 · lotes de dois pontos (P1 + P2): sem aviso (a leva não é de UM ponto)', abrir({ 'REC-20261202-002': 100, 'REC-20261201-001': 100 }), '');
     eq('5 · lote sem ponto: sem aviso', abrir({ 'REC-20261203-003': 10 }), '');
@@ -147,13 +154,13 @@ async function roda(indexTxt) {
 
   /* 6 · os avisos do servidor na volta */
   await secao('6', async () => {
-    const volta = { org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, codigo: 'REC-20261211-001', avisos: ['O ponto Ponto Rio Azul passou da capacidade (1.150 de 1.000 kg).'] }, { token: 'tk-2', ok: true, codigo: 'REC-20261211-002', avisos: [] }] };
+    const volta = { org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, codigo: 'REC-20261211-001', avisos: ['Ponto Rio Azul passou da capacidade (1.150 de 1.000 kg).'] }, { token: 'tk-2', ok: true, codigo: 'REC-20261211-002', avisos: [] }] };
     const P = await abre({ hash: '#r=' + b64url(JSON.stringify(volta)) });
     const f = P.db().fila || [], a = f.find(i => i.token === 'tk-1') || {}, b = f.find(i => i.token === 'tk-2') || {};
-    eq('6 · a volta guarda `it.avisos` no item (só quando vem não vazio)', [a.estado, a.avisos, b.estado, 'avisos' in b], ['enviado', ['O ponto Ponto Rio Azul passou da capacidade (1.150 de 1.000 kg).'], 'enviado', false]);
+    eq('6 · a volta guarda `it.avisos` no item (só quando vem não vazio)', [a.estado, a.avisos, b.estado, 'avisos' in b], ['enviado', ['Ponto Rio Azul passou da capacidade (1.150 de 1.000 kg).'], 'enviado', false]);
     ok(/2 na planilha · 1 aviso/.test(P.el('toast').textContent), '6 · o aviso flutuante conta: «… · 1 aviso» · «' + P.el('toast').textContent + '»');
     const h = P.inicio();
-    ok(/data-aviso-item="1"[^>]*>O ponto Ponto Rio Azul passou da capacidade \(1\.150 de 1\.000 kg\)\.<\/div>/.test(h), '6 · a lista de lançamentos mostra o aviso ao lado do item enviado');
+    ok(/data-aviso-item="1"[^>]*>Ponto Rio Azul passou da capacidade \(1\.150 de 1\.000 kg\)\.<\/div>/.test(h), '6 · a lista de lançamentos mostra o aviso ao lado do item enviado');
   });
 
   /* 7 · cadastro SEM os campos novos = o comportamento de hoje */
@@ -165,8 +172,69 @@ async function roda(indexTxt) {
     P.run("TELA = { nome:'abrir', form:{ etapa:'SEC', lotes:{ 'REC-20261201-001': { kg:'1', naoAcabou:false } }, obs:'' } }; render(); atualizarAbrir();");
     eq('7 · sem mínimo no cadastro: nenhum aviso no Abrir', vis(P.el('slot-despacho').innerHTML), '');
     const h = P.inicio();
-    ok(!/id="btn-receber-ponto"/.test(h) && /Este aparelho é de um ponto de coleta\?/.test(h), '7 · o Início de hoje (o link discreto só oferece)');
-    eq('7 · Estoque por ponto sem `[7]` no lote: o retrato vai a «Ponto não informado» (nunca adivinha); o guardado vai ao ponto dele', grupos(P.estoque('ponto')), [['C1', 50], ['', 1000]]);
+    ok(!/id="btn-receber-ponto"/.test(h) && !/link-ponto-aparelho|ponto de coleta/i.test(h), '7 · r1 · o Início de hoje, sem o link do ponto (nenhum ponto tem capacidade nem mínimo: o recurso não liga)');
+    const he = P.estoque('ponto');
+    ok(/<h2>Estoque por etapa<\/h2>/.test(he) && !/data-aba=|id="estoque-ponto"/.test(he), '7 · r1 · Estoque sem a aba «Por ponto» (mesmo com a aba «ponto» lembrada na sessão)');
+    ok(/<p class="lbl">De qual comunidade\?<\/p>/.test(P.receber({ comunidade: '' })), '7 · r1 · o Receber pergunta «De qual comunidade?»');
+  });
+
+  /* 8 · r1 (crítica de 11/12): a régua de ligar, «outras» só por id, casa sem acento, arredondamento, filtro de cadeia, avisos velhos e ponto por organização */
+  await secao('8', async () => {
+    /* G1 · a Camtauá: a comunidade é a ORIGEM; lote com `[7]` preenchido, comunidades SEM capacidade nem mínimo → o recurso não liga */
+    const ORIGEM = () => CAD({ comunidades: [['P1', 'Água Branca'], ['P2', 'Ponto Igarapé', 0, '']], lotes: [L('REC-20261201-001', 900, 'REC', 'P1')] });
+    const G = await abre({ loja: LOJA(FILA(), ORIGEM(), { pontoDoAparelho: { [ORG]: 'P1' } }) });
+    let h = G.inicio();
+    ok(!/id="btn-receber-ponto"|link-ponto-aparelho|link-estoque-ponto|ponto de coleta/i.test(h) && /<button class="ac prim" id="btn-receber">/.test(h),
+      '8 · G1 · comunidades sem capacidade/mínimo (com `[7]` no lote e ponto lembrado): Início sem «Receber em…», sem link do ponto, tile laranja de sempre');
+    h = G.estoque('ponto');
+    ok(/<h2>Estoque por etapa<\/h2>/.test(h) && !/data-aba=|id="estoque-ponto"|parados em/.test(h), '8 · G1 · …Estoque sem a aba «Por ponto» (nada de «900 kg parados em Água Branca»)');
+    G.run('ligarInicio()');
+    eq('8 · G1 · …o Receber não abre no ponto lembrado e pergunta «De qual comunidade?»', [G.run("formReceber_().comunidade"), /<p class="lbl">De qual comunidade\?<\/p>/.test(G.receber({ comunidade: '' }))], ['', true]);
+    const hf = G.receber({ comunidade: 'P1', produto: 'Fruto Exemplo' });
+    ok(/<p class="lbl">Marcar famílias de Água Branca · /.test(hf) && /aria-label="Famílias da comunidade"/.test(hf) && !/ponto/i.test(vis(hf).replace(/Ponto Igarapé|Ponto Vazio/g, '')),
+      '8 · G1 · …e a lista diz «Marcar famílias de Água Branca» (o par «nesta comunidade»), sem «ponto»');
+    G.receber({ comunidade: 'P1', produto: 'Fruto Exemplo', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg: '5' }] }); G.el('sel-op').value = 'OP-1'; G.run('guardar()');
+    eq('8 · G1 · …o payload segue com `pontoEntrega` (o servidor grava `Ponto_Entrega` de qualquer forma)', ((G.db().fila || []).slice(-1)[0] || {}).payload.pontoEntrega, 'P1');
+    const M = await abre({ loja: LOJA([], CAD({ comunidades: [['P1', 'Ponto Rio Azul', null, 300], ['P2', 'Ponto Igarapé']] })) });
+    ok(/id="link-ponto-aparelho"/.test(M.inicio()) && /data-aba="ponto"/.test(M.estoque('etapa')), '8 · G1 · controle: só o mínimo de despacho (sem capacidade) já liga, como no app');
+
+    /* M1 · «outras» só pelo ID, como o servidor (`familiaEntregaEm_` do Escrita.gs recusa o nome) */
+    const N = await abre({ loja: LOJA([], CAD({ familias: [['F1', 'Ana Exemplo', 'P1', ''], ['F6', 'Gil Exemplo', 'P2', 'Ponto Rio Azul'], ['F7', 'Hugo Exemplo', 'P2', ' P1 ']] })) });
+    eq('8 · M1 · família com «outras» pelo NOME fica fora da lista do ponto; pelo id (com espaço) entra', familias(N.receber({ comunidade: 'P1', produto: 'Fruto Exemplo' })).map(x => x[0]), ['F1', 'F7']);
+
+    /* 7 · a casa compara sem acento e sem maiúscula, como o `chaveTexto_` do servidor */
+    const A = await abre({ loja: LOJA([], CAD({ comunidades: [['P1', 'Ponto Rio Azul', 1000, 500], ['P4', 'Água Branca']], familias: [['F8', 'Iara Exemplo', 'agua  BRANCA', ''], ['F9', 'Juca Exemplo', 'P1', '']] })) });
+    eq('8 · casa «agua  BRANCA» (sem acento, maiúscula, espaço duplo) aparece em «Água Branca»', familias(A.receber({ comunidade: 'P4', produto: 'Fruto Exemplo' })), [['F8', '']]);
+
+    /* 6 · arredondamento: o Início e o Estoque comparam o número que mostram (1.000,4 de 1.000) */
+    const R = await abre({ loja: LOJA([], CAD({ lotes: [L('REC-20261201-001', 1000.4, 'REC', 'P1')] }), { pontoDoAparelho: { [ORG]: 'P1' } }) });
+    h = vis(R.inicio());
+    ok(/Estoque em Ponto Rio Azul: 1\.000 kg de 1\.000 kg ›/.test(h) && !/passou/.test(h), '8 · 1.000,4 de 1.000 no Início: «1.000 kg de 1.000 kg», sem «passou da capacidade» · «' + (h.match(/Estoque em [^›]*›/) || [''])[0] + '»');
+    h = R.estoque('ponto');
+    ok(/<span>1\.000 de 1\.000 kg<\/span>/.test(h) && !/data-passou|class="passou"/.test(h), '8 · 1.000,4 de 1.000 no Estoque por ponto: «1.000 de 1.000 kg», sem aviso e barra sem o tom de «passou»');
+
+    /* 3b · o Estoque por ponto respeita o filtro de cadeia */
+    const lOutra = ['REC-20261205-006', 'Outro Fruto', 'Outra Cadeia', 120, 'REC', 0, 3, 'P1'];
+    const F = await abre({ loja: LOJA(FILA(), CAD({ materias: [['Fruto Exemplo', 'Cadeia Exemplo'], ['Outro Fruto', 'Outra Cadeia']], lotes: CAD().lotes.concat([lOutra]) })) });
+    const p1 = () => (grupos(F.estoque('ponto')).find(g => g[0] === 'P1') || [])[1];
+    const semFiltro = p1(); F.run("FILTRO = 'Cadeia Exemplo'"); const comFiltro = p1(); F.run("FILTRO = ''");
+    eq('8 · o Estoque por ponto respeita o filtro de cadeia: P1 = 970 sem filtro, 850 na «Cadeia Exemplo» (sai o lote da Outra Cadeia)', [semFiltro, comFiltro], [970, 850]);
+
+    /* 3a · a volta sem aviso apaga o aviso velho do item */
+    const v1 = { org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, transitorio: true, pendente: true, mensagem: 'o Google demorou', avisos: ['Ponto Rio Azul passou da capacidade.'] }] };
+    const V = await abre({ hash: '#r=' + b64url(JSON.stringify(v1)) });
+    const v2 = { org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, codigo: 'REC-20261211-001' }] };
+    const V2p = await abre({ hash: '#r=' + b64url(JSON.stringify(v2)), loja: Object.assign({}, V.loja) });
+    const i1 = (V.db().fila || []).find(i => i.token === 'tk-1') || {}, i2 = (V2p.db().fila || []).find(i => i.token === 'tk-1') || {};
+    eq('8 · a 1ª volta guarda o aviso; a 2ª volta, sem aviso, não deixa o aviso velho no item', [i1.avisos, 'avisos' in i2, /data-aviso-item/.test(V2p.inicio())], [['Ponto Rio Azul passou da capacidade.'], false, false]);
+
+    /* 3c · aparelho com 2 organizações: o ponto lembrado é POR organização */
+    const DUAS = [{ id: ORG, nome: 'Organização A', grupo: 'producao' }, { id: 'org-teste-b', nome: 'Organização B', grupo: 'producao' }];
+    const loja2 = qual => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: DUAS, em: agora(), quem: 'org' }),
+      estoque_offline_v1: JSON.stringify({ fila: [], cadastros: { [ORG]: CAD(), 'org-teste-b': CAD() }, operador: {}, orgOffline: qual, recebidas: [ORG, 'org-teste-b'], pontoDoAparelho: { [ORG]: 'P1' } }) });
+    const OA = await abre({ loja: loja2(ORG) }), OB = await abre({ loja: loja2('org-teste-b') });
+    eq('8 · ponto lembrado só na organização A: Início da A com «Receber em Ponto Rio Azul», o da B sem', [OA.run('orgAtual().id'), /id="btn-receber-ponto"/.test(OA.inicio()), OB.run('orgAtual().id'), /id="btn-receber-ponto"|Receber em/.test(OB.inicio())],
+      [ORG, true, 'org-teste-b', false]);
   });
   return { falhas, log };
 }
@@ -185,7 +253,20 @@ const MUT = [
   ['a volta ignora `res.avisos`', "{ it.avisos = res.avisos.map(String); nAvisos += it.avisos.length; }", "{ }"],
   ['o ponto lembrado não abre o Receber nele', "comunidade: p ? p[0] : '' }; }", "comunidade: '' }; }"],
   ['some o «mora em»', "(casa ? '<small class=\"nota-linha\" data-mora=\"1\"", "(false ? '<small class=\"nota-linha\" data-mora=\"1\""],
-  ['o Estoque por ponto não avisa a capacidade passada', "(cap && g.kg > cap ? '<p class=\"aviso-saida\" data-passou", "(false ? '<p class=\"aviso-saida\" data-passou"],
+  ['o Estoque por ponto não avisa a capacidade passada', "(passou ? '<p class=\"aviso-saida\" data-passou", "(false ? '<p class=\"aviso-saida\" data-passou"],
+  ['G1 · a régua de ligar vira «sempre» (comunidade de origem vira ponto)', "function trabalhaComPontos_(cad){ return ((cad && cad.comunidades) || []).some(", "function trabalhaComPontos_(cad){ return true || ((cad && cad.comunidades) || []).some("],
+  ['G1 · a régua de ligar só olha a capacidade (esquece o mínimo)', "return capDe_(c) > 0 || minDe_(c) > 0; }); }", "return capDe_(c) > 0; }); }"],
+  ['M1 · «outras» volta a aceitar o NOME do ponto', "return String(x).trim() === String(com[0]).trim(); });", "return mesmoPonto_(x, com); });"],
+  ['a casa compara com acento', "function chavePonto_(v){ return semAcento(v).replace(", "function chavePonto_(v){ return String(v == null ? '' : v).toLowerCase().replace("],
+  ['o Início compara o kg sem arredondar (1.000,4 «passou»)', "(kg > cap ? ' · passou da capacidade'", "(kgNoPonto_(db, org, cad, p[0]) > cap ? ' · passou da capacidade'"],
+  ['o Estoque por ponto compara o kg sem arredondar', "passou = !!cap && kg > cap;", "passou = !!cap && g.kg > cap;"],
+  ['a barra acima de 100 % fica no laranja de sempre', "(passou ? ' class=\"passou\"' : '')", "''"],
+  ['o Estoque por ponto ignora o filtro de cadeia', "(filtro && l.cadeia !== filtro)", "(false)"],
+  ['a volta sem aviso deixa o aviso velho no item', "nAvisos += it.avisos.length; } else delete it.avisos;", "nAvisos += it.avisos.length; }"],
+  ['o ponto lembrado sem chave por organização', "var id = org && (db.pontoDoAparelho || {})[org.id];", "var id = org && Object.keys(db.pontoDoAparelho || {}).map(function(k){ return db.pontoDoAparelho[k]; })[0];"],
+  ['o tile «Receber» segue laranja com ponto lembrado', "'<button class=\"ac\" id=\"btn-receber\"><span class=\"n\">&nbsp;</span><span class=\"v\">Receber</span><span class=\"s\">outro ponto", "'<button class=\"ac prim\" id=\"btn-receber\"><span class=\"n\">&nbsp;</span><span class=\"v\">Receber</span><span class=\"s\">outro ponto"],
+  ['o aviso de capacidade volta a dizer «O ponto»', "role=\"status\" style=\"margin:12px 0 0\"><b>' + esc(c[1])", "role=\"status\" style=\"margin:12px 0 0\">O ponto <b>' + esc(c[1])"],
+  ['o aviso flutuante volta a dizer «do ponto»', "'Este aparelho agora é de ' + p[1]", "'Este aparelho agora é do ponto ' + p[1]"],
   ['o Início com ponto lembrado esconde o Abrir', "'<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" id=\"btn-abrir\">", "(pontoDoAparelho_(db, org, cad) ? '<i ' : '<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" ') + 'id=\"btn-abrir\">"]
 ];
 

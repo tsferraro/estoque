@@ -1,7 +1,7 @@
-/* PRÉVIA PARA PRINT · PONTO DE COLETA (H10-1091/1093/1083/1085 · C20, 11/12/2026): as 4 telas do pedido, a 390 px, com cadastros SINTÉTICOS que já trazem os campos novos.
+/* PRÉVIA PARA PRINT · PONTO DE COLETA (H10-1091/1093/1083/1085 · C20, 11/12/2026): as 4 telas do pedido + 2 da r1 (organização SEM pontos: Receber e Início), a 390 px, com cadastros SINTÉTICOS que já trazem os campos novos.
  *
  *   node scripts/previa-ponto.js <pasta-de-saída> [outro-index.html]
- *   for e in receber-ponto inicio-ponto estoque-ponto aviso-capacidade; do python3 ~/.claude/skills/webapp-mandu/scripts/prints.py <pasta>/$e.html <saida> <pasta>/ROTEIROS/$e.json; done   (fora do sandbox)
+ *   for e in receber-ponto inicio-ponto estoque-ponto aviso-capacidade receber-sem-pontos inicio-sem-pontos; do python3 ~/.claude/skills/webapp-mandu/scripts/prints.py <pasta>/$e.html <saida> <pasta>/ROTEIROS/$e.json; done   (fora do sandbox)
  * O desenho é o da `previa-r5.js`: a página de verdade + um <script> ANTES (semeia o aparelho) e um DEPOIS (leva ao estado e trava as idas à rede). */
 const fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '..');
@@ -23,16 +23,23 @@ const CAD = {
   lotes: [L('REC-20261205-001', 'Fruto Exemplo', 620, 'REC', 6, 'P1'), L('REC-20261208-002', 'Fruto Exemplo', 310, 'REC', 3, 'P1'), L('REC-20261207-003', 'Semente Exemplo', 1480, 'REC', 4, 'P2'),
     L('REC-20261209-004', 'Fruto Exemplo', 240, 'REC', 2, 'P4'), L('REC-20261201-005', 'Fruto Exemplo', 75, 'REC', 10), L('SEC-20261203-006', 'Fruto Exemplo', 900, 'SEC', 8, 'P1')] };
 const FILA = [{ token: 'p-1', tipo: 'receber', org: ORG, estado: 'guardado', quando: hoje, payload: { produto: 'Fruto Exemplo', comunidade: 'P1', comunidadeNome: 'Ponto Rio Azul', pontoEntrega: 'P1', operador: 'OP-1', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg: 140 }] } },
-  { token: 'p-2', tipo: 'receber', org: ORG, estado: 'enviado', codigos: ['REC-20261210-007'], codigo: 'REC-20261210-007', enviadoEm: hoje, quando: hoje, avisos: ['O ponto Ponto Rio Azul passou da capacidade: 1.070 kg de 1.000 kg.'],
+  { token: 'p-2', tipo: 'receber', org: ORG, estado: 'enviado', codigos: ['REC-20261210-007'], codigo: 'REC-20261210-007', enviadoEm: hoje, quando: hoje, avisos: ['Ponto Rio Azul passou da capacidade: 1.070 kg de 1.000 kg.'],
     payload: { produto: 'Fruto Exemplo', comunidade: 'P1', comunidadeNome: 'Ponto Rio Azul', pontoEntrega: 'P1', itens: [{ familia: 'F2', kg: 90 }] } }];
+/* r1 · G1 · a organização em que a comunidade é a ORIGEM (nenhum ponto com capacidade nem mínimo): o recurso não liga, mesmo com `[7]` no lote */
+const CAD_SEM = Object.assign({}, CAD, { comunidades: [['C1', 'Água Branca'], ['C2', 'Boa Esperança'], ['C3', 'São Raimundo']], familias: [['F1', 'Ana Exemplo', 'C1', ''], ['F2', 'Benedita Exemplo', 'C2', '']],
+  lotes: [L('REC-20261205-001', 'Fruto Exemplo', 900, 'REC', 6, 'C1')] });
 const loja = extra => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: [{ id: ORG, nome: 'Cooperativa Exemplo', grupo: 'producao' }], em: hoje, quem: 'org' }),
   estoque_offline_v1: JSON.stringify(Object.assign({ fila: FILA, cadastros: { [ORG]: CAD }, operador: { [ORG]: 'OP-1' }, orgOffline: ORG, recebidas: [ORG] }, extra || {})) });
+const lojaSem = () => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: [{ id: ORG, nome: 'Cooperativa Exemplo', grupo: 'producao' }], em: hoje, quem: 'org' }),
+  estoque_offline_v1: JSON.stringify({ fila: [], cadastros: { [ORG]: CAD_SEM }, operador: { [ORG]: 'OP-1' }, orgOffline: ORG, recebidas: [ORG], pontoDoAparelho: { [ORG]: 'C1' } }) });
 const TRAVA = "enviar = function(){}; irAoPorteiro = function(){}; abrirAppCompleto_ = function(){};";
 const SEM_AUTO = 'pararAuto(true); agendarAuto = function(){}; ';
 const ESTADOS = {
   'receber-ponto':    { loja: loja(), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'P1', produto:'Fruto Exemplo', obs:'' } }; render();", espera: 'mora em' },
   'inicio-ponto':     { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'Receber em Ponto Rio Azul' },
   'estoque-ponto':    { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "sess('lu_estoque_aba', 'ponto'); TELA = { nome:'estoque' }; render();", espera: 'Passou da capacidade' },
+  'receber-sem-pontos': { loja: lojaSem(), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'', obs:'' } }; render();", espera: 'De qual comunidade?' },
+  'inicio-sem-pontos':  { loja: lojaSem(), depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'O que fazer agora' },
   'aviso-capacidade': { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[{ familia:'F5', nome:'Edson Exemplo', kg:'180' }, { familia:'F3', nome:'Carlos Exemplo', kg:'95', casa:'Ponto Igarapé Grande' }], busca:'', comunidade:'P1', produto:'Fruto Exemplo', obs:'' } }; render(); atualizarGuardar(); var a = document.getElementById('aviso-capacidade'); if (a) a.scrollIntoView({ block:'center' });", espera: 'passa da capacidade', rola: true }
 };
 fs.mkdirSync(path.join(saida, 'ROTEIROS'), { recursive: true });

@@ -239,6 +239,7 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
   .rl .bar i{display:block;height:100%;background:var(--orange);border-radius:5px}
   .rl .bar i.proc{background:repeating-linear-gradient(135deg,var(--orange) 0 4px,#FFB27A 4px 8px)}
   .rl .bar i.sub{background:#8E5FB0}
+  .rl .bar i.passou{background:var(--erro)}   /* ponto acima da capacidade: o token de SINAL do sistema (o do aviso fixo, `.toast.fixo`), não o laranja do Recebido (DESIGN §1: sinal ≠ categoria); o laranja-escuro de fundo é barrado pelo teste-mesa-r5 */
   .rl .kg{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
   .rl .et small{display:block;color:var(--text2);font-size:11px;line-height:1.25}
   .rl .et{min-width:0}
@@ -1671,7 +1672,7 @@ function telaInicioBasica(db, org, cad, pend, fila, lista){
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
   h += '<div class="sec" id="sec-acoes" style="margin-top:0"><p class="lbl">O que fazer agora</p>' + pontoInicioHtml_(db, org, cad) + '<div class="ac3" id="acoes">' +
-       '<button class="ac prim" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
+       tileReceber_(db, org, cad) +
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
          (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button></div></div>';
@@ -1720,7 +1721,7 @@ function telaB2_(db, org, cad, proj, fila, fuso){
   var nAbrir = contagemAbrir(cad, proj), ops = opsDoFechar(proj), nFechar = ops.length, maisVelha = null;
   ops.forEach(function(o){ if (o.codigo && (!maisVelha || codData(o.codigo) < codData(maisVelha.codigo))) maisVelha = o; });
   h += '<div class="sec b2-acoes"><p class="lbl">O que fazer agora</p>' + pontoInicioHtml_(db, org, cad) + '<div class="ac4" id="acoes-b2">' +
-       '<button class="ac prim" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>' +
+       tileReceber_(db, org, cad) +
        '<button class="ac' + (nAbrir ? ' prim' : '') + '" id="btn-abrir"><span class="n" id="n-abrir">' + nAbrir + '</span><span class="v">Abrir</span><span class="s">' + (nAbrir === 1 ? 'lote esperando' : 'lotes esperando') + '</span></button>' +
        '<button class="ac' + (nFechar ? ' prim' : '') + '" id="btn-fechar"><span class="n" id="n-fechar">' + nFechar + '</span><span class="v">Fechar</span><span class="s">' +
          (nFechar ? (maisVelha ? esc(nomeDaEtapa(cad, maisVelha.etapa)) + ' · desde ' + esc(ddmm(maisVelha.codigo)) : (nFechar === 1 ? 'operação aberta' : 'operações abertas')) : 'nenhuma aberta') + '</span></button>' +
@@ -1763,7 +1764,7 @@ function ligarInicio(){
   var lac = document.getElementById('link-app-completo'); if (lac) lac.onclick = function(){ abrirAppCompleto_(achaOrg(lac.getAttribute('data-app-completo'))); };
   var lto = document.getElementById('link-trocar-org'); if (lto) lto.onclick = paraALista;
   var ve = document.getElementById('volta-escolha'); if (ve) ve.onclick = function(){ var o = orgAtual(); if (o) paraAEscolha_(o); };   /* H10-1031 */
-  var br = document.getElementById('btn-receber'); if (br) br.onclick = function(){ TELA = { nome:'receber', form: formReceber_() }; render(); };   /* H10-1091 · com ponto lembrado o Receber já abre nele */
+  var br = document.getElementById('btn-receber'); if (br) br.onclick = function(){ TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'' } }; render(); };   /* H10-1091 r1 · o tile abre o 1º passo (com ponto lembrado é «outro ponto»; o lembrado é o botão grande) */
   var brp = document.getElementById('btn-receber-ponto'); if (brp) brp.onclick = function(){ TELA = { nome:'receber', form: formReceber_() }; render(); };
   var lep = document.getElementById('link-estoque-ponto'); if (lep) lep.onclick = function(){ sess(CH_ABA_ESTOQUE, 'ponto'); TELA = { nome:'estoque' }; render(); };
   var lpa = document.getElementById('link-ponto-aparelho'); if (lpa) lpa.onclick = function(){ TELA = { nome:'ponto' }; render(); };
@@ -1826,7 +1827,7 @@ function loteEstoqueHtml_(lo, cad){
 }
 function telaEstoque(db){
   var org = orgAtual(), cad = db.cadastros[org.id], proj = projecao(db, org);
-  var temPontos = (cad.comunidades || []).length > 0, aba = temPontos ? abaEstoque_() : 'etapa';
+  var temPontos = trabalhaComPontos_(cad), aba = temPontos ? abaEstoque_() : 'etapa';
   var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>' + (aba === 'ponto' ? 'Estoque por ponto de coleta' : 'Estoque por etapa') + '</h2>';
   if (temPontos) h += '<div class="grade" id="estoque-abas" role="tablist" style="margin:0 0 12px">' + [['etapa', 'Por etapa'], ['ponto', 'Por ponto']].map(function(a){
     return '<button class="opc' + (aba === a[0] ? ' on' : '') + '" role="tab" aria-selected="' + (aba === a[0]) + '" data-aba="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>';
@@ -1853,10 +1854,10 @@ function estoquePontoHtml_(db, org, cad){
   var com = e.grupos.filter(function(g){ return g.lotes.length; }), vazios = e.grupos.filter(function(g){ return !g.lotes.length; });
   if (lembrado) com.sort(function(a, b){ return (b.com[0] === lembrado[0]) - (a.com[0] === lembrado[0]); });   /* o ponto deste aparelho primeiro */
   function grupo(g, nome, id){
-    var cap = g.cap || 0, kg = Math.round(g.kg), pct = cap ? g.kg / cap * 100 : 0;
+    var cap = g.cap || 0, kg = Math.round(g.kg), pct = cap ? g.kg / cap * 100 : 0, passou = !!cap && kg > cap;   /* «passou» compara o MESMO número que a tela mostra */
     return '<div class="grupo" data-ponto="' + esc(id) + '" data-kg="' + g.kg + '"' + (cap ? ' data-cap="' + cap + '"' : '') + '><h3><b>' + esc(nome) + '</b><span>' + kgTxt(kg) + (cap ? ' de ' + kgTxt(cap) : '') + ' kg</span></h3>' +
-      (cap ? '<div class="rl" data-barra="1"><span class="et">Capacidade<small>' + kgTxt(cap) + ' kg</small></span><span class="bar"><i style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></span><span class="kg">' + kgTxt(Math.round(pct)) + ' %</span></div>' : '') +
-      (cap && g.kg > cap ? '<p class="aviso-saida" data-passou="1" style="margin:0">Passou da capacidade em ' + kgTxt(arred2(g.kg - cap)) + ' kg. Combine a retirada.</p>' : '') +
+      (cap ? '<div class="rl" data-barra="1"><span class="et">Capacidade<small>' + kgTxt(cap) + ' kg</small></span><span class="bar"><i' + (passou ? ' class="passou"' : '') + ' style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></span><span class="kg">' + kgTxt(Math.round(pct)) + ' %</span></div>' : '') +
+      (passou ? '<p class="aviso-saida" data-passou="1" style="margin:0">Passou da capacidade em ' + kgTxt(arred2(g.kg - cap)) + ' kg. Combine a retirada.</p>' : '') +
       g.lotes.map(function(l){ return loteEstoqueHtml_(l, cad); }).join('') + '</div>';
   }
   var h = '<div id="estoque-ponto">' + com.map(function(g){ return grupo(g, g.com[1], g.com[0]); }).join('') +
@@ -2705,20 +2706,28 @@ function semAcento(t){ return String(t == null ? '' : t).normalize('NFD').replac
 /* ══ PONTO DE COLETA (H10-1093 · H10-1083 · H10-1091 · H10-1085 · C20, 11/12/2026) ══════════════════════════════════════════════
    O cadastro que o servidor manda (`cadastrosOffline_`), lido por ÍNDICE e tudo opcional (o aparelho com o cadastro de antes segue como era):
    · `comunidades[i]` = [id, nome, capacidadeKg, despachoMinKg] — o ponto de coleta. Capacidade/mínimo ausente, vazio ou 0 = sem limite.
-   · `familias[i]` = [id, nome, casa, outras] — casa = id OU nome do ponto; outras = '' · 'todas' · 'COM-001, COM-003' (`,` ou `;`).
-     A regra é a do servidor: a família entrega no ponto X se a casa é X, ou se outras = todas, ou se X está na lista de outras.
+   · `familias[i]` = [id, nome, casa, outras] — casa = id OU nome do ponto; outras = '' · 'todas' · 'COM-001, COM-003' (`,` ou `;`), SÓ pelo id.
+     A regra é a do servidor (`familiaEntregaEm_`, Escrita.gs): a família entrega no ponto X se a casa é X, ou se outras = todas, ou se o ID de X está na lista
+     de outras (nome em outras o servidor recusa: aqui também fica de fora).
+   · O recurso só LIGA com a régua do app (`trabalhaComPontos_`, app/index.html): algum ponto com capacidade ou mínimo de despacho. Sem isso a comunidade é a
+     ORIGEM (o material está no galpão): nada de «ponto de coleta» na tela, nem aba «Por ponto», nem ponto lembrado — o Receber pergunta «De qual comunidade?».
+     O app ainda exige a comunidade ativa; o cadastro offline não traz a coluna `ativa`, então aqui a régua olha só os limites.
    · `lotes[i][7]` = o id do ponto (só lote de etapa REC). Sem ele o lote vai a «Ponto não informado»: nunca se adivinha.
    Capacidade e mínimo SÓ AVISAM (Tobia, 10/12: «Cada ponto e transporte podem ter limites mínimos e máximos diferentes»): nenhum botão trava por eles. */
-function mesmoPonto_(v, c){ v = String(v == null ? '' : v).trim().toLowerCase(); return !!(v && c) && (v === String(c[0]).trim().toLowerCase() || v === String(c[1]).trim().toLowerCase()); }
+/* a chave de comparação do servidor (`chaveTexto_`): sem acento, sem maiúscula, espaços em um — «Agua Branca» = «Água  Branca» */
+function chavePonto_(v){ return semAcento(v).replace(/\s+/g, ' ').trim(); }
+function mesmoPonto_(v, c){ v = chavePonto_(v); return !!(v && c) && (v === chavePonto_(c[0]) || v === chavePonto_(c[1])); }
 function pontoDe_(cad, v){ return ((cad && cad.comunidades) || []).filter(function(c){ return mesmoPonto_(v, c); })[0] || null; }
 function limiteKg_(v){ var n = typeof v === 'number' ? v : numDe(v); return isFinite(n) && n > 0 ? n : 0; }
 function capDe_(c){ return c ? limiteKg_(c[2]) : 0; }
 function minDe_(c){ return c ? limiteKg_(c[3]) : 0; }
+/* a MESMA régua do app (`trabalhaComPontos_`, app/index.html): o recurso liga quando algum ponto tem capacidade ou mínimo de despacho */
+function trabalhaComPontos_(cad){ return ((cad && cad.comunidades) || []).some(function(c){ return capDe_(c) > 0 || minDe_(c) > 0; }); }
 function familiaEntregaEm_(fa, com){
   if (mesmoPonto_(fa[2], com)) return true;
   var o = String(fa[3] == null ? '' : fa[3]).trim(); if (!o) return false;
   if (o.toLowerCase() === 'todas') return true;
-  return o.split(/[,;]/).some(function(x){ return mesmoPonto_(x, com); });
+  return o.split(/[,;]/).some(function(x){ return String(x).trim() === String(com[0]).trim(); });   /* só pelo ID, como o servidor */
 }
 /* as famílias que entregam no ponto escolhido — as da CASA (pelo ID ou pelo NOME: o cadastro antigo guarda o nome, D-167) e as que TAMBÉM entregam ali — em ordem alfabética */
 function familiasDaComunidade(cad, idCom, com){
@@ -2729,7 +2738,7 @@ function familiasDaComunidade(cad, idCom, com){
 /* a família de OUTRA casa: o nome da casa dela (para o «mora em …»); da casa do ponto ou sem casa: '' */
 function casaDeFora_(cad, fa, com){ if (!fa[2] || mesmoPonto_(fa[2], com)) return ''; var c = pontoDe_(cad, fa[2]); return c ? String(c[1]) : String(fa[2]); }
 /* o ponto que este aparelho lembra (por organização, no `db`), se ele ainda existe nos cadastros */
-function pontoDoAparelho_(db, org, cad){ var id = org && (db.pontoDoAparelho || {})[org.id]; return id ? pontoDe_(cad, id) : null; }
+function pontoDoAparelho_(db, org, cad){ if (!trabalhaComPontos_(cad)) return null; var id = org && (db.pontoDoAparelho || {})[org.id]; return id ? pontoDe_(cad, id) : null; }
 function guardarPontoDoAparelho_(id){
   var org = orgAtual(); if (!org) return false;
   return mudar(function(d){ d.pontoDoAparelho = d.pontoDoAparelho || {}; if (id) d.pontoDoAparelho[org.id] = id; else delete d.pontoDoAparelho[org.id]; });
@@ -2754,7 +2763,7 @@ function avisoCapacidadeHtml_(db, org, cad, f){
   var c = pontoDe_(cad, f.comunidade), cap = capDe_(c); if (!cap) return '';
   var fica = arred2(kgNoPonto_(db, org, cad, c[0]) + (f.itens || []).reduce(function(a, i){ return a + numDe(i.kg); }, 0));
   if (!(fica > cap)) return '';
-  return '<div class="aviso-saida" id="aviso-capacidade" role="status" style="margin:12px 0 0">O ponto <b>' + esc(c[1]) + '</b> passa da capacidade: ficará com ' + kgTxt(fica) + ' kg de ' + kgTxt(cap) + ' kg. Combine a retirada.</div>';
+  return '<div class="aviso-saida" id="aviso-capacidade" role="status" style="margin:12px 0 0"><b>' + esc(c[1]) + '</b> passa da capacidade: ficará com ' + kgTxt(fica) + ' kg de ' + kgTxt(cap) + ' kg. Combine a retirada.</div>';
 }
 /* H10-1085 · o aviso do Abrir: todos os lotes marcados são do recebimento de UM ponto com mínimo de despacho e a soma não chega lá. SÓ AVISA */
 function avisoDespachoHtml_(cad, proj, f){
@@ -2766,17 +2775,23 @@ function avisoDespachoHtml_(cad, proj, f){
   }
   var min = minDe_(ponto); soma = arred2(soma);
   if (!min || !(soma < min)) return '';
-  return '<div class="aviso-saida" id="aviso-despacho" role="status" style="margin:0 0 8px">A leva do ponto <b>' + esc(ponto[1]) + '</b> tem ' + kgTxt(soma) + ' kg; o mínimo para valer o transporte é ' + kgTxt(min) + ' kg.</div>';
+  return '<div class="aviso-saida" id="aviso-despacho" role="status" style="margin:0 0 8px">A leva de <b>' + esc(ponto[1]) + '</b> tem ' + kgTxt(soma) + ' kg; o mínimo para valer o transporte é ' + kgTxt(min) + ' kg.</div>';
 }
 /* H10-1091 · o Início com ponto lembrado: «Receber em <ponto>» e o estoque de lá, no topo das ações (Abrir, Fechar e Estoque seguem à vista: a pessoa do ponto também transporta) */
 function pontoInicioHtml_(db, org, cad){
   var p = pontoDoAparelho_(db, org, cad); if (!p) return '';
-  var kg = kgNoPonto_(db, org, cad, p[0]), cap = capDe_(p);
+  var kg = Math.round(kgNoPonto_(db, org, cad, p[0])), cap = capDe_(p);   /* compara o MESMO número que mostra: 1.000,4 de 1.000 diz «1.000 kg de 1.000 kg», sem «passou» */
   return '<div id="ponto-inicio" style="margin:0 0 10px"><button class="grande grava" id="btn-receber-ponto">Receber em ' + esc(p[1]) + '</button>' +
-    '<button class="lu-linkpeq" id="link-estoque-ponto">Estoque em ' + esc(p[1]) + ': ' + kgTxt(Math.round(kg)) + ' kg' + (cap ? ' de ' + kgTxt(cap) + ' kg' + (kg > cap ? ' · passou da capacidade' : '') : '') + ' ›</button></div>';
+    '<button class="lu-linkpeq" id="link-estoque-ponto">Estoque em ' + esc(p[1]) + ': ' + kgTxt(kg) + ' kg' + (cap ? ' de ' + kgTxt(cap) + ' kg' + (kg > cap ? ' · passou da capacidade' : '') : '') + ' ›</button></div>';
+}
+/* r1 · o tile «Receber» do Início: com ponto lembrado deixa de ser o laranja (o laranja é o «Receber em <ponto>» de cima) e abre o 1º passo, para OUTRO ponto */
+function tileReceber_(db, org, cad){
+  var p = pontoDoAparelho_(db, org, cad);
+  return p ? '<button class="ac" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">outro ponto</span></button>'
+           : '<button class="ac prim" id="btn-receber"><span class="n">&nbsp;</span><span class="v">Receber</span><span class="s">entrega nova</span></button>';
 }
 function pontoLinkHtml_(db, org, cad){
-  if (!(cad.comunidades || []).length) return '';
+  if (!trabalhaComPontos_(cad)) return '';
   var p = pontoDoAparelho_(db, org, cad);
   return '<p class="lu-aviso lu-centro" id="p-ponto-aparelho">' + (p ? 'Ponto deste aparelho: <b>' + esc(p[1]) + '</b> · <button class="lu-linkpeq" id="link-ponto-aparelho">trocar</button>'
     : '<button class="lu-linkpeq" id="link-ponto-aparelho">Este aparelho é de um ponto de coleta?</button>') + '</p>';
@@ -2798,14 +2813,14 @@ function escolherPontoDoAparelho_(id){
   var ok = guardarPontoDoAparelho_(id), db = ler(), org = orgAtual(), p = id && org ? pontoDe_(db.cadastros[org.id], id) : null;
   TELA = { nome:'inicio' }; render();
   if (!ok) toast('O aparelho NÃO guardou o ponto (sem espaço ou modo privado).', true);
-  else toast(p ? 'Este aparelho agora é do ponto ' + p[1] + '.' : 'Este aparelho não é mais de um ponto.');
+  else toast(p ? 'Este aparelho agora é de ' + p[1] + '.' : 'Este aparelho não é mais de um ponto.');
 }
 function telaReceber(db){
   var org = orgAtual(), cad = db.cadastros[org.id], f = TELA.form;
   var h = '<div class="topo"><button class="link" id="btn-voltar">‹ voltar</button></div><h2>Receber</h2>';
-  var com = cad.comunidades.find(function(c){ return c[0] === f.comunidade; });
+  var com = cad.comunidades.find(function(c){ return c[0] === f.comunidade; }), pts = trabalhaComPontos_(cad);   /* G1 · «ponto de coleta» só quando o recurso liga */
   if (!f.comunidade) {
-    return h + '<p class="lbl">Em qual ponto de coleta?</p><div class="grade">' + cad.comunidades.map(function(c){
+    return h + '<p class="lbl">' + (pts ? 'Em qual ponto de coleta?' : 'De qual comunidade?') + '</p><div class="grade">' + cad.comunidades.map(function(c){
       return '<button class="opc" data-com="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
   }
   h += '<div class="faixa"><button class="pill laranja" id="troca-com">' + esc(com ? com[1] : f.comunidade) + ' ✕</button>' +
@@ -2825,12 +2840,12 @@ function telaReceber(db){
     return '<div class="linha"><div class="nome">' + esc(it.nome) + (it.nova ? '<small>família nova · o gestor completa o cadastro</small>' : '') + (it.casa ? '<small>mora em ' + esc(it.casa) + '</small>' : '') + '</div>' +
            '<input inputmode="decimal" data-kg="' + k + '" value="' + esc(it.kg) + '" placeholder="kg"><button class="x" data-tira="' + k + '" aria-label="tirar">×</button></div>';
   }).join('');
-  h += '<p class="lbl">Famílias que entregam em ' + esc(com ? com[1] : '') + ' · ' + lista.length + (q ? ' de ' + restantes.length : '') + '</p>' +
+  h += '<p class="lbl">' + (pts ? 'Famílias que entregam em ' : 'Marcar famílias de ') + esc(com ? com[1] : '') + ' · ' + lista.length + (q ? ' de ' + restantes.length : '') + '</p>' +
        '<input class="txt" id="busca" type="search" placeholder="filtrar pelo nome (sem acento)" value="' + esc(f.busca || '') + '" autocomplete="off">' +
-       '<div class="lista-fam" id="lista-fam" role="group" aria-label="Famílias que entregam neste ponto">' +
+       '<div class="lista-fam" id="lista-fam" role="group" aria-label="' + (pts ? 'Famílias que entregam neste ponto' : 'Famílias da comunidade') + '">' +
        (lista.length ? lista.map(function(fa){ var casa = casaDeFora_(cad, fa, com || [f.comunidade, f.comunidade]);   /* H10-1083 · a família de outra casa que também entrega aqui */
            return '<label class="fam"><input type="checkbox" data-fam="' + esc(fa[0]) + '"><span>' + esc(fa[1]) + (casa ? '<small class="nota-linha" data-mora="1" style="display:block;margin:0">mora em ' + esc(casa) + '</small>' : '') + '</span></label>'; }).join('')
-         : '<div class="vazio-fam">' + (q ? 'Nenhuma família com «' + esc(q) + '» neste ponto.' : (daCom.length ? 'Todas as famílias deste ponto já estão marcadas.' : 'Nenhuma família cadastrada neste ponto.')) + '</div>') + '</div>';
+         : '<div class="vazio-fam">' + (q ? 'Nenhuma família com «' + esc(q) + '» ' + (pts ? 'neste ponto.' : 'nesta comunidade.') : (daCom.length ? (pts ? 'Todas as famílias deste ponto já estão marcadas.' : 'Todas as famílias da comunidade já estão marcadas.') : (pts ? 'Nenhuma família cadastrada neste ponto.' : 'Nenhuma família cadastrada nesta comunidade.'))) + '</div>') + '</div>';
   h += '<div class="sug">' + (q && !daCom.some(function(fa){ return semAcento(fa[1]) === qn; }) && !f.itens.some(function(i){ return semAcento(i.nome) === qn; })
        ? '<button class="nova" id="fam-nova">+ família nova: «' + esc(q) + '»</button>' : '') + '</div>';
   var total = f.itens.reduce(function(a,i){ return a + numDe(i.kg); }, 0);
