@@ -1188,7 +1188,7 @@ function textoVisivel_(h){
     return i % 2 === 0 ? codigoExibicao(p) : p.replace(/\b(?:title|aria-label|placeholder)="[^"]*"/g, codigoExibicao);
   }).join('');
 }
-function kgTxt(n){ return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:3}); }   /* H10-1129 (D12 = S, Tobia 11/12) · kg com ATÉ 3 casas: 12,345 kg sai «12,345 kg»; a 4ª casa em diante é ruído de ponto flutuante */
+function kgTxt(n){ return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2}); }   /* D14 (Tobia 11/12: «peso com até 2 casas», o que o servidor grava com `round2_`) · 380,64 kg sai «380,64 kg»; a 3ª casa em diante é ruído de ponto flutuante */
 /* ADR-031: separador seguido de EXATAMENTE 3 dígitos é milhar; outra contagem é decimal. */
 function numDe(v){
   var s = String(v == null ? '' : v).trim().replace(/\s/g,''); if (!s) return 0;
@@ -1646,20 +1646,20 @@ function resumoDoGalpao(cad, proj, filtro){
     var et = etapaDeCad(cad, id), nome = nomeDaEtapa(cad, id);
     var daEtapa = ops.filter(function(o){ return o.etapa === id; });
     if (daEtapa.length) rows.push({ chave:'op:' + id, tipo:'op', nome:'Na ' + minusc1(nome), sub: daEtapa.length + (daEtapa.length === 1 ? ' operação aberta' : ' operações abertas'), n: daEtapa.length,
-                                    kg: arred3(daEtapa.reduce(function(a, o){ return a + (Number(o.kg) || 0); }, 0)) });
+                                    kg: arred2(daEtapa.reduce(function(a, o){ return a + (Number(o.kg) || 0); }, 0)) });
     var ls = lotes.filter(function(l){ return !l.sub && l.etapa === id; });
     if (ls.length) {
       var prox = null; ls.some(function(l){ var p = proximoDoLote(cad, eleg, l); if (p && (!prox || ordDe(cad, p.id) < ordDe(cad, prox.id))) prox = p; return false; });
       rows.push({ chave:'lote:' + id, tipo:'lote', nome: ESTADO_ETAPA[id] || ('Saiu da ' + minusc1(nome)),
                   sub: (prox ? esperandoDa(prox) : (id === 'ARM' || ehMov(et) ? 'em estoque' : 'sem próximo passo')) + ' · ' + ls.length,
-                  n: ls.length, kg: arred3(ls.reduce(function(a, l){ return a + l.saldo; }, 0)) });
+                  n: ls.length, kg: arred2(ls.reduce(function(a, l){ return a + l.saldo; }, 0)) });
     }
   });
   var subs = lotes.filter(function(l){ return l.sub; });
   if (subs.length) {
     var nomes = []; subs.forEach(function(l){ if (nomes.indexOf(l.produto) < 0) nomes.push(l.produto); });
     rows.push({ chave:'sub', tipo:'sub', nome:'Subprodutos', sub: nomes.slice(0, 2).join(' e ') + (nomes.length > 2 ? ' e mais ' + (nomes.length - 2) : '') + ' · ' + subs.length,
-                n: subs.length, kg: arred3(subs.reduce(function(a, l){ return a + l.saldo; }, 0)) });
+                n: subs.length, kg: arred2(subs.reduce(function(a, l){ return a + l.saldo; }, 0)) });
   }
   return rows;
 }
@@ -1845,7 +1845,7 @@ function gruposDoEstoque(cad, proj, filtro){
     var g = mapa[id], et = etapaDeCad(cad, id), prox = null;
     g.lotes.forEach(function(l){ l.proximo = proximoDoLote(cad, eleg, l); if (l.proximo && (!prox || ordDe(cad, l.proximo.id) < ordDe(cad, prox.id))) prox = l.proximo; });
     g.titulo = (ESTADO_ETAPA[id] || ('Saiu da ' + minusc1(nomeDaEtapa(cad, id)))) + ' · ' + (prox ? esperandoDa(prox) : (id === 'ARM' || ehMov(et) ? 'em estoque' : 'sem próximo passo'));
-    g.kg = arred3(g.kg);
+    g.kg = arred2(g.kg);
     /* mais antigo primeiro (PEPS, como o Abrir); o que é só do aparelho vai por último */
     g.lotes.sort(function(a, b){ return (a.codigo ? codData(a.codigo) : '99999999').localeCompare(b.codigo ? codData(b.codigo) : '99999999'); });
     return g;
@@ -1890,10 +1890,10 @@ function estoquePontoHtml_(db, org, cad){
   var com = e.grupos.filter(function(g){ return g.lotes.length; }), vazios = e.grupos.filter(function(g){ return !g.lotes.length; });
   if (lembrado) com.sort(function(a, b){ return (b.com[0] === lembrado[0]) - (a.com[0] === lembrado[0]); });   /* o ponto deste aparelho primeiro */
   function grupo(g, nome, id){
-    var cap = g.cap || 0, kg = arred3(g.kg), pct = cap ? kg / cap * 100 : 0, passou = !!cap && kg > cap;   /* H10-1129 (no lugar do inteiro do H10-1116) · UM só número, o kg REAL (até 3 casas, D12), alimenta o «X de C», o % e o «passou em» */
+    var cap = g.cap || 0, kg = arred2(g.kg), pct = cap ? kg / cap * 100 : 0, passou = !!cap && kg > cap;   /* H10-1129 (no lugar do inteiro do H10-1116) · UM só número, o kg REAL (até 2 casas, D14, como o `round2_` do servidor), alimenta o «X de C», o % e o «passou em» */
     return '<div class="grupo" data-ponto="' + esc(id) + '" data-kg="' + g.kg + '"' + (cap ? ' data-cap="' + cap + '"' : '') + '><h3><b>' + esc(nome) + '</b><span>' + kgTxt(kg) + (cap ? ' de ' + kgTxt(cap) : '') + ' kg</span></h3>' +
       (cap ? '<div class="rl" data-barra="1"><span class="et">Capacidade<small>' + kgTxt(cap) + ' kg</small></span><span class="bar"><i' + (passou ? ' class="passou"' : '') + ' style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></span><span class="kg">' + pctCapTxt_(kg, cap) + '</span></div>' : '') +
-      (passou ? '<p class="aviso-saida" data-passou="1" style="margin:0">Passou da capacidade em ' + kgTxt(arred3(kg - cap)) + ' kg. Combine a retirada.</p>' : '') +
+      (passou ? '<p class="aviso-saida" data-passou="1" style="margin:0">Passou da capacidade em ' + kgTxt(arred2(kg - cap)) + ' kg. Combine a retirada.</p>' : '') +
       g.lotes.map(function(l){ return loteEstoqueHtml_(l, cad); }).join('') + '</div>';
   }
   var h = '<div id="estoque-ponto">' + com.map(function(g){ return grupo(g, g.com[1], g.com[0]); }).join('') +
@@ -2020,8 +2020,6 @@ function codData(cod){ var m = String(cod||'').match(/(\d{8})/); return m ? m[1]
 function dataCurta(cod){ var d = codData(cod); return d === '00000000' ? '' : Number(d.slice(6,8)) + '/' + (MES_CURTO[Number(d.slice(4,6)) - 1] || ''); }   /* app: dataCurta */
 function diasTxt(n){ if (n == null) return 'sem data de entrada'; var d = Math.round(Number(n) || 0); return 'há ' + d + ' dia' + (Math.abs(d) === 1 ? '' : 's'); }   /* app: diasTxt */
 function arred2(n){ return Math.round(n * 100) / 100; }
-/* H10-1129 · o kg MOSTRADO (e as decisões de capacidade que o mostram) vai a 3 casas, só para limpar o ruído de ponto flutuante; a CONTA que casa com o servidor (`projecao`, casamento da volta) segue no `arred2` */
-function arred3(n){ return Math.round(n * 1000) / 1000; }
 function fusoDe(cad){ return (cad && cad.fuso) || FUSO_PADRAO; }
 function etapaDeCad(cad, id){ return (cad.etapas || []).find(function(e){ return e.id === id; }) || null; }
 function ehMov(et){ return !!et && et.tipo === 'Movimentação'; }
@@ -2360,7 +2358,7 @@ function atualizarAbrir(){
     tot += v; if (!el || !l) return;
     el.className = 'nota';
     if (v > l.saldo + 0.01) { el.className = 'erro-linha'; el.textContent = 'Maior que o disponível — o lote tem ' + kgTxt(l.saldo) + ' kg. Usar parte do lote é normal; usar mais do que existe, não.'; }
-    else if (!f.lotes[k].naoAcabou && v > 0 && l.saldo - v > 0.01) { el.className = 'nota-linha'; el.textContent = 'Sobra de ' + kgTxt(arred3(l.saldo - v)) + ' kg do lote será registrada como quebra. Desmarque «Acabou» se a sobra fica no lote.'; }
+    else if (!f.lotes[k].naoAcabou && v > 0 && l.saldo - v > 0.01) { el.className = 'nota-linha'; el.textContent = 'Sobra de ' + kgTxt(arred2(l.saldo - v)) + ' kg do lote será registrada como quebra. Desmarque «Acabou» se a sobra fica no lote.'; }
     else el.textContent = '';
   });
   var t = document.getElementById('total'); if (t) t.textContent = kgTxt(tot) + ' kg';
@@ -2371,7 +2369,7 @@ function atualizarAbrir(){
     var et = etapaDeCad(ler().cadastros[orgAtual().id], f.etapa), linhas = [];
     if (et && !ehMov(et)) Object.keys(f.lotes).forEach(function(k){
       var l = g.proj.lotes[k], v = numDe(f.lotes[k].kg); if (!l || !(v > 0) || v > l.saldo + 0.01) return;
-      linhas.push({ chave:k, nome: l.produto + ' · ' + (l.codigo || 'guardado no aparelho'), disp: l.saldo, usa: v, sobra: Math.max(0, arred3(l.saldo - v)), acabou: !f.lotes[k].naoAcabou });
+      linhas.push({ chave:k, nome: l.produto + ' · ' + (l.codigo || 'guardado no aparelho'), disp: l.saldo, usa: v, sobra: Math.max(0, arred2(l.saldo - v)), acabou: !f.lotes[k].naoAcabou });
     });
     sl.innerHTML = linhas.length ? textoVisivel_(balancoAbrirHtml(linhas, tot)) : '';
   }
@@ -2417,7 +2415,7 @@ function sobraGrandeDoAbrir_(f, proj){
     if (!sel || sel.naoAcabou || !l) return;             /* «não acabou»: a sobra FICA no lote, não há o que perguntar */
     var v = numDe(sel.kg) || 0, s = Number(l.saldo);
     if (!(v > 0) || !isFinite(s) || !(s > 0) || v > s + 0.01) return;
-    var resto = arred3(s - v);
+    var resto = arred2(s - v);
     if (resto - s * SOBRA_PERGUNTA_PCT > 0.005) out.push({ lote:k, rotulo:(l.codigo || 'guardado no aparelho'), saldo:s, kg:v, resto:resto, sub:!!l.sub });   /* C12 · `sub` p/ o chip da pergunta */
   });
   return out;
@@ -2427,7 +2425,7 @@ function sobraAssinatura_(lista){ return (lista || []).map(function(x){ return x
 /** A pergunta (os textos do app): a frase com os números do dado e as respostas com o EFEITO escrito no botão. */
 function sobraPerguntaHtml_(lista){
   if (!lista || !lista.length) return '';
-  var tot = 0; lista.forEach(function(x){ tot = arred3(tot + x.resto); });
+  var tot = 0; lista.forEach(function(x){ tot = arred2(tot + x.resto); });
   var sig = sobraAssinatura_(lista);
   var frase = lista.length === 1
     ? 'Sobraram <b>' + kgTxt(lista[0].resto) + ' kg</b> de <b>' + kgTxt(lista[0].saldo) + ' kg</b> do lote <b>' + esc(codigoExibicao(lista[0].rotulo)) + '</b>' + chipSub(lista[0].sub) + '. '
@@ -2532,7 +2530,7 @@ function atualizarFechar(){
   var saiu = saiuDoFechar(multi), sop = document.getElementById('sel-op');
   document.getElementById('saiu').textContent = kgTxt(saiu) + ' kg';
   var q = document.getElementById('quebra');
-  q.textContent = (saiu > 0 && saiu <= op.kg + 0.01) ? '· quebra de ' + kgTxt(arred3(op.kg - saiu)) + ' kg' : '';
+  q.textContent = (saiu > 0 && saiu <= op.kg + 0.01) ? '· quebra de ' + kgTxt(arred2(op.kg - saiu)) + ' kg' : '';
   var av = document.getElementById('aviso-saida');
   /* AVISA, não trava: quem barra saída > entrada é o servidor (rendimento acima de 100% é impossível) */
   av.innerHTML = saiu > op.kg + 0.01 ? '<div class="aviso-saida">⚠️ A saída (' + kgTxt(saiu) + ' kg) passa da entrada (' + kgTxt(op.kg) + ' kg). A planilha vai recusar — confira os pesos. Se estiver certo, guarde assim mesmo.</div>' : '';
@@ -2621,7 +2619,7 @@ function dataBR(iso){ var d = String(iso || '').split('-'); return d.length === 
 function kgUsadoGuardado(db, org, cod){
   var t = 0;
   (db.fila || []).forEach(function(i){ if (i.org === org.id && i.estado === 'guardado' && i.tipo === 'abrir') (i.payload.lotes || []).forEach(function(l){ if (l.codigo === cod) t += Number(l.kg) || 0; }); });
-  return arred3(t);   /* H10-1129 · mostrado («X kg já usados»), até 3 casas */
+  return arred2(t);   /* H10-1129 · mostrado («X kg já usados»), até 2 casas (D14) */
 }
 function fechamentoGuardado(db, org, cod){ return (db.fila || []).some(function(i){ return i.org === org.id && i.estado === 'guardado' && i.tipo === 'fechar' && (i.payload || {}).codigo === cod; }); }
 function puxarLotePre(f, cad, proj){
@@ -2695,18 +2693,18 @@ function balancoDoLoteHtml(fi, cod, proc, saldoMostrado, saldoRetrato, usadoGuar
   var base = Number(fi[4]) || 0, cons = fi[9], vend = fi[10], qop = fi[11], rend = fi[12];
   if (proc || !(base > 0)) return '';
   if (cons == null || vend == null) return '<p class="aviso" id="ficha-sem-balanco">Os cadastros deste aparelho não trazem o balanço deste lote. Atualize os cadastros (com sinal).</p>';
-  var segs = [], ajuste = arred3(base - cons - vend - saldoRetrato);
+  var segs = [], ajuste = arred2(base - cons - vend - saldoRetrato);
   if (cons > 0.004) segs.push({ id:'usado', nome:'Usado em operações seguintes', kg:cons, cor:COR_BM.usado });
   if (usadoGuardado > 0.004) segs.push({ id:'guardado', nome:'Usado em lançamentos guardados neste aparelho', kg:usadoGuardado, cor:COR_BM.guardado });
   if (vend > 0.004) segs.push({ id:'vendido', nome:'Vendido', kg:vend, cor:COR_BM.vendido });
-  if (ajuste > 0) segs.push({ id:'ajuste', nome:'Ajuste de estoque', kg:ajuste, cor:COR_BM.ajuste });   /* H10-1129 · aparece com qualquer kg ≠ 0 em 3 casas (antes, só acima de 0,5 kg) */
+  if (ajuste > 0) segs.push({ id:'ajuste', nome:'Ajuste de estoque', kg:ajuste, cor:COR_BM.ajuste });   /* H10-1129 · aparece com qualquer kg ≠ 0 em 2 casas (antes, só acima de 0,5 kg) */
   if (saldoMostrado > 0.004) segs.push({ id:'disp', nome:'Disponível', kg:saldoMostrado, cor:COR_BM.disp, tinta:'#1A1A1A' });
   var total = segs.reduce(function(a, g){ return a + g.kg; }, 0), ref = Math.max(total, base) || 1;
   var h = '<div class="bm" id="ficha-balanco"><div class="bm-h">Balanço de Massa</div><div class="bm-t">O que este lote virou</div>' +
           '<div class="bm-cab"><b>' + kgTxt(base) + ' kg</b><span>de origem</span></div>' + barraBM(segs, ref, 'virou') + legendaBM(segs, base);
   var sub = ehSubFicha(cod, fi);          /* a quebra/rendimento da operação é do PRINCIPAL; o subproduto não repete a linha */
   if (!sub && rend != null && qop != null && rend > 0 && rend <= 1 && (qop > 0.5 || rend < 0.9995)) {
-    var entrou = arred3(base / rend);
+    var entrou = arred2(base / rend);
     h += '<p class="bm-linha" id="ficha-operacao">Entrou <b>' + kgTxt(entrou) + ' kg</b> → saiu <b>' + kgTxt(base) + ' kg</b> (rendimento ' + pctTxt(rend) + ') · quebra <b>' + kgTxt(qop) + ' kg</b></p>' +
          barraBM([{ id:'saiu', nome:'Saiu (este lote)', kg:base, cor:COR_BM.principal, tinta:'#1A1A1A' }, { id:'quebra', nome:'Quebra', kg:qop, quebra:true }], Math.max(entrou, base + qop), 'operacao');
   }
@@ -2914,14 +2912,14 @@ function estoquePorPonto_(db, org, cad, filtro){
     var c = pontoDe_(cad, l.ponto), g = c ? mapa[c[0]] : ni;
     l.proximo = proximoDoLote(cad, eleg, l); g.lotes.push(l); g.kg += l.saldo;
   });
-  gs.concat([ni]).forEach(function(g){ g.kg = arred3(g.kg); g.lotes.sort(function(a, b){ return (a.codigo ? codData(a.codigo) : '99999999').localeCompare(b.codigo ? codData(b.codigo) : '99999999'); }); });
+  gs.concat([ni]).forEach(function(g){ g.kg = arred2(g.kg); g.lotes.sort(function(a, b){ return (a.codigo ? codData(a.codigo) : '99999999').localeCompare(b.codigo ? codData(b.codigo) : '99999999'); }); });
   return { grupos: gs, ni: ni };
 }
 function kgNoPonto_(db, org, cad, idPonto){ var g = estoquePorPonto_(db, org, cad, '').grupos.filter(function(x){ return x.com[0] === idPonto; })[0]; return g ? g.kg : 0; }
 /* H10-1085 · o aviso do Receber: o ponto passa da capacidade com esta entrega. SÓ AVISA: o «Guardar no aparelho» não olha para ele */
 function avisoCapacidadeHtml_(db, org, cad, f){
   var c = pontoDe_(cad, f.comunidade), cap = capDe_(c); if (!cap) return '';
-  var fica = arred3(kgNoPonto_(db, org, cad, c[0]) + (f.itens || []).reduce(function(a, i){ return a + numDe(i.kg); }, 0));   /* H10-1129 · o MESMO kg real (até 3 casas) que o Estoque por ponto vai mostrar: 370,4 de 370 avisa */
+  var fica = arred2(kgNoPonto_(db, org, cad, c[0]) + (f.itens || []).reduce(function(a, i){ return a + numDe(i.kg); }, 0));   /* H10-1129 · o MESMO kg real (até 2 casas, D14) que o Estoque por ponto vai mostrar: 370,4 de 370 avisa */
   if (!(fica > cap)) return '';
   return '<div class="aviso-saida" id="aviso-capacidade" role="status" style="margin:12px 0 0"><b>' + esc(c[1]) + '</b> passa da capacidade: ficará com ' + kgTxt(fica) + ' kg de ' + kgTxt(cap) + ' kg. Combine a retirada.</div>';
 }
@@ -2933,14 +2931,14 @@ function avisoDespachoHtml_(cad, proj, f){
     if (!c || (ponto && ponto[0] !== c[0])) return '';
     ponto = c; soma += numDe(f.lotes[ks[i]].kg);
   }
-  var min = minDe_(ponto); soma = arred3(soma);   /* H10-1129 · o kg mostrado na frase, até 3 casas */
+  var min = minDe_(ponto); soma = arred2(soma);   /* D14 · o kg da frase e da decisão do mínimo em 2 casas, como o `round2_` do servidor */
   if (!min || !(soma < min)) return '';
   return '<div class="aviso-saida" id="aviso-despacho" role="status" style="margin:0 0 8px">A leva de <b>' + esc(ponto[1]) + '</b> tem ' + kgTxt(soma) + ' kg; o mínimo para despachar é ' + kgTxt(min) + ' kg.</div>';   /* H10-1133 · a palavra do cadastro e do app («mínimo para despachar») */
 }
 /* H10-1091 · o Início com ponto lembrado: «Receber em <ponto>» e o estoque de lá, no topo das ações (Abrir, Fechar e Estoque seguem à vista: a pessoa do ponto também transporta) */
 function pontoInicioHtml_(db, org, cad){
   var p = pontoDoAparelho_(db, org, cad); if (!p) return '';
-  var kg = arred3(kgNoPonto_(db, org, cad, p[0])), cap = capDe_(p);   /* H10-1129 · compara o MESMO número que mostra, o real (até 3 casas): 1.000,4 de 1.000 diz «1.000,4 kg de 1.000 kg · passou da capacidade» */
+  var kg = arred2(kgNoPonto_(db, org, cad, p[0])), cap = capDe_(p);   /* H10-1129 · compara o MESMO número que mostra, o real (até 2 casas, D14): 1.000,4 de 1.000 diz «1.000,4 kg de 1.000 kg · passou da capacidade» */
   return '<div id="ponto-inicio" style="margin:0 0 10px"><button class="grande grava" id="btn-receber-ponto">Receber em ' + esc(p[1]) + '</button>' +
     '<button class="lu-linkpeq" id="link-estoque-ponto">Estoque em ' + esc(p[1]) + ': ' + kgTxt(kg) + ' kg' + (cap ? ' de ' + kgTxt(cap) + ' kg' + (kg > cap ? ' · passou da capacidade' : '') : '') + ' ›</button></div>';
 }

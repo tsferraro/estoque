@@ -241,7 +241,7 @@ async function roda(indexTxt) {
   /* 9 · os 3 menores da crítica do ponto (H10-1116 · H10-1117 · H10-1115, 11/12) */
   await secao('9', async () => {
     /* H10-1116 · UM só valor (o kg que a tela mostra) alimenta o «X de C kg», o % e o «passou em N kg» — no Estoque por ponto, no Início e no aviso do Receber.
-       H10-1129 (Tobia 11/12: «sem arredondamento em nenhum número») · esse valor deixa de ser o inteiro e passa a ser o kg REAL (até 3 casas, D12); o % tem 2 casas fixas.
+       H10-1129 (Tobia 11/12: «sem arredondamento em nenhum número») · esse valor deixa de ser o inteiro e passa a ser o kg REAL (até 2 casas, D14: o que o servidor grava com `round2_`); o % tem 2 casas fixas.
        A coerência do H10-1116 segue: nunca «100,00 %» ao lado de «passou» (a sobra menor que 0,005 % diz «mais de 100,00 %») */
     const estP1 = async (kg, cap) => { const E = await abre({ loja: LOJA([], CAD({ comunidades: [['P1', 'Ponto Rio Azul', cap || 1000, 500]], lotes: [L('REC-20261201-001', kg, 'REC', 'P1')] }), { pontoDoAparelho: { [ORG]: 'P1' } }) });
       const h = E.estoque('ponto'), v = vis(h);
@@ -370,11 +370,11 @@ const MUT = [
   ['o aviso de capacidade volta a dizer «O ponto»', "role=\"status\" style=\"margin:12px 0 0\"><b>' + esc(c[1])", "role=\"status\" style=\"margin:12px 0 0\">O ponto <b>' + esc(c[1])"],
   ['o aviso flutuante volta a dizer «do ponto»', "'Este aparelho agora é de ' + p[1]", "'Este aparelho agora é do ponto ' + p[1]"],
   ['o Início com ponto lembrado esconde o Abrir', "'<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" id=\"btn-abrir\">", "(pontoDoAparelho_(db, org, cad) ? '<i ' : '<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" ') + 'id=\"btn-abrir\">"],
-  /* H10-1129 · os 2 mutantes do H10-1116 «o Início / o Estoque por ponto compara o kg sem arredondar» saíram: com o kg real (até 3 casas; o `kgNoPonto_` já vem do `arred3`) eles viraram EQUIVALENTES.
+  /* H10-1129 · os 2 mutantes do H10-1116 «o Início / o Estoque por ponto compara o kg sem arredondar» saíram: com o kg real (até 2 casas, D14; o `kgNoPonto_` já vem do `arred2`) eles viraram EQUIVALENTES.
      No lugar, os 5 abaixo devolvem o arredondamento (ou tiram a coerência) e ficam vermelhos */
-  ['1129 · o Estoque por ponto volta ao kg inteiro (1.000,4 «1.000 de 1.000», sem passar)', "kg = arred3(g.kg), pct = cap", "kg = Math.round(g.kg), pct = cap"],
-  ['1129 · o aviso do Receber volta ao inteiro (1.000,4 cala)', "var fica = arred3(kgNoPonto_(", "var fica = Math.round(kgNoPonto_("],
-  ['1129 · o Início volta ao inteiro (1.000,4 «1.000 kg de 1.000 kg»)', "var kg = arred3(kgNoPonto_(db, org, cad, p[0]))", "var kg = Math.round(kgNoPonto_(db, org, cad, p[0]))"],
+  ['1129 · o Estoque por ponto volta ao kg inteiro (1.000,4 «1.000 de 1.000», sem passar)', "kg = arred2(g.kg), pct = cap", "kg = Math.round(g.kg), pct = cap"],
+  ['1129 · o aviso do Receber volta ao inteiro (1.000,4 cala)', "var fica = arred2(kgNoPonto_(", "var fica = Math.round(kgNoPonto_("],
+  ['1129 · o Início volta ao inteiro (1.000,4 «1.000 kg de 1.000 kg»)', "var kg = arred2(kgNoPonto_(db, org, cad, p[0]))", "var kg = Math.round(kgNoPonto_(db, org, cad, p[0]))"],
   ['1129 · coerência do 1116: «100,00 %» ao lado de «passou»', "return (kg > cap && t === pctTxt(1)) ? 'mais de ' + t : t;", "return t;"],
   ['1129 · o % da capacidade volta ao inteiro', "pctCapTxt_(kg, cap) + '</span></div>'", "kgTxt(Math.round(kg / cap * 100)) + ' %</span></div>'"],
   ['1117 r2 · (m-a) marca sempre, como antes (sem lote que case)', "  if (!l) return '';\n  l.livre = false; return l.codigo;", "  if (!l) return 'sempre';\n  l.livre = false; return l.codigo;"],
