@@ -72,9 +72,11 @@ async function roda(indexTxt) {
     eq('A2 · cadeado ocupado e o retrato traz uma aberta nova que casa (de outro aparelho): a recusa «nada foi gravado» NUNCA marca',
       [saldo(a2b, R_REC), a2b.abertas.map(x => x[0]), a2b.marcas], [400, [OP, 'SEC-20261211-002', 'ref:ab-1'], []]);
     const IGUAL = () => CAD([L(R_REC, 'Fruto Exemplo', 600, 'REC')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300], ['SEC-20261209-009', 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 100]]);
-    const a3 = await mede(volta([resT('ab-1', 'abrir', CAIU)], IGUAL()), AB(), IGUAL());
-    eq('A3 · o retrato traz uma aberta igual (SEC, 100 kg) que JÁ existia no retrato anterior: o item SOMA (saldo 500, aberta `ref:ab-1`)',
-      [saldo(a3, R_REC), a3.abertas.map(x => x[0]), a3.marcas], [500, [OP, 'SEC-20261209-009', 'ref:ab-1'], []]);
+    /* r1 (M1) · o retrato novo traz o lote JÁ baixado (500): a única guarda que segura A3 é «a aberta já existia» */
+    const IGUAL_BAIXOU = () => CAD([L(R_REC, 'Fruto Exemplo', 500, 'REC')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300], ['SEC-20261209-009', 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 100]]);
+    const a3 = await mede(volta([resT('ab-1', 'abrir', CAIU)], IGUAL_BAIXOU()), AB(), IGUAL());
+    eq('A3 · o retrato traz uma aberta igual (SEC, 100 kg) que JÁ existia no retrato anterior (e o lote baixado): o item SOMA (500 − 100 = 400, aberta `ref:ab-1`)',
+      [saldo(a3, R_REC), a3.abertas.map(x => x[0]), a3.marcas], [400, [OP, 'SEC-20261209-009', 'ref:ab-1'], []]);
     const DOIS = () => [abrir('ab-1', [{ codigo: R_REC, kg: 100, esgotou: false }]), abrir('ab-2', [{ codigo: R_REC, kg: 100, esgotou: false }])];
     const a4 = await mede(volta([resT('ab-1', 'abrir', CAIU), resT('ab-2', 'abrir', CAIU)], DEPOIS()), DOIS(), ANTES());
     eq('A4 · dois Abrir iguais e UMA aberta nova: só o 1º é absorvido (saldo 500 − 100 do 2º = 400; abertas: a nova + `ref:ab-2`)',
@@ -90,8 +92,29 @@ async function roda(indexTxt) {
     const a8 = await mede(volta([resT('mv-1', 'abrir', CAIU)], CAD([L(R_REC, 'Fruto Exemplo', 500, 'REC'), L('TRA-20261211-004', 'Fruto Exemplo', 100, 'TRA')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300]])), MOV(), ANTES());
     eq('A8 · Abrir de Movimentação gravado e caiu; o retrato traz o lote novo da etapa (TRA, 100 kg): o saldo não cai 2× (500)', [saldo(a8, R_REC), a8.marcas], [500, [['mv-1', 'TRA-20261211-004']]]);
     const JA_TRA = () => CAD([L(R_REC, 'Fruto Exemplo', 600, 'REC'), L('TRA-20261209-003', 'Fruto Exemplo', 100, 'TRA')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300]]);
-    const a9 = await mede(volta([resT('mv-1', 'abrir', CAIU)], JA_TRA()), MOV(), JA_TRA());
-    eq('A9 · Movimentação: o lote da etapa (TRA, 100 kg) JÁ estava no retrato anterior: não é prova, o item soma (600 → 500)', [saldo(a9, R_REC), a9.marcas], [500, []]);
+    const JA_TRA_BAIXOU = () => CAD([L(R_REC, 'Fruto Exemplo', 500, 'REC'), L('TRA-20261209-003', 'Fruto Exemplo', 100, 'TRA')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300]]);
+    const a9 = await mede(volta([resT('mv-1', 'abrir', CAIU)], JA_TRA_BAIXOU()), MOV(), JA_TRA());
+    eq('A9 · Movimentação: o lote da etapa (TRA, 100 kg) JÁ estava no retrato anterior (r1: e o lote baixado): não é prova, o item soma (500 → 400)', [saldo(a9, R_REC), a9.marcas], [400, []]);
+    /* r1 (M1 · S1 e S4 da crítica A) · o gesto igual de OUTRO aparelho não absorve o item que não gravou: o lote do payload tem de ter BAIXADO no retrato novo */
+    const R_B = 'REC-20261201-002';
+    const S_ANTES = () => CAD([L(R_REC, 'Fruto Exemplo', 100, 'REC'), L(R_B, 'Fruto Exemplo', 100, 'REC')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300]]);
+    const s1 = await mede(volta([resT('ab-1', 'abrir', CAIU)], CAD([L(R_REC, 'Fruto Exemplo', 100, 'REC')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300], ['SEC-20261211-077', 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 100]])),
+      [abrir('ab-1', [{ codigo: R_REC, kg: 100, esgotou: true }])], S_ANTES());
+    eq('A10 · r1 (M1 · S1) · o Abrir de REC-A não gravou e OUTRO aparelho abriu a Secagem com REC-B (mesmo produto, 100 kg): REC-A segue no retrato com 100, então NÃO absorve (REC-A 0 no aparelho, aberta `ref:ab-1`, sem marca)',
+      [saldo(s1, R_REC), s1.abertas.map(x => x[0]), s1.marcas, s1.pode], [0, [OP, 'SEC-20261211-077', 'ref:ab-1'], [], 0]);
+    const s4 = await mede(volta([resT('mv-1', 'abrir', CAIU)], CAD([L(R_REC, 'Fruto Exemplo', 100, 'REC'), L(R_B, 'Fruto Exemplo', 100, 'REC'), L('TRA-20261211-090', 'Outro Fruto', 100, 'TRA')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300]])),
+      [abrir('mv-1', [{ codigo: R_REC, kg: 100, esgotou: false }], 'TRA')], S_ANTES());
+    eq('A11 · r1 (M1 · S4) · a Movimentação de REC-A não gravou e OUTRO aparelho moveu 100 kg de outro produto para o Transporte: NÃO absorve (REC-A 100 − 100 = 0, sem marca)',
+      [saldo(s4, R_REC), s4.marcas], [0, []]);
+    /* r1 (M2 · S2) · gravou a linha, caiu antes da quebra da sobra: o retrato traz REC-A com 100 (a sobra) e a aberta nova de 500; «Acabou» marcado → o lote zera no aparelho */
+    const s2 = await mede(volta([resT('ab-2', 'abrir', CAIU)], CAD([L(R_REC, 'Fruto Exemplo', 100, 'REC')], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300], ['SEC-20261211-078', 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 500]])),
+      [abrir('ab-2', [{ codigo: R_REC, kg: 500, esgotou: true }])], ANTES());
+    eq('A12 · r1 (M2 · S2) · Abrir absorvido com «Acabou»: o lote ZERA no aparelho (a sobra de 100 não volta a ser oferecida) e há UMA aberta nova',
+      [saldo(s2, R_REC), s2.abertas.map(x => x[0]), s2.marcas], [0, [OP, 'SEC-20261211-078'], [['ab-2', 'SEC-20261211-078']]]);
+    const s13 = await mede(volta([resT('ab-3', 'abrir', CAIU)], CAD([], [[OP, 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 300], ['SEC-20261211-079', 'SEC', 'Fruto Exemplo', 'Cadeia Exemplo', 600]])),
+      [abrir('ab-3', [{ codigo: R_REC, kg: 600, esgotou: true }])], ANTES());
+    eq('A13 · r1 (M1) · o lote que o Abrir esgotou SOME do retrato novo: conta como 0 (baixou), e o item é absorvido pela aberta nova de 600 kg',
+      [saldo(s13, R_REC), s13.abertas.map(x => x[0]), s13.marcas], [null, [OP, 'SEC-20261211-079'], [['ab-3', 'SEC-20261211-079']]]);
   });
 
   /* F · FECHAR */
@@ -149,7 +172,10 @@ async function roda(indexTxt) {
 }
 
 const MUT = [
-  ['marcar sempre (Abrir, sem aberta que case)', "  if (!a) return '';\n  a.livre = false; return a.codigo;", "  if (!a) return 'sempre';\n  a.livre = false; return a.codigo;"],
+  ['marcar sempre (Abrir, sem aberta que case)', "  if (!a) return '';\n  /* H10-1121 r1 (M1)", "  if (!a) return 'sempre';\n  /* H10-1121 r1 (M1)"],
+  ['r1 (M1) · tirar a exigência do lote baixar', "  if (!lotesBaixaram_(p.lotes, pv)) return '';", ""],
+  ['r1 (M1) · o lote ausente do retrato novo não conta como 0', "return (pv.saldoAgora[c] || 0) <=", "return (c in pv.saldoAgora ? pv.saldoAgora[c] : pv.saldoAntes[c]) <="],
+  ['r1 (M2) · tirar o zerar do «Acabou» no Abrir absorvido', "var l0 = l.esgotou ? P.lotes[chaveNaProjecao_(abs, l)] : null; if (l0) l0.saldo = 0;", "var l0 = null;"],
   ['marcar sempre (Fechar, sem lote que case)', "  if (!l) return null;\n  l.livre = false;\n  var filhos", "  if (!l) return { codigo: op, filhos: { principal: op } };\n  l.livre = false;\n  var filhos"],
   ['ignorar «nada foi gravado» (todos os tipos)', "/nada foi gravado|outra gravação está em andamento/i.test(", "/(?!)/.test("],
   ['ignorar «nada foi gravado» no Abrir', "if (!it || it.tipo !== 'abrir' || nadaGravado_(res) || !pv) return '';", "if (!it || it.tipo !== 'abrir' || !pv) return '';"],

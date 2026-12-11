@@ -2109,7 +2109,7 @@ function loteDoTransitorio_(it, res, novos, cad){
      (lotes novos com sub, mesmo produto e kg) entram no mapa dos filhos, para a cadeia `ref`.
    Cada aberta/lote novo absorve UM item. A volta que diz que nada foi gravado nunca marca; volta sem cadastros não prova nada. */
 function provaDaVolta_(velho, novo){
-  var pv = { abertas: [], lotes: [], abertasAntes: {}, abertasAgora: null };
+  var pv = { abertas: [], lotes: [], abertasAntes: {}, abertasAgora: null, saldoAntes: {}, saldoAgora: {} };
   if (!velho || !novo) return pv;
   if (Array.isArray(velho.abertas) && Array.isArray(novo.abertas)) {
     velho.abertas.forEach(function(a){ if (a) pv.abertasAntes[String(a[0])] = true; });
@@ -2118,11 +2118,18 @@ function provaDaVolta_(velho, novo){
       .map(function(a){ return { codigo: String(a[0]), etapa: String(a[1] == null ? '' : a[1]).trim(), produto: String(a[2] == null ? '' : a[2]).trim(), kg: arred2(Number(a[4]) || 0), livre: true }; });
   }
   if (Array.isArray(velho.lotes) && Array.isArray(novo.lotes)) {
-    var antes = {}; velho.lotes.forEach(function(l){ if (l) antes[String(l[0])] = true; });
+    var antes = {}; velho.lotes.forEach(function(l){ if (l) { antes[String(l[0])] = true; pv.saldoAntes[String(l[0])] = arred2(Number(l[3]) || 0); } });
+    novo.lotes.forEach(function(l){ if (l) pv.saldoAgora[String(l[0])] = arred2(Number(l[3]) || 0); });   /* H10-1121 r1 (M1) · o saldo de cada lote, antes e depois: a prova de que o lote BAIXOU */
     pv.lotes = novo.lotes.filter(function(l){ return l && !antes[String(l[0])]; })
       .map(function(l){ return { codigo: String(l[0]), produto: String(l[1] == null ? '' : l[1]).trim(), kg: arred2(Number(l[3]) || 0), etapa: String(l[4] == null ? '' : l[4]), sub: !!l[5], livre: true }; });
   }
   return pv;
+}
+function lotesBaixaram_(lotes, pv){
+  return (lotes || []).every(function(x){
+    var c = x && x.codigo ? String(x.codigo) : ''; if (!c || !(c in pv.saldoAntes)) return true;
+    return (pv.saldoAgora[c] || 0) <= arred2(pv.saldoAntes[c] - (Number(x.kg) || 0)) + 0.01;
+  });
 }
 function abertaDoTransitorio_(it, res, pv, cad){
   if (!it || it.tipo !== 'abrir' || nadaGravado_(res) || !pv) return '';
@@ -2132,6 +2139,9 @@ function abertaDoTransitorio_(it, res, pv, cad){
     ? pv.lotes.find(function(n){ return n.livre && !n.sub && n.etapa === et && Math.abs(n.kg - kg) < 1e-6; })
     : pv.abertas.find(function(n){ return n.livre && n.etapa === et && n.produto === prod && Math.abs(n.kg - kg) < 1e-6; });
   if (!a) return '';
+  /* H10-1121 r1 (M1) · e cada lote do payload que o retrato velho tinha BAIXOU no retrato novo pelo menos o kg do gesto (ausente no novo = 0: esgotou ou entrou em processo).
+     O lote por `ref` fica fora: não há saldo de antes. Sem isso, o gesto igual de OUTRO aparelho (outro lote, mesmo kg) absorvia o item que não gravou */
+  if (!lotesBaixaram_(p.lotes, pv)) return '';
   a.livre = false; return a.codigo;
 }
 /* o código que o item `token` da fila já tem: o que voltou (enviado) ou o que o retrato provou (absorvido) */
@@ -2182,6 +2192,8 @@ function projecao(db, org){
     P.alista.push(a[0]); });
   (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; }).forEach(function(it){
     var p = it.payload || {};
+    /* H10-1121 r1 (M2) · Abrir absorvido com lote «Acabou»: o lote zera (a quebra da sobra pode não ter entrado, se o Google caiu depois da linha; zerar vale nos três mundos) */
+    if (talvezNaPlanilha_(it) && it.tipo === 'abrir') (p.lotes || []).forEach(function(l){ var l0 = l.esgotou ? P.lotes[chaveNaProjecao_(abs, l)] : null; if (l0) l0.saldo = 0; });
     if (talvezNaPlanilha_(it)) return;                                                   /* H10-1117 r2 · H10-1121 · o retrato desta volta já trouxe o que ele gravou */
     if (it.tipo === 'receber') {
       var k = 'ref:' + it.token, tot = (p.itens || []).reduce(function(a, x){ return a + x.kg; }, 0);
