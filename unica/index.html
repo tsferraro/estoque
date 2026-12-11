@@ -2918,7 +2918,7 @@ function avisoDespachoHtml_(cad, proj, f){
   }
   var min = minDe_(ponto); soma = arred2(soma);
   if (!min || !(soma < min)) return '';
-  return '<div class="aviso-saida" id="aviso-despacho" role="status" style="margin:0 0 8px">A leva de <b>' + esc(ponto[1]) + '</b> tem ' + kgTxt(soma) + ' kg; o mínimo para valer o transporte é ' + kgTxt(min) + ' kg.</div>';
+  return '<div class="aviso-saida" id="aviso-despacho" role="status" style="margin:0 0 8px">A leva de <b>' + esc(ponto[1]) + '</b> tem ' + kgTxt(soma) + ' kg; o mínimo para despachar é ' + kgTxt(min) + ' kg.</div>';   /* H10-1133 · a palavra do cadastro e do app («mínimo para despachar») */
 }
 /* H10-1091 · o Início com ponto lembrado: «Receber em <ponto>» e o estoque de lá, no topo das ações (Abrir, Fechar e Estoque seguem à vista: a pessoa do ponto também transporta) */
 function pontoInicioHtml_(db, org, cad){

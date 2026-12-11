@@ -143,7 +143,8 @@ async function roda(indexTxt) {
     const P = await abre();
     const abrir = lotes => { P.ctx.__l = lotes; P.run("TELA = { nome:'abrir', form:{ etapa:'SEC', lotes:{}, obs:'' } }; Object.keys(__l).forEach(function(k){ TELA.form.lotes[k] = { kg: String(__l[k]), naoAcabou: false }; }); render(); atualizarAbrir();");
       return vis(P.el('slot-despacho').innerHTML); };
-    ok(/^A leva de Ponto Rio Azul tem 499 kg; o mínimo para valer o transporte é 500 kg\.$/.test(abrir({ 'REC-20261201-001': 499 })), '5 · só lotes do Ponto Rio Azul, 499 de 500: o aviso do mínimo (r1 · «A leva de Ponto Rio Azul», sem «do ponto Ponto»)');
+    ok(/^A leva de Ponto Rio Azul tem 499 kg; o mínimo para despachar é 500 kg\.$/.test(abrir({ 'REC-20261201-001': 499 })), '5 · só lotes do Ponto Rio Azul, 499 de 500: o aviso do mínimo (r1 · «A leva de Ponto Rio Azul», sem «do ponto Ponto»; H10-1133 · «mínimo para despachar», a palavra do cadastro e do app)');
+    eq('5 · H10-1133 · a frase velha («valer o transporte») não aparece em lugar nenhum da página', (indexTxt.match(/valer o transporte/g) || []).length, 0);
     eq('5 · 500, igual ao mínimo: sem aviso', abrir({ 'REC-20261201-001': 500 }), '');
     eq('5 · lotes de dois pontos (P1 + P2): sem aviso (a leva não é de UM ponto)', abrir({ 'REC-20261202-002': 100, 'REC-20261201-001': 100 }), '');
     eq('5 · lote sem ponto: sem aviso', abrir({ 'REC-20261203-003': 10 }), '');
@@ -331,6 +332,7 @@ async function roda(indexTxt) {
 }
 
 const MUT = [
+  ['H10-1133 · o aviso do mínimo volta a «valer o transporte»', "kg; o mínimo para despachar é ' + kgTxt(min)", "kg; o mínimo para valer o transporte é ' + kgTxt(min)"],
   ['a família de outra casa some (tira o `outras`)', "  var o = String(fa[3] == null ? '' : fa[3]).trim(); if (!o) return false;", "  var o = ''; if (!o) return false;"],
   ['o Estoque por ponto soma lote de etapa que não é REC', "if (l.etapa !== 'REC' || !(l.saldo > 0.001)", "if (!(l.saldo > 0.001)"],
   ['o Estoque por ponto esquece a fila guardada', "if (l.etapa !== 'REC' || !(l.saldo > 0.001)", "if (l.local || l.etapa !== 'REC' || !(l.saldo > 0.001)"],
