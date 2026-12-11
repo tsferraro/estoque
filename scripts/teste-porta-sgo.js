@@ -28,6 +28,7 @@ const agora = () => new Date().toISOString();
 const ORG = 'org-exemplo-a', OUTRA = 'org-exemplo-b', TREINO = 'org-exemplo-treino';
 const UMA = [{ id: ORG, nome: 'Cooperativa Exemplo', grupo: 'producao' }];
 const DUAS = UMA.concat([{ id: OUTRA, nome: 'Associação Exemplo', grupo: 'producao' }]);
+const HIST = [{ id: 'camtaua', nome: 'Base antiga Exemplo', grupo: 'producao' }];   /* `HISTORICO_IDS`: a base antiga nunca é a organização do aparelho */
 const SO_TREINO = [{ id: TREINO, nome: 'Cooperativa Exemplo · Teste', grupo: 'producao' }];
 const CAD = () => ({ etapas: [{ id: 'QUE', nome: 'Quebra', tipo: 'Beneficiamento', cad: [] }], ord: { REC: 1, QUE: 3 }, operadores: [['OP-1', 'Pessoa Exemplo']], lotes: [], fichas: {}, geradoEm: agora(),
   comunidades: [['C1', 'Comunidade Exemplo']], familias: [['F1', 'Família Exemplo', 'C1']], materias: [['Produto Exemplo', 'Cadeia Exemplo']] });
@@ -197,8 +198,8 @@ async function roda(indexTxt) {
       eq('D · uma organização só: o rodapé traz «Instalar o ícone» (sem «Trocar de organização»)', vis((/<p class="pe-rodape" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1]), 'Instalar o ícone');
       P.run('TELA.instrucao = false;'); P.el('sub-inst').onclick();
       eq('D · «Instalar o ícone» abre a instrução de instalar', P.run('TELA.instrucao'), true); }
-    { const P = await abre({ search: '?org=' + ORG, loja: guardada(DUAS, db(ORG)) }), h = P.html();
-      eq('D · mais de uma organização no aparelho: «Trocar de organização» no rodapé, e leva à lista', [tela(P), vis((/<p class="pe-rodape" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1])], ['escolha', 'Trocar de organização Instalar o ícone']);
+    { const P = await abre({ search: '?org=' + ORG, loja: guardada(UMA.concat(HIST), db(ORG)) }), h = P.html();
+      eq('D · H10-1128 · uma organização do aparelho e a base antiga: sem seletor na barra, e «Trocar de organização» no rodapé leva à lista (a base antiga só se abre por ela)', [tela(P), /id="esc-org"/.test(h), vis((/<p class="pe-rodape" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1])], ['escolha', false, 'Trocar de organização Instalar o ícone']);
       P.el('esc-trocar-org').onclick();
       ok(tela(P) === 'inicio' && /id="sel-geral"/.test(P.html()), 'D · … a lista de organizações'); }
     { const cls = x => (/<div class="([^"]*)" id="porta-sgo">/.exec(x) || ['', ''])[1], filaDe = o => FILA().map(i => Object.assign(i, { org: o }));
@@ -216,6 +217,34 @@ async function roda(indexTxt) {
         [dica, rot, !!citado && rot.indexOf(citado + ':') === 0, (dica.match(/«/g) || []).length], ['Dá para trocar depois No Galpão/Campo, o botão «Trocar» fica no alto. No App completo, é só abrir este link de novo.', 'Trocar: Galpão/Campo ou App completo', true, 1]);
       P.el('volta-escolha').onclick();
       eq('D · … e ele devolve a porta', [tela(P), /id="sec-porta-galpao"/.test(P.html())], ['escolha', true]); }
+  });
+
+  /* H10-1128 (Tobia 11/12 11h40: «Ponha pra eu selecionar a organização na tela do Porteiro, senão ele aparece a última que acessei, certo?») */
+  await secao('H10-1128', async () => {
+    const barraDe = h => (/<header class="pe-barra" id="esc-barra">([\s\S]*?)<\/header>/.exec(h) || ['', ''])[1];
+    const opcoes = h => [...String((/<select id="esc-org">([\s\S]*?)<\/select>/.exec(h) || ['', ''])[1]).matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)].map(m => (m[2] ? '* ' : '') + m[3]);
+    const rotulo = h => vis((/<label for="esc-org">([^<]*)<\/label>/.exec(barraDe(h)) || ['', ''])[1]);
+    const dbDe = P => JSON.parse(P.loja['estoque_offline_v1']);
+    { const P = await abre({ loja: guardada(DUAS, db(ORG, { recebidas: [ORG, OUTRA], cadastros: { [ORG]: CAD(), [OUTRA]: CAD() } })) }), h = P.html();
+      eq('H10-1128 · duas organizações no aparelho: a escolha da organização está NA BARRA da porta (o topo, à vista sem rolar), com o rótulo «Organização» e a atual marcada',
+        [tela(P), rotulo(h), opcoes(h), /<select id="esc-org">/.test(barraDe(h)), h.indexOf('id="esc-org"') < h.indexOf('id="esc-pergunta"')], ['escolha', 'Organização', ['* Cooperativa Exemplo', 'Associação Exemplo'], true, true]);
+      eq('H10-1128 · … e o «Trocar de organização» do rodapé sai (o seletor já troca; sem base antiga não sobra nada que só a lista ofereça)', vis((/<p class="pe-rodape" id="rodape-escolha">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1]), 'Instalar o ícone');
+      P.el('esc-org').value = OUTRA; P.el('esc-org').onchange();
+      const h2 = P.html();
+      eq('H10-1128 · escolher a 2ª ali mesmo REDESENHA a porta com ela (seletor, frase, botões) e ela passa a ser a organização do aparelho; nada navega',
+        [tela(P), P.run('TELA.org'), opcoes(h2), vis((/<p class="pe-sub" id="esc-sub">([\s\S]*?)<\/p>/.exec(h2) || ['', ''])[1]), /id="porta-galpao"/.test(h2) && /id="porta-completo"/.test(h2), dbDe(P).orgOffline, P.nav.length],
+        ['escolha', OUTRA, ['Cooperativa Exemplo', '* Associação Exemplo'], 'Operação é o estoque e a produção da Associação Exemplo. Tem duas portas.', true, OUTRA, 0]);
+      P.el('porta-galpao').onclick();
+      eq('H10-1128 · … e o Galpão/Campo que se abre depois é o da 2ª', [tela(P), P.run('orgAtual().id')], ['inicio', OUTRA]); }
+    { const P = await abre({ loja: guardada(DUAS, db(ORG, { recebidas: [ORG, OUTRA], cadastros: { [ORG]: CAD(), [OUTRA]: CAD() }, fila: FILA() })) });
+      const antes = JSON.stringify(dbDe(P).fila);
+      P.el('esc-org').value = OUTRA; P.el('esc-org').onchange();
+      P.el('esc-org').value = ORG; P.el('esc-org').onchange();
+      const h = P.html();
+      eq('H10-1128 · trocar com lançamento guardado da atual não envia nem apaga nada: a fila é a mesma e, de volta a ela, a caixa «Enviar 1 lançamento» segue na porta',
+        [P.nav.length, JSON.stringify(dbDe(P).fila) === antes, P.run('TELA.org'), vis((/<button class="grande grava lu-gap" data-enviar-fila="([^"]*)">([^<]*)<\/button>/.exec(h) || ['', '', ''])[2])], [0, true, ORG, 'Enviar 1 lançamento']); }
+    { const P = await abre({ loja: guardada(UMA, db(ORG)) }), h = P.html();
+      eq('H10-1128 · uma organização só: nada muda (sem seletor; a barra segue com o nome)', [/id="esc-org"/.test(h), /id="esc-nome">Cooperativa Exemplo</.test(h)], [false, true]); }
   });
   return { falhas, log };
 }
@@ -267,7 +296,12 @@ async function roda(indexTxt) {
     ['r1 · a cena não encolhe mais com fila', "(fh ? ' pe-av-fila' : '')", "''"],
     ['r1 · a tarja deixa de contar para o estado da porta', "((!on || fh || teste) ? ' pe-av' : '')", "((!on || fh) ? ' pe-av' : '')"],
     ['r1 · o CSS da cena com fila some', "    .pe-av-fila .pe-cena{max-width:576px}\n", ""],
-    ['«Trocar de organização» some do rodapé', "  if (orgsOffline().length > 1) links.push(", "  if (false) links.push("],
+    ['«Trocar de organização» some do rodapé', "  if (orgsOffline().length > 1 && orgsOffline().length > orgs.length) links.push(", "  if (false) links.push("],
+    ['H10-1128 · o seletor da organização some da barra', "comSel = orgs.length > 1 && orgs.some(", "comSel = false && orgs.some("],
+    ['H10-1128 · escolher outra organização não troca (a porta fica na mesma)', "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);", "  marcarRecebida(n, true); render();"],
+    ['H10-1128 · trocar leva à lista em vez de redesenhar a porta', "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);", "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraALista();"],
+    ['H10-1128 · trocar apaga a fila guardada', "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);", "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; d.fila = []; }); paraAEscolha_(n);"],
+    ['H10-1128 · o seletor também com UMA organização', "comSel = orgs.length > 1 && orgs.some(", "comSel = orgs.length > 0 && orgs.some("],
     ['«Dá para trocar depois» cita um botão que não existe («Mudar de porta»)', "No Galpão/Campo, o botão «Trocar» fica no alto.", "No Galpão/Campo, o botão «Mudar de porta» fica no alto."],
     ['r1 · «Dá para trocar depois» não diz como voltar do App completo', " No App completo, é só abrir este link de novo.", ""],
     ['a página da porta volta para dentro do cartão branco', "  if (nome === 'escolha') return 'cartao lu-estreito lu-porta';", "  if (nome === 'escolha') return 'cartao lu-estreito';"],

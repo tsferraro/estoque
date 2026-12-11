@@ -32,6 +32,11 @@ const ORG = 'org-exemplo', hoje = new Date().toISOString();
 const COOP = { id: ORG, nome: 'Cooperativa Exemplo', grupo: 'producao' }, TREINO = { id: 'org-exemplo-treino', nome: 'Cooperativa Exemplo · Teste', grupo: 'producao' };
 const CAD = { etapas: [{ id: 'SEC', nome: 'Secagem', tipo: 'Beneficiamento', cad: [] }, { id: 'QUE', nome: 'Quebra', tipo: 'Beneficiamento', cad: [] }], ord: { REC: 1, SEC: 2, QUE: 3 }, operadores: [['OP-1', 'Pessoa Exemplo']], geradoEm: hoje, fuso: 'America/Sao_Paulo',
   comunidades: [['C1', 'Comunidade Exemplo 1']], familias: [['F1', 'Família Exemplo 01', 'C1'], ['F2', 'Família Exemplo 02', 'C1']], materias: [['Fruto Exemplo', 'Cadeia Exemplo']], lotes: [], fichas: {} };
+/* H10-1128 (11/12) · o aparelho com DUAS organizações (o computador da equipe): a escolha da organização na 1ª vista da porta. `aparelhoDuas` semeia as duas, a 1ª escolhida */
+const OUTRA = { id: 'org-outra', nome: 'Associação Exemplo do Rio', grupo: 'producao' };
+const aparelhoDuas = () => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: [COOP, OUTRA], em: hoje, quem: 'equipe' }),
+  estoque_offline_v1: JSON.stringify({ fila: [], cadastros: { [COOP.id]: CAD, [OUTRA.id]: CAD }, operador: {}, orgOffline: COOP.id, recebidas: [COOP.id, OUTRA.id] }) });
+const TROCA = "var s = document.getElementById('esc-org'); if (s) { s.value = 'org-outra'; s.dispatchEvent(new Event('change')); }";
 const ESPERANDO = { token: 'p-1', tipo: 'receber', org: ORG, estado: 'guardado', quando: hoje, payload: { produto: 'Fruto Exemplo', comunidadeNome: 'Comunidade Exemplo 1', itens: [{ familia: 'F1', kg: 42 }] } };
 const aparelho = (org, fila, extra) => Object.assign({ lu_lista_porteiro_v1: JSON.stringify({ orgs: [org], em: hoje, quem: 'org' }),
   estoque_offline_v1: JSON.stringify({ fila: (fila || []).map(i => Object.assign({}, i, { org: org.id })), cadastros: { [org.id]: CAD }, operador: {}, orgOffline: org.id, recebidas: [org.id] }) }, extra || {});
@@ -63,7 +68,11 @@ const ESTADOS = {
   'porta-sem-sinal':       { loja: aparelho(COOP), sinal: false, espera: 'Sem internet agora' },
   'porta-fila':            { loja: aparelho(COOP, [ESPERANDO]), sinal: true, espera: 'Enviar e abrir o App completo' },
   'porta-fila-sem-sinal':  { loja: aparelho(COOP, [ESPERANDO]), sinal: false, espera: 'Abre quando a internet voltar' },
-  'porta-fila-teste':      { loja: aparelho(TREINO, [ESPERANDO]), sinal: true, espera: 'Abrir sem enviar' }
+  'porta-fila-teste':      { loja: aparelho(TREINO, [ESPERANDO]), sinal: true, espera: 'Abrir sem enviar' },
+  /* H10-1128 · 1ª vista no celular (390) e no computador (1280 × 800), antes e depois de escolher a 2ª organização no seletor; mais a página inteira no celular */
+  'porta-duas-orgs':       { loja: aparelhoDuas(), sinal: true, espera: 'Por onde você entra hoje?',
+    passos: p => [p(390, 844, false), p(1280, 800, false), p(390, 844, true), Object.assign(p(390, 844, false), { nome: 'porta-duas-orgs-trocou-1a-tela', js: TROCA, espera_texto: 'Associação Exemplo do Rio' }),
+      Object.assign(p(1280, 800, false), { nome: 'porta-duas-orgs-trocou-1a-tela', js: TROCA, espera_texto: 'Associação Exemplo do Rio' })] }
 };
 fs.mkdirSync(path.join(saida, 'ROTEIROS'), { recursive: true });
 const linhas = [];
@@ -79,7 +88,7 @@ Object.keys(ESTADOS).forEach(nome => {
   const depois = '<script>/* bancada da prévia da porta: nenhuma prévia vai à rede */\n' + TRAVA + '\n</script>';
   fs.writeFileSync(path.join(saida, nome + '.html'), index.replace(MAIN, () => MAIN + '\n' + antes).replace('</body>', () => depois + '\n</body>').replace('<link rel="manifest" href="manifest.webmanifest">', ''));
   const passo = (larg, alt, inteira) => ({ nome: nome + (inteira ? '' : '-1a-tela'), largura: larg, altura: alt, tema: 'light', espera: 0.8, espera_texto: e.espera, pagina_inteira: inteira, verifica: MEDE, tolera_erros: true });
-  const passos = [passo(390, 844, true), passo(1440, 900, true), passo(390, 844, false), passo(1440, 900, false)];
+  const passos = e.passos ? e.passos(passo) : [passo(390, 844, true), passo(1440, 900, true), passo(390, 844, false), passo(1440, 900, false)];
   if (e.tablet) passos.push(passo(768, 1024, true));
   fs.writeFileSync(path.join(saida, 'ROTEIROS', nome + '.json'), JSON.stringify(passos, null, 1));
   linhas.push(nome + '.html\t' + e.espera);

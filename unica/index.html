@@ -458,6 +458,14 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
   .pe-quem strong{font-size:18px;line-height:22px;color:#fff}
   .pe-quem span{font-size:14px;line-height:18px;color:var(--prog-claro);overflow-wrap:anywhere}
   .pe-largo{display:none}
+  /* H10-1128 · a organização na barra da porta (aparelho com mais de uma): no celular, 2ª linha da barra, de ponta a ponta; do tablet para cima, na mesma linha, antes do «Sair» */
+  .pe-com-org .pe-barra-in{flex-wrap:wrap}
+  .pe-org{order:9;flex:1 0 100%;display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:2px 4px 4px}
+  .pe-org label{flex:none;display:flex;align-items:center;min-height:48px;font-size:14px;line-height:18px;font-weight:700;color:var(--prog-claro);cursor:pointer}
+  .pe-org-caixa{position:relative;flex:1;min-width:0;display:flex}
+  .pe-org-caixa::after{content:"";position:absolute;top:50%;right:17px;width:8px;height:8px;margin-top:-6px;border:solid var(--tinta);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);pointer-events:none}
+  .pe-org select{flex:1;width:100%;min-width:0;min-height:48px;margin:0;padding:0 42px 0 12px;border:2px solid var(--creme);border-radius:10px;background:var(--creme);-webkit-appearance:none;appearance:none;color:var(--tinta);font:inherit;font-size:16px;font-weight:700;text-overflow:ellipsis;cursor:pointer}
+  .pe .pe-org select:focus-visible{outline:3px solid var(--creme);outline-offset:3px}
   .pe-corpo{max-width:1088px;margin:0 auto;padding:10px 16px 0}
   .pe h1{margin:0 0 11px;font-size:20px;line-height:31px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
   .pe-sub{display:none}
@@ -535,6 +543,11 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
     .pe-quem{padding:0}
     .pe-quem strong{font-size:20px;line-height:24px}
     .pe-largo{display:inline}
+    .pe-com-org .pe-barra-in{flex-wrap:nowrap}
+    .pe-org{order:0;flex:0 1 auto;padding:0}
+    .pe-org label{min-height:44px;font-size:16px}
+    .pe-org-caixa{flex:0 1 auto;width:22em}
+    .pe-org select{min-height:44px}
     .pe-corpo{padding:28px 24px 0}
     .pe h1{margin:0 0 4px;font-size:30px;line-height:36px;text-align:center}
     .pe-sub{display:block;max-width:72ch;margin:0 auto 18px;font-size:18px;line-height:26px;text-align:center;color:var(--tinta2);text-wrap:balance}
@@ -754,9 +767,14 @@ function telaEscolha_(db){
   /* o botão da porta: «Continuar no …» na porta que o aparelho lembra (D51: é o toque que entra, nunca o relógio) */
   function bt(m, rot){ return '<button type="button" class="pe-bt" id="porta-' + m + '" data-modo="' + m + '"><span>' + (lemb === m ? 'Continuar no ' + PE_NOME[m] : rot) + '</span>' + peIco_('vai', 22, true) + '</button>'; }
   /* r1 (P2-5) · com aviso, fila ou tarja a cena encolhe no computador (as classes só dizem o estado; as medidas estão no CSS) */
-  var h = '<div class="pe' + ((!on || fh || teste) ? ' pe-av' : '') + (fh ? ' pe-av-fila' : '') + (fh && teste ? ' pe-av-justa' : '') + '" id="porta-sgo">';
+  /* H10-1128 (Tobia 11/12: «Ponha pra eu selecionar a organização na tela do Porteiro, senão ele aparece a última que acessei») · com mais de uma organização no aparelho
+     (`orgsDoAparelho_`: a base antiga não entra, como no seletor do Início), a organização é um seletor NA BARRA, à vista sem rolar; escolher outra redesenha a porta com ela */
+  var orgs = orgsDoAparelho_(), comSel = orgs.length > 1 && orgs.some(function(x){ return x.id === o.id; });
+  var sel = comSel ? '<div class="pe-org" id="esc-org-linha"><label for="esc-org">Organização</label><span class="pe-org-caixa"><select id="esc-org">' +
+            orgs.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x.id === o.id ? ' selected' : '') + '>' + esc(x.nome) + '</option>'; }).join('') + '</select></span></div>' : '';
+  var h = '<div class="pe' + (comSel ? ' pe-com-org' : '') + ((!on || fh || teste) ? ' pe-av' : '') + (fh ? ' pe-av-fila' : '') + (fh && teste ? ' pe-av-justa' : '') + '" id="porta-sgo">';
   h += '<header class="pe-barra" id="esc-barra"><div class="pe-barra-in">' + hubBarra_(o) + '<span class="pe-marca"><img alt="Mandū" width="62" height="84" src="' + GLIFO_URI + '"></span>' +
-       '<p class="pe-quem"><strong>' + PE_APP + '</strong><span id="esc-nome">' + esc(o.nome) + '</span></p>' + sairBarra_() + '</div></header>';
+       '<p class="pe-quem"><strong>' + PE_APP + '</strong>' + (comSel ? '' : '<span id="esc-nome">' + esc(o.nome) + '</span>') + '</p>' + sel + sairBarra_() + '</div></header>';
   h += '<div class="pe-corpo"><h1 id="esc-pergunta">Por onde você entra hoje?</h1>' +
        '<p class="pe-sub" id="esc-sub">' + PE_APP + ' é o estoque e a produção ' + esc(deOrg_(nomeSemTeste_(o))) + '. Tem duas portas.</p>';
   /* os avisos, antes das portas: sem internet (o que segue funcionando) e a fila esperando envio */
@@ -797,7 +815,8 @@ function telaEscolha_(db){
        cb + '</div></section>';
   h += '</div></div>';
   var links = [];
-  if (orgsOffline().length > 1) links.push('<button type="button" class="pe-link" id="esc-trocar-org">Trocar de organização</button>');
+  /* H10-1128 · o seletor da barra já troca entre as organizações do aparelho; a lista fica no rodapé só para o que ele não oferece (a base antiga) */
+  if (orgsOffline().length > 1 && orgsOffline().length > orgs.length) links.push('<button type="button" class="pe-link" id="esc-trocar-org">' + (comSel ? 'Ver a lista de organizações' : 'Trocar de organização') + '</button>');
   if (!modoIcone()) links.push('<button type="button" class="pe-link" id="sub-inst">Instalar o ícone</button>');
   if (links.length) h += '<p class="pe-rodape" id="rodape-escolha">' + links.join('') + '</p>';
   h += '<div class="pe-extra" id="esc-extra">' + (TELA.instrucao ? instrucaoInstalar() : '') + avisoSemSW() + '</div>';
@@ -815,6 +834,14 @@ function escolherModo_(o, modo, semEnviar){
   }
   lembrarModo_(modo, lembrar); entrarNoGalpao_(o);
 }
+/* H10-1128 · trocar a organização na própria porta: o mesmo gesto do seletor do Início (a organização do aparelho passa a ser a outra) e a porta se redesenha com ela.
+   Não envia nada nem mexe em fila: a fila é de cada organização (`filaDe_`) e volta à vista quando se volta a ela. A que não tem porta (Beta, ainda não publicada) segue o toque da lista (`entrar`) */
+function trocarOrgNaPorta_(id){
+  var n = achaOrg(id); if (!n || n.id === TELA.org) return;
+  if (!querEscolha_(n)) { entrar(n); return; }
+  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);
+  var s = luEl('esc-org'); if (s && s.focus) s.focus();
+}
 function ligarEscolha_(){
   var o = achaOrg(TELA.org); if (!o) { paraALista(); return; }
   manifestoDaOrg(o);                                                /* o ícone instalado daqui nasce desta organização */
@@ -822,6 +849,7 @@ function ligarEscolha_(){
   var a = luEl('porta-completo'); if (a) a.onclick = function(){ escolherModo_(o, 'completo'); };
   var se = luEl('porta-completo-sem-enviar'); if (se) se.onclick = function(){ escolherModo_(o, 'completo', true); };   /* r1 · «Abrir sem enviar» */
   var t = luEl('esc-trocar-org'); if (t) t.onclick = paraALista;
+  var so = luEl('esc-org'); if (so) so.onchange = function(){ trocarOrgNaPorta_(so.value); };   /* H10-1128 */
   var eq = luEl('esc-esquecer'); if (eq) eq.onclick = function(){ lembrarModo_('', false); render(); toast('Pronto: este aparelho não lembra mais nenhuma porta.'); };   /* Mesa r5 (E1) */
   var si = luEl('sub-inst'); if (si) si.onclick = function(){ if (PROMPT_INSTALAR) { PROMPT_INSTALAR.prompt(); PROMPT_INSTALAR = null; return; } TELA.instrucao = true; render(); };
   if (TELA.auto === 'completo') { delete TELA.auto; if (navigator.onLine) { marcarRecebida(o, true); abrirAppCompleto_(o, VOLTOU_DO_ENVIO ? 1800 : 0); } else toast('Sem internet agora. O App completo só abre com internet.'); }   /* só o `?modo=completo` do endereço chega aqui (o do link, ou o da volta do «Enviar e abrir»: nessa o «Abrindo» dura 1,8 s, para dar tempo de ler o resultado do envio) */
