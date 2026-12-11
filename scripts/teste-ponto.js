@@ -257,32 +257,49 @@ async function roda(indexTxt) {
     eq('9 · 1116 · Receber: 850 + 150,6 = 1.000,6 → «ficará com 1.001 kg de 1.000 kg» (o número que o Estoque por ponto vai mostrar)', avisoRec('150,6'), 'Ponto Rio Azul passa da capacidade: ficará com 1.001 kg de 1.000 kg. Combine a retirada.');
     eq('9 · 1116 · Receber: 850 + 150,4 = 1.000,4 → sem aviso (o Estoque por ponto vai dizer «1.000 de 1.000», sem «passou»)', avisoRec('150,4'), '');
 
-    /* H10-1117 · o item `transitorio` (o envio caiu depois de o servidor talvez gravar) NÃO soma de novo quando o retrato é POSTERIOR à tentativa. O lote do retrato NÃO carrega o
-       token do envio (`cadastrosOffline_`, Offline.gs: [código, produto, cadeia, saldo, etapa, sub, dias, ponto]) → o caminho é o do TEMPO: `it.tentadoEm` × `cadastros.geradoEm`. */
-    const T0 = '2026-12-11T10:00:00.000Z', T1 = '2026-12-11T10:00:05.000Z';
-    const trans = tentadoEm => Object.assign(rec('tk-t', 'guardado', 250, { comunidade: 'P1', comunidadeNome: 'Ponto Rio Azul', pontoEntrega: 'P1' }), { transitorio: true, aviso: 'o Google demorou' }, tentadoEm ? { tentadoEm } : {});
-    const COM_LOTE = geradoEm => CAD({ geradoEm, lotes: CAD().lotes.concat([L('REC-20261211-009', 250, 'REC', 'P1')]) });
-    const estados = async (fila, cad) => { const E = await abre({ loja: LOJA(fila, cad) }); const he = E.estoque('etapa'); const p1 = (grupos(E.estoque('ponto')).find(g => g[0] === 'P1') || [])[1];
-      const hi = E.inicio(); return { p1, rec: +((he.match(/data-grupo="REC" data-kg="([^"]*)"/) || [])[1]), podeJa: /pode já estar na planilha/.test(vis(hi)), denovo: /data-denovo="tk-t"/.test(hi) }; };
-    eq('9 · 1117 · retrato POSTERIOR à tentativa (já com o lote do envio): P1 = 600 + 250 do retrato = 850 (não 1.100) · por etapa REC = 1.200 (não 1.450) · o item diz «pode já estar na planilha» e segue com «tentar de novo»',
-      await estados([trans(T0)], COM_LOTE(T1)), { p1: 850, rec: 1200, podeJa: true, denovo: true });
-    eq('9 · 1117 · retrato ANTERIOR à tentativa: o item soma (o retrato não pode tê-lo) · sem «pode já estar»', await estados([trans(T1)], CAD({ geradoEm: T0 })), { p1: 850, rec: 1200, podeJa: false, denovo: true });
-    eq('9 · 1117 · item transitório de antes do conserto (sem `tentadoEm`): soma como antes (nunca esconde sem prova)', await estados([trans()], CAD({ geradoEm: T1 })), { p1: 850, rec: 1200, podeJa: false, denovo: true });
-    /* o caminho de verdade: a volta do envio marca o item transitório E traz os cadastros montados DEPOIS dos itens (Offline.gs: `cadastrosOfflineVolta` roda depois de gravar) */
-    const vT = { org: ORG, quando: new Date(Date.now() + 2000).toISOString(), resultados: [{ token: 'tk-1', ok: false, transitorio: true, pendente: true, mensagem: 'o Google demorou' }], cadastros: COM_LOTE(agora()) };
-    const V = await abre({ hash: '#r=' + b64url(JSON.stringify(vT)) });
-    const iV = (V.db().fila || []).find(i => i.token === 'tk-1') || {};
-    eq('9 · 1117 · a volta transitória COM cadastros: o item guarda `tentadoEm` = o `geradoEm` desses cadastros, e o P1 não soma 2× (P1 = 600 + 250 do retrato = 850, não 1.100)',
-      [iV.estado, iV.transitorio, iV.tentadoEm === vT.cadastros.geradoEm, (grupos(V.estoque('ponto')).find(g => g[0] === 'P1') || [])[1]], ['guardado', true, true, 850]);
-    const vS = { org: ORG, quando: '2026-12-11T10:00:00.000Z', resultados: [{ token: 'tk-1', ok: false, transitorio: true, pendente: true, mensagem: 'o Google demorou' }] };
-    const S = await abre({ hash: '#r=' + b64url(JSON.stringify(vS)), loja: LOJA(FILA(), CAD({ geradoEm: '2026-12-11T09:00:00.000Z' })) });
-    const iS = (S.db().fila || []).find(i => i.token === 'tk-1') || {};
-    eq('9 · 1117 · a volta transitória SEM cadastros: `tentadoEm` = o `quando` da volta; o retrato velho não tem o lote → o item segue somando (P1 = 850)',
-      [iS.tentadoEm, (grupos(S.estoque('ponto')).find(g => g[0] === 'P1') || [])[1]], ['2026-12-11T10:00:00.000Z', 850]);
-    const vOk = { org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, codigo: 'REC-20261211-001' }] };
-    const K = await abre({ hash: '#r=' + b64url(JSON.stringify(vOk)), loja: Object.assign({}, S.loja) });
-    const iK = (K.db().fila || []).find(i => i.token === 'tk-1') || {};
-    eq('9 · 1117 · a volta seguinte que confirma: o item sai de transitório e perde o `tentadoEm`', [iK.estado, 'transitorio' in iK, 'tentadoEm' in iK], ['enviado', false, false]);
+    /* H10-1117 r2 · a PROVA é o LOTE, não o relógio. O retrato não carrega o token do envio (`cadastrosOffline_`, Offline.gs: [código, produto, cadeia, saldo, etapa, sub, dias, ponto]),
+       e o retrato da volta é SEMPRE posterior à tentativa (r1: a regra do tempo escondia o Receber que o cadeado recusou). O item transitório só sai da soma quando o retrato DA VOLTA
+       traz um lote REC NOVO (fora do retrato que o aparelho guardava) com o mesmo produto, ponto e kg; cada lote absorve UM item; a recusa «nada foi gravado» nunca marca.
+       As respostas têm a forma do servidor: `processarItemOffline_` (erro do `comLock_` + `mensagem` = TRANSITORIO_OFFLINE_). */
+    const MSG_T = 'não deu para gravar agora (o Google estava ocupado ou demorou) — fica guardado no aparelho; envie de novo, sem lançar outra vez: o que já entrou não entra duas vezes';
+    const CADEADO = 'Outra gravação está em andamento. Tente de novo em instantes.';
+    const CAIU = 'O Google demorou a responder e a gravação pode ter ficado pela metade. Toque em salvar de novo — repetir não duplica e termina o que faltou.';
+    const resT = (tk, erro) => ({ token: tk, tipo: 'receber', ok: false, pendente: true, transitorio: true, erro, mensagem: MSG_T });
+    const NOVO = L('REC-20261211-009', 250, 'REC', 'P1'), JA = L('REC-20261210-008', 250, 'REC', 'P1');
+    const COM = (...ls) => CAD({ lotes: CAD().lotes.concat(ls) });
+    const volta = (res, cad) => Object.assign({ org: ORG, quando: agora(), resultados: res }, cad ? { cadastros: cad } : {});
+    const mede = async (v, loja) => { const E = await abre(Object.assign({ hash: '#r=' + b64url(JSON.stringify(v)) }, loja ? { loja } : {}));
+      const he = E.estoque('etapa'), p1 = (grupos(E.estoque('ponto')).find(g => g[0] === 'P1') || [])[1], rec = +((he.match(/data-grupo="REC" data-kg="([^"]*)"/) || [])[1]);
+      const hi = E.inicio(), abrir = +((hi.match(/id="n-abrir">(\d+)</) || [])[1]), pode = (vis(hi).match(/pode já estar na planilha/g) || []).length;
+      E.receber({ comunidade: 'P1', produto: 'Fruto Exemplo', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg: '160' }] }); E.el('sel-op').value = 'OP-1'; E.run('atualizarGuardar()');
+      return { p1, rec, abrir, pode, aviso: vis(E.el('slot-capacidade').innerHTML), marcas: (E.db().fila || []).filter(i => i.loteNoRetrato).map(i => [i.token, i.loteNoRetrato]), E }; };
+    const sem = o => { const c = Object.assign({}, o); delete c.E; return c; };
+    const AVISO = kg => 'Ponto Rio Azul passa da capacidade: ficará com ' + kg + ' kg de 1.000 kg. Combine a retirada.';
+    /* S1 · o grave da r1: cadeado ocupado (nada foi gravado), retrato da volta SEM o lote → o item SOMA */
+    eq('9 · 1117 r2 · S1 · cadeado ocupado («Outra gravação está em andamento»), retrato da volta sem o lote: o Receber SOMA · P1 850 · REC 1.240 · «Abrir» 5 · aviso «ficará com 1.010 kg de 1.000 kg» · sem «pode já estar na planilha»',
+      sem(await mede(volta([resT('tk-1', CADEADO)], CAD()))), { p1: 850, rec: 1240, abrir: 5, pode: 0, aviso: AVISO('1.010'), marcas: [] });
+    eq('9 · 1117 r2 · S1 · cadeado ocupado e o retrato traz um lote REC novo que casa (de outro aparelho): a recusa «nada foi gravado» NUNCA marca · P1 = 600 + 250 + 250',
+      sem(await mede(volta([resT('tk-1', CADEADO)], COM(NOVO)))), { p1: 1100, rec: 1490, abrir: 6, pode: 0, aviso: AVISO('1.260'), marcas: [] });
+    eq('9 · 1117 r2 · S1 · volta transitória SEM cadastros: nada a provar, o item soma (sem relógio)',
+      sem(await mede(volta([resT('tk-1', CAIU)]))), { p1: 850, rec: 1240, abrir: 5, pode: 0, aviso: AVISO('1.010'), marcas: [] });
+    /* S2 · o objetivo do 1117: o servidor gravou e caiu, o retrato da volta traz o lote REC NOVO que casa → não soma 2× */
+    const s2 = await mede(volta([resT('tk-1', CAIU)], COM(NOVO)));
+    eq('9 · 1117 r2 · S2 · o Google caiu depois de gravar e o retrato da volta traz o lote novo (250 kg, P1, mesmo produto): NÃO soma 2× · P1 850 (não 1.100) · REC 1.240 (não 1.490) · aviso «1.010» (não «1.260») · a fila diz «pode já estar na planilha»',
+      sem(s2), { p1: 850, rec: 1240, abrir: 5, pode: 1, aviso: AVISO('1.010'), marcas: [['tk-1', 'REC-20261211-009']] });
+    const s2b = await mede(volta([resT('tk-1', CAIU)]), Object.assign({}, s2.E.loja));
+    eq('9 · 1117 r2 · S2 · a volta transitória seguinte, sem cadastros, mantém a prova (o lote segue na planilha): P1 850', [s2b.p1, s2b.marcas], [850, [['tk-1', 'REC-20261211-009']]]);
+    const s2c = await mede({ org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, repetido: true, codigo: 'REC-20261211-009' }] }, Object.assign({}, s2.E.loja));
+    eq('9 · 1117 r2 · S2 · a volta que confirma (`repetido`): o item sai de transitório e perde a marca', [((s2c.E.db().fila || []).find(i => i.token === 'tk-1') || {}).estado, s2c.marcas], ['enviado', []]);
+    /* S3 · o lote do retrato que casa mas JÁ estava no retrato anterior não é prova */
+    eq('9 · 1117 r2 · S3 · o retrato traz um lote REC que já existia no retrato anterior (casa por produto, ponto e kg): o item SOMA · P1 = 600 + 250 + 250',
+      sem(await mede(volta([resT('tk-1', CAIU)], COM(JA)), LOJA(FILA(), COM(JA)))), { p1: 1100, rec: 1490, abrir: 6, pode: 0, aviso: AVISO('1.260'), marcas: [] });
+    const s3b = await mede(volta([resT('tk-1', CAIU)], COM(L('REC-20261211-010', 249.5, 'REC', 'P1'), L('REC-20261211-011', 250, 'REC', 'P2'), ['REC-20261211-012', 'Outro Fruto', 'Cadeia Exemplo', 250, 'REC', 0, 3, 'P1'])));
+    eq('9 · 1117 r2 · S3 · lote novo de outro kg (249,5), de outro ponto (P2) ou de outro produto: nenhum absorve o item · P1 = 600 + 249,5 + 250 do Outro Fruto + 250 do item',
+      [s3b.p1, s3b.pode, s3b.marcas], [1349.5, 0, []]);
+    /* S4 · dois itens transitórios iguais e UM lote novo: só um é absorvido */
+    const DOIS = FILA().concat([rec('tk-5', 'guardado', 250, { comunidade: 'P1', comunidadeNome: 'Ponto Rio Azul', pontoEntrega: 'P1' })]);
+    eq('9 · 1117 r2 · S4 · dois Receber transitórios iguais (250 kg, P1) e UM lote novo no retrato: só o 1º é absorvido · P1 = 600 + 250 do lote + 250 do outro item',
+      sem(await mede(volta([resT('tk-1', CAIU), resT('tk-5', CAIU)], COM(NOVO)), LOJA(DOIS))), { p1: 1100, rec: 1490, abrir: 6, pode: 1, aviso: AVISO('1.260'), marcas: [['tk-1', 'REC-20261211-009']] });
 
     /* H10-1115 · «outras» compara o id COM caixa, como o servidor (`familiaEntregaEm_`, Escrita.gs: `String(x).trim() === String(idCom)`): «p1» ≠ «P1» → fora; «P1» → dentro */
     const C = await abre({ loja: LOJA([], CAD({ familias: [['F1', 'Ana Exemplo', 'P1', ''], ['F6', 'Gil Exemplo', 'P2', 'p1'], ['F7', 'Hugo Exemplo', 'P2', 'P1'], ['F8', 'Iara Exemplo', 'P3', 'P3; p1 ']] })) });
@@ -323,12 +340,15 @@ const MUT = [
   ['1116 · o «passou em» volta ao kg cru (1.001 de 1.000 «passou em 0,6»)', "kgTxt(arred2(kg - cap))", "kgTxt(arred2(g.kg - cap))"],
   ['1116 · o % volta ao kg cru (10,4 de 10: «10 de 10 kg» e «104 %»)', "pct = cap ? kg / cap * 100 : 0", "pct = cap ? g.kg / cap * 100 : 0"],
   ['1116 · o aviso do Receber compara o kg cru (1.000,4 «passa»)', "var fica = Math.round(kgNoPonto_(", "var fica = arred2(kgNoPonto_("],
-  ['1117 · a projeção volta a somar o Receber transitório que o retrato já cobre', "      if (talvezNaPlanilha_(it, cad)) return;\n", ""],
-  ['1117 · a volta transitória não guarda a hora da tentativa', "it.tentadoEm = (r.cadastros && r.cadastros.geradoEm) || r.quando || new Date().toISOString(); ", ""],
-  ['1117 · a hora da tentativa ignora os cadastros da volta (só o `quando`)', "it.tentadoEm = (r.cadastros && r.cadastros.geradoEm) || r.quando ||", "it.tentadoEm = r.quando ||"],
-  ['1117 · o retrato ANTERIOR à tentativa também esconde o item', "isFinite(t) && isFinite(g) && g >= t; }", "isFinite(t) && isFinite(g); }"],
-  ['1117 · o item confirmado fica com o `tentadoEm` velho', "      if (it.transitorio !== true) delete it.tentadoEm;\n", ""],
-  ['1117 · o item escondido do estoque não diz «pode já estar na planilha»', "if (i.tipo === 'receber' && talvezNaPlanilha_(i, cad)) st = st.replace(", "if (false) st = st.replace("],
+  ['1117 r2 · (m-a) marca sempre, como antes (sem lote que case)', "  if (!l) return '';\n  l.livre = false; return l.codigo;", "  if (!l) return 'sempre';\n  l.livre = false; return l.codigo;"],
+  ['1117 r2 · (m-b) ignora a recusa «nada foi gravado» (cadeado)', "/nada foi gravado|outra gravação está em andamento/i.test(", "/(?!)/.test("],
+  ['1117 r2 · (m-c) aceita lote que já estava no retrato anterior', "return l && l[4] === 'REC' && !antes[String(l[0])]; })", "return l && l[4] === 'REC'; })"],
+  ['1117 r2 · (m-d) um lote absorve 2 itens', "  l.livre = false; return l.codigo;", "  return l.codigo;"],
+  ['1117 r2 · a projeção volta a somar o item absorvido', "      if (talvezNaPlanilha_(it)) return;\n", ""],
+  ['1117 r2 · o kg não entra no casamento', " && Math.abs(n.kg - kg) < 1e-6 && ", " && "],
+  ['1117 r2 · o ponto não entra no casamento', " && mesmoPontoDoLote_(cad, n.ponto, ponto); });", "; });"],
+  ['1117 r2 · o item confirmado fica com a marca velha', "      if (it.transitorio !== true) delete it.loteNoRetrato;\n", ""],
+  ['1117 r2 · o item absorvido não diz «pode já estar na planilha»', "if (i.tipo === 'receber' && talvezNaPlanilha_(i)) st = st.replace(", "if (false) st = st.replace("],
   ['1115 · «outras» compara o id sem caixa («p1» = «P1»)', "return String(x).trim() === String(com[0]).trim(); });", "return String(x).trim().toLowerCase() === String(com[0]).trim().toLowerCase(); });"]
 ];
 
