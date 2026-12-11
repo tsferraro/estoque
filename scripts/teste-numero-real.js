@@ -8,7 +8,10 @@
  *   %  · 2 casas FIXAS, como o `pct2_` do app («16,67 %», «100,00 %», «0,00 %»).
  *   decisões (capacidade, «passou em») · com o kg real (até 2 casas, `arred2`): 380,64 com capacidade 380 avisa e diz «passou em 0,64 kg».
  *   «Ajuste de estoque» do balanço · aparece sempre que for ≠ 0 (antes, só acima de 0,5 kg).
- * Cobre, sobre o texto que o operador vê, os itens 1 a 13 da LISTA 1 do inventário (`working/2026-12-11_entrada-4/INVENTARIO-arredondamento-lancadora.md`).
+ * Cobre, sobre o texto que o operador vê, os 16 itens da LISTA 1 do inventário (`working/2026-12-11_entrada-4/INVENTARIO-arredondamento-lancadora.md`) e os itens
+ * da LISTA 2 que viram texto: subprodutos da régua (a), despacho (k), e a sobra do Abrir (nota da linha e balanço). Crítica B r1 · M3: antes, 13 a 16 e esses
+ * não tinham assert próprio, e os mutantes da crítica (`sonda-critB-mutantes.js`) ficavam vivos. M2: o «Entrou» do balanço é a entrada GRAVADA (base + quebra)
+ * quando o rendimento de 4 casas confirma; a fixture antiga (100 ÷ 0,93467) era incoerente e cimentava o número derivado.
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho. */
 const fs = require('fs'), path = require('path');
 const { pagina, jsDe, REPO } = require('./lib-pagina.js');
@@ -86,7 +89,45 @@ async function roda(indexTxt) {
     /* fi: [produto, etapa, status, data, base, saldo, origens, famílias, n, consumido, vendido, quebra da operação, rendimento] */
     const bal = P.run("balancoDoLoteHtml(['Fruto Seco', 'SEC', 'Disponível', '2026-12-01', 100, 49.6, [], [], 1, 50, 0, 7, 0.93467], 'SEC-20261201-001', false, 49.6, 49.6, 0)");
     eq('12 · balanço: o «Ajuste de estoque» de 0,4 kg aparece (antes, só acima de 0,5 kg)', um(bal, /<div class="bm-li" data-leg="ajuste">[\s\S]*?<span class="k">([^<]*)<\/span>/), '0,4 kg');
-    eq('13 · balanço: rendimento com 2 casas e «Entrou» com até 2 (100 ÷ 0,93467 = 106,9896…)', [um(bal, /\(rendimento ([^)]*)\)/), um(bal, /Entrou <b>([^<]*)<\/b>/)], ['93,47 %', '106,99 kg']);
+    eq('13 · balanço: rendimento com 2 casas', um(bal, /\(rendimento ([^)]*)\)/), '93,47 %');
+    /* M2 · entrada gravada 412,37 = base 400,2 + quebra 12,17; o servidor manda o rendimento com 4 casas (400,2 ÷ 412,37 = 0,97049… → 0,9705). A divisão daria 412,36 */
+    const ent = P.run("balancoDoLoteHtml(['Fruto Seco', 'SEC', 'Disponível', '2026-12-01', 400.2, 400.2, [], [], 1, 0, 0, 12.17, 0.9705], 'SEC-20261201-002', false, 400.2, 400.2, 0)");
+    eq('13 · M2 · «Entrou» é a entrada gravada (400,2 + 12,17 = 412,37), não a divisão pelo rendimento de 4 casas (412,36); a linha fecha a conta', vis((ent.match(/<p class="bm-linha" id="ficha-operacao">([\s\S]*?)<\/p>/) || ['', ''])[1]),
+      'Entrou 412,37 kg → saiu 400,2 kg (rendimento 97,05 %) · quebra 12,17 kg');
+    const ent2 = P.run("balancoDoLoteHtml(['Fruto Seco', 'SEC', 'Disponível', '2026-12-01', 9123.45, 9123.45, [], [], 1, 0, 0, 876.55, 0.9123], 'SEC-20261201-003', false, 9123.45, 9123.45, 0)");
+    eq('13 · M2 · 9.123,45 + 876,55 = 10.000 (a divisão daria 10.000,49)', um(ent2, /Entrou <b>([^<]*)<\/b>/), '10.000 kg');
+    /* controle: com subproduto a base + quebra NÃO é a entrada (o rendimento não confirma) e segue a divisão */
+    const ent3 = P.run("balancoDoLoteHtml(['Fruto Seco', 'SEC', 'Disponível', '2026-12-01', 50, 50, [], [], 1, 0, 0, 10, 0.5], 'SEC-20261201-004', false, 50, 50, 0)");
+    eq('13 · M2 · controle: 50 de 100 com 10 de quebra (o resto foi subproduto) segue a divisão: «Entrou 100 kg»', um(ent3, /Entrou <b>([^<]*)<\/b>/), '100 kg');
+  });
+
+  /* crítica B r1 · M3 · 14 (quebra do Fechar), 15 («já usados»), 16 (sobra) e os da lista 2 que viram texto: subprodutos da régua, despacho e a sobra do Abrir.
+     Fixture: um 2º lote de 10,05 kg no ponto (mínimo de 20 kg para despachar), dois subprodutos de 1,12 e 1,13 kg e um Abrir guardado com 1,25 kg do 380,64 */
+  await secao('M3', async () => {
+    const CADM = () => Object.assign(CAD(), { comunidades: [['P1', 'Ponto Rio Azul', 380, 20]],
+      lotes: [L('REC-20261201-001', 380.64, 'REC', 'P1'), L('REC-20261202-002', 10.05, 'REC', 'P1'), ['1SUB-20261203-003', 'Casca', 'Cadeia Exemplo', 1.12, 'SEC', true, 1, ''], ['1SUB-20261203-004', 'Casca', 'Cadeia Exemplo', 1.13, 'SEC', true, 1, '']],
+      fichas: { 'REC-20261201-001': ['Fruto Exemplo', 'REC', 'Disponível', '2026-12-01', 380.64, 380.64, [], [], 1, 0, 0, null, null] } });
+    const P = await abre({ loja: LOJA({ cadastros: { [ORG]: CADM() } }) });
+    eq('2 · régua «No galpão»: os subprodutos somam 1,12 + 1,13 = 2,25 kg', um(P.tela('', 'inicio'), /<div class="rl" data-linha="sub"[\s\S]*?<span class="kg">([^<]*)<\/span>/), '2,25 kg');
+    /* 14 · quebra do Fechar: a Secagem aberta de 412,37 com saída 400,2 */
+    P.run("TELA = { nome:'fechar', form:{ op:'SEC-20261209-001', pesoSaida:'400,2', principal:'', subs:['','',''], obs:'' } }; render(); atualizarFechar();");
+    eq('14 · Fechar: «· quebra de 12,17 kg» (412,37 − 400,2)', P.el('quebra').textContent, '· quebra de 12,17 kg');
+    /* Abrir de 5 kg do lote de 10,05: nota da linha, balanço, despacho e a pergunta da sobra */
+    const notas = {};
+    P.ctx.document.querySelector = sel => { const m = /data-nota="([^"]*)"/.exec(String(sel)); return m ? (notas[m[1]] = notas[m[1]] || { className: '', textContent: '' }) : null; };   /* o DOM de mentira não acha o `[data-nota]`; este dublê guarda a nota que a linha escreveria */
+    P.run("TELA = { nome:'abrir', form:{ etapa:'SEC', lotes:{ 'REC-20261202-002': { kg:'5', naoAcabou:false } }, obs:'' } }; render(); atualizarAbrir();");
+    eq('Abrir · nota da linha: «Sobra de 5,05 kg do lote será registrada como quebra.»', ((notas['REC-20261202-002'] || {}).textContent || '').split('. ')[0], 'Sobra de 5,05 kg do lote será registrada como quebra');
+    eq('Abrir · balanço: «sai 5 kg · sobra 5,05 kg vira quebra»', um(P.el('slot-balanco').innerHTML, /<div class="nota-linha">([^<]*)<\/div>/), 'sai 5 kg · sobra 5,05 kg vira quebra');
+    eq('k · despacho: «A leva de Ponto Rio Azul tem 5 kg» com 5; com «10,05», «tem 10,05 kg»', [vis(P.el('slot-despacho').innerHTML).split(';')[0],
+      (P.run("TELA.form.lotes['REC-20261202-002'].kg = '10,05'; atualizarAbrir();"), vis(P.el('slot-despacho').innerHTML))], ['A leva de Ponto Rio Azul tem 5 kg', 'A leva de Ponto Rio Azul tem 10,05 kg; o mínimo para despachar é 20 kg.']);
+    eq('16 · pergunta da sobra, 1 lote: «Sobraram 5,05 kg de 10,05 kg»', (vis(P.run("sobraPerguntaHtml_(sobraGrandeDoAbrir_({ lotes:{ 'REC-20261202-002': { kg:'5' } } }, projecao(ler(), orgAtual())))")).match(/^Sobraram [^ ]+ kg de [^ ]+ kg/) || [''])[0],
+      'Sobraram 5,05 kg de 10,05 kg');
+    eq('16 · pergunta da sobra, 2 lotes: o total «Sobraram 85,69 kg em 2 lotes» (5,05 + 80,64)', (vis(P.run("sobraPerguntaHtml_(sobraGrandeDoAbrir_({ lotes:{ 'REC-20261202-002': { kg:'5' }, 'REC-20261201-001': { kg:'300' } } }, projecao(ler(), orgAtual())))")).match(/^Sobraram [^ ]+ kg em 2 lotes/) || [''])[0],
+      'Sobraram 85,69 kg em 2 lotes');
+    /* 15 · «já usados» na ficha: um Abrir guardado com 1,25 kg do lote */
+    const U = await abre({ loja: LOJA({ cadastros: { [ORG]: CADM() }, fila: [{ token: 'tk-u', tipo: 'abrir', org: ORG, estado: 'guardado', quando: agora(), payload: { etapa: 'SEC', lotes: [{ codigo: 'REC-20261201-001', kg: 1.25 }] } }] }) });
+    U.run("abrirFicha('" + ORG + "', 'REC-20261201-001', 'inicio')"); await U.pronto();
+    eq('15 · ficha: «1,25 kg já usados em lançamentos guardados neste aparelho»', (um(U.html(), /<p class="usado" id="ficha-usado">([\s\S]*?)<\/p>/) || '').split(' (')[0], '1,25 kg já usados em lançamentos guardados neste aparelho');
   });
   return { falhas, log };
 }
@@ -101,7 +142,18 @@ const MUT = [
   ['o % volta a 1 casa', "minimumFractionDigits:2, maximumFractionDigits:2 }) + ' %'; }", "minimumFractionDigits:0, maximumFractionDigits:1 }) + ' %'; }"],
   ['o «Ajuste de estoque» volta ao limiar de 0,5 kg', "if (ajuste > 0) segs.push(", "if (ajuste > 0.5) segs.push("],
   ['o kg volta a 1 casa', "maximumFractionDigits:2}); }", "maximumFractionDigits:1}); }"],
-  ['o kg do Estoque por ponto volta ao inteiro', "kg = arred2(g.kg), pct = cap", "kg = Math.round(g.kg), pct = cap"]
+  ['o kg do Estoque por ponto volta ao inteiro', "kg = arred2(g.kg), pct = cap", "kg = Math.round(g.kg), pct = cap"],
+  /* crítica B r1 · M2 e M3: os mutantes da crítica (`sonda-critB-mutantes-1129.json`, vivos no bc7289e) na régua D14, onde o corte de 2 casas é o certo e o defeito é voltar ao inteiro */
+  ['M2 · o «Entrou» volta à divisão pelo rendimento de 4 casas', "var entrou = (qop != null && Math.abs(base / rend - (base + qop)) <= base * 0.00006 / (rend * rend)) ? arred2(base + qop) : arred2(base / rend);", "var entrou = arred2(base / rend);"],
+  ['13 · o «Entrou» volta a inteiro', "? arred2(base + qop) : arred2(base / rend);", "? Math.round(base + qop) : Math.round(base / rend);"],
+  ['14 · a quebra do Fechar volta a inteiro', "'· quebra de ' + kgTxt(arred2(op.kg - saiu))", "'· quebra de ' + kgTxt(Math.round(op.kg - saiu))"],
+  ['15 · «já usados» volta a inteiro', "return arred2(t);   /* H10-1129", "return Math.round(t);   /* H10-1129"],
+  ['16 · a sobra (resto) volta a inteiro', "var resto = arred2(s - v);", "var resto = Math.round(s - v);"],
+  ['16 · a sobra (total) volta a inteiro', "tot = arred2(tot + x.resto);", "tot = Math.round(tot + x.resto);"],
+  ['2 · os subprodutos da régua voltam a inteiro', "n: subs.length, kg: arred2(subs.reduce(", "n: subs.length, kg: Math.round(subs.reduce("],
+  ['k · o despacho volta a inteiro', "soma = arred2(soma);   /* D14", "soma = Math.round(soma);   /* D14"],
+  ['Abrir · a nota da sobra volta a inteiro', "'Sobra de ' + kgTxt(arred2(l.saldo - v))", "'Sobra de ' + kgTxt(Math.round(l.saldo - v))"],
+  ['Abrir · o balanço da sobra volta a inteiro', "sobra: Math.max(0, arred2(l.saldo - v))", "sobra: Math.max(0, Math.round(l.saldo - v))"]
 ];
 
 (async () => {

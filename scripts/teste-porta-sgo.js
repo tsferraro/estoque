@@ -243,6 +243,16 @@ async function roda(indexTxt) {
       const h = P.html();
       eq('H10-1128 · trocar com lançamento guardado da atual não envia nem apaga nada: a fila é a mesma e, de volta a ela, a caixa «Enviar 1 lançamento» segue na porta',
         [P.nav.length, JSON.stringify(dbDe(P).fila) === antes, P.run('TELA.org'), vis((/<button class="grande grava lu-gap" data-enviar-fila="([^"]*)">([^<]*)<\/button>/.exec(h) || ['', '', ''])[2])], [0, true, ORG, 'Enviar 1 lançamento']); }
+    /* crítica B r1 · m1 · a porta aberta por link ou ícone (`?org=A`): escolher B troca o `?org=` do endereço, e recarregar a aba reabre B (antes reabria A) */
+    { const P = await abre({ loja: guardada(DUAS, db(ORG, { recebidas: [ORG, OUTRA], cadastros: { [ORG]: CAD(), [OUTRA]: CAD() } })), search: '?org=' + ORG });
+      const antes = [tela(P), P.run('TELA.org')];
+      P.el('esc-org').value = OUTRA; P.el('esc-org').onchange();
+      const R = await abre({ loja: Object.assign({}, P.loja), search: P.ctx.location.search });
+      eq('H10-1128 r1 · m1 · aberta por «?org=A», escolher B troca o endereço para «?org=B»; recarregar reabre a porta de B, com B marcada no seletor',
+        [antes, P.ctx.location.search, P.nav.length, tela(R), R.run('TELA.org'), (/<option value="([^"]*)" selected>/.exec(R.html()) || ['', ''])[1]], [['escolha', ORG], '?org=' + OUTRA, 0, 'escolha', OUTRA, OUTRA]); }
+    { const P = await abre({ loja: guardada(DUAS, db(ORG, { recebidas: [ORG, OUTRA], cadastros: { [ORG]: CAD(), [OUTRA]: CAD() } })) });
+      P.el('esc-org').value = OUTRA; P.el('esc-org').onchange();
+      eq('H10-1128 r1 · m1 · sem «?org=» no endereço, trocar não põe um', P.ctx.location.search, ''); }
     { const P = await abre({ loja: guardada(UMA, db(ORG)) }), h = P.html();
       eq('H10-1128 · uma organização só: nada muda (sem seletor; a barra segue com o nome)', [/id="esc-org"/.test(h), /id="esc-nome">Cooperativa Exemplo</.test(h)], [false, true]); }
   });
@@ -301,6 +311,7 @@ async function roda(indexTxt) {
     ['H10-1128 · escolher outra organização não troca (a porta fica na mesma)', "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);", "  marcarRecebida(n, true); render();"],
     ['H10-1128 · trocar leva à lista em vez de redesenhar a porta', "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);", "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraALista();"],
     ['H10-1128 · trocar apaga a fila guardada', "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);", "  marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; d.fila = []; }); paraAEscolha_(n);"],
+    ['H10-1128 r1 · m1 · trocar não mexe no «?org=» do endereço', "if (q.has('org')) { q.set('org', n.id); history.replaceState(", "if (false) { q.set('org', n.id); history.replaceState("],
     ['H10-1128 · o seletor também com UMA organização', "comSel = orgs.length > 1 && orgs.some(", "comSel = orgs.length > 0 && orgs.some("],
     ['«Dá para trocar depois» cita um botão que não existe («Mudar de porta»)', "No Galpão/Campo, o botão «Trocar» fica no alto.", "No Galpão/Campo, o botão «Mudar de porta» fica no alto."],
     ['r1 · «Dá para trocar depois» não diz como voltar do App completo', " No App completo, é só abrir este link de novo.", ""],

@@ -580,6 +580,12 @@ if (location.hostname === 'tsferraro.github.io' && !(function(){ try { return ((
     .pe #fila-esperando .grande{flex:none;width:auto;margin-top:0}
     .pe #fila-esperando .lu-mini{flex:1 1 100%}
   }
+  /* crítica B r1 · M1 · de 768 a 1079 px os 5 itens da barra não cabem numa linha («Operação» e «Organização» se sobrepunham, o nome virava «Cooperat…»): o seletor vai à 2ª linha da barra, como no celular; a partir de 1080 px a barra segue numa linha só */
+  @media (min-width:768px) and (max-width:1079px){
+    .pe-com-org .pe-barra-in{flex-wrap:wrap}
+    .pe-org{order:9;flex:1 0 100%;padding:2px 0 4px}
+    .pe-org-caixa{flex:1;width:auto}
+  }
   @media (min-width:1080px){
     .pe h1{margin:0 0 2px;font-size:44px;line-height:52px}
     .pe-portas{grid-template-columns:minmax(0,424px) minmax(150px,192px) minmax(0,424px);gap:0;justify-content:center;margin-top:-56px}
@@ -839,6 +845,7 @@ function escolherModo_(o, modo, semEnviar){
 function trocarOrgNaPorta_(id){
   var n = achaOrg(id); if (!n || n.id === TELA.org) return;
   if (!querEscolha_(n)) { entrar(n); return; }
+  try { var q = new URLSearchParams(location.search); if (q.has('org')) { q.set('org', n.id); history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash); } } catch(e){}   /* crítica B r1 · m1 · o `?org=` do endereço acompanha a troca: recarregar não volta à anterior */
   marcarRecebida(n, true); mudar(function(d){ d.orgOffline = n.id; }); paraAEscolha_(n);
   var s = luEl('esc-org'); if (s && s.focus) s.focus();
 }
@@ -2704,7 +2711,7 @@ function balancoDoLoteHtml(fi, cod, proc, saldoMostrado, saldoRetrato, usadoGuar
           '<div class="bm-cab"><b>' + kgTxt(base) + ' kg</b><span>de origem</span></div>' + barraBM(segs, ref, 'virou') + legendaBM(segs, base);
   var sub = ehSubFicha(cod, fi);          /* a quebra/rendimento da operação é do PRINCIPAL; o subproduto não repete a linha */
   if (!sub && rend != null && qop != null && rend > 0 && rend <= 1 && (qop > 0.5 || rend < 0.9995)) {
-    var entrou = arred2(base / rend);
+    var entrou = (qop != null && Math.abs(base / rend - (base + qop)) <= base * 0.00006 / (rend * rend)) ? arred2(base + qop) : arred2(base / rend);   /* crítica B r1 · M2 · o rendimento chega com 4 casas (`fracOuNull_`): quando ele confirma que base + quebra é a entrada, mostra-se a entrada gravada (412,37), não a divisão (412,36) */
     h += '<p class="bm-linha" id="ficha-operacao">Entrou <b>' + kgTxt(entrou) + ' kg</b> → saiu <b>' + kgTxt(base) + ' kg</b> (rendimento ' + pctTxt(rend) + ') · quebra <b>' + kgTxt(qop) + ' kg</b></p>' +
          barraBM([{ id:'saiu', nome:'Saiu (este lote)', kg:base, cor:COR_BM.principal, tinta:'#1A1A1A' }, { id:'quebra', nome:'Quebra', kg:qop, quebra:true }], Math.max(entrou, base + qop), 'operacao');
   }
