@@ -1269,11 +1269,13 @@ function lerRetorno(){
          PARA A FILA (`guardado`) com o MESMO token e ganha «tentar de novo»; o servidor reconhece o token e não grava duas vezes. Vale também para a resposta que
          traz a marca sem `pendente`. Recusa de verdade (sem a marca) segue «recusado», que só se descarta. */
       var trans = res.transitorio === true && !res.ok;
-      if (trans) { it.estado = 'guardado'; it.aviso = res.mensagem || 'não deu para gravar agora — fica guardado; envie de novo'; it.transitorio = true; it.erro = ''; deNovo++; }
+      /* H10-1117 · `tentadoEm`: o retrato que veio NESTA volta foi montado DEPOIS dos itens (`cadastrosOfflineVolta`), então a hora dele já cobre a tentativa; sem cadastros, o `quando` da volta */
+      if (trans) { it.estado = 'guardado'; it.aviso = res.mensagem || 'não deu para gravar agora — fica guardado; envie de novo'; it.transitorio = true; it.tentadoEm = (r.cadastros && r.cadastros.geradoEm) || r.quando || new Date().toISOString(); it.erro = ''; deNovo++; }
       else if (res.pendente) { delete it.transitorio; it.estado = 'guardado'; it.aviso = res.mensagem || ''; if (res.identidade) esperaConta++; else espera++; }                 /* fica na fila: NÃO é recusa · C4-P3 H10-215: a pendência de IDENTIDADE espera a CONTA certa, não a origem */
       else if (res.ok) { delete it.transitorio; it.estado = 'enviado'; it.codigos = res.codigos || []; it.codigo = res.codigo || (res.codigos||[])[0] || ''; it.filhos = res.filhos || [];
                          it.repetido = !!res.repetido; it.alerta = !!res.jaFechada; it.enviadoEm = r.quando; it.erro = ''; it.aviso = ''; ok++; }
       else { delete it.transitorio; it.estado = 'recusado'; it.erro = res.erro || 'recusado'; it.aviso = ''; rec++; }
+      if (it.transitorio !== true) delete it.tentadoEm;
     });
     trocarRefs(db);
     db.cadVelho = db.cadVelho || {};
@@ -1854,10 +1856,10 @@ function estoquePontoHtml_(db, org, cad){
   var com = e.grupos.filter(function(g){ return g.lotes.length; }), vazios = e.grupos.filter(function(g){ return !g.lotes.length; });
   if (lembrado) com.sort(function(a, b){ return (b.com[0] === lembrado[0]) - (a.com[0] === lembrado[0]); });   /* o ponto deste aparelho primeiro */
   function grupo(g, nome, id){
-    var cap = g.cap || 0, kg = Math.round(g.kg), pct = cap ? g.kg / cap * 100 : 0, passou = !!cap && kg > cap;   /* «passou» compara o MESMO número que a tela mostra */
+    var cap = g.cap || 0, kg = Math.round(g.kg), pct = cap ? kg / cap * 100 : 0, passou = !!cap && kg > cap;   /* H10-1116 · UM só número, o kg que a tela mostra, alimenta o «X de C», o % e o «passou em» */
     return '<div class="grupo" data-ponto="' + esc(id) + '" data-kg="' + g.kg + '"' + (cap ? ' data-cap="' + cap + '"' : '') + '><h3><b>' + esc(nome) + '</b><span>' + kgTxt(kg) + (cap ? ' de ' + kgTxt(cap) : '') + ' kg</span></h3>' +
       (cap ? '<div class="rl" data-barra="1"><span class="et">Capacidade<small>' + kgTxt(cap) + ' kg</small></span><span class="bar"><i' + (passou ? ' class="passou"' : '') + ' style="width:' + Math.max(2, Math.min(100, pct)).toFixed(1) + '%"></i></span><span class="kg">' + kgTxt(Math.round(pct)) + ' %</span></div>' : '') +
-      (passou ? '<p class="aviso-saida" data-passou="1" style="margin:0">Passou da capacidade em ' + kgTxt(arred2(g.kg - cap)) + ' kg. Combine a retirada.</p>' : '') +
+      (passou ? '<p class="aviso-saida" data-passou="1" style="margin:0">Passou da capacidade em ' + kgTxt(arred2(kg - cap)) + ' kg. Combine a retirada.</p>' : '') +
       g.lotes.map(function(l){ return loteEstoqueHtml_(l, cad); }).join('') + '</div>';
   }
   var h = '<div id="estoque-ponto">' + com.map(function(g){ return grupo(g, g.com[1], g.com[0]); }).join('') +
@@ -2037,6 +2039,9 @@ function filhosDoFechar(cad, it, p, op){
   } else if ((Number(p.pesoSaida) || 0) > 0) out.push(novo('principal', p.produtoSaida || p.produtoEntrada, Number(p.pesoSaida), false));
   return out;
 }
+/* H10-1117 · o Receber que voltou TRANSITÓRIO (o Google pode ter gravado antes de falhar) e cujo retrato é POSTERIOR à tentativa: o lote dele pode já estar no retrato, que NÃO
+   carrega o token do envio (`lotes[i]` = [código, produto, cadeia, saldo, etapa, sub, dias, ponto]). A projeção não o soma de novo; o item diz «pode já estar na planilha». */
+function talvezNaPlanilha_(it, cad){ var t = Date.parse(it && it.tentadoEm), g = Date.parse(cad && cad.geradoEm); return !!it && it.transitorio === true && isFinite(t) && isFinite(g) && g >= t; }
 function projecao(db, org){
   var cad = db.cadastros[org.id], P = { lotes:{}, lista:[], abertas:{}, alista:[] };
   (cad.lotes || []).forEach(function(l){
@@ -2048,6 +2053,7 @@ function projecao(db, org){
   (db.fila || []).filter(function(i){ return i.org === org.id && i.estado === 'guardado'; }).forEach(function(it){
     var p = it.payload || {};
     if (it.tipo === 'receber') {
+      if (talvezNaPlanilha_(it, cad)) return;
       var k = 'ref:' + it.token, tot = (p.itens || []).reduce(function(a, x){ return a + x.kg; }, 0);
       P.lotes[k] = { chave:k, codigo:'', ref:it.token, produto:p.produto, cadeia:cadeiaDoProduto(cad, p.produto), saldo:arred2(tot), etapa:'REC', sub:false, dias:null, local:true, ponto: p.pontoEntrega || p.comunidade || '' };
       P.lista.push(k);
@@ -2119,7 +2125,8 @@ function linhaFila(i, fila, fuso){
   }
   else if (i.estado === 'recusado') {
     st = 'recusado pela planilha: ' + i.erro;
-  } else if (i.transitorio === true) st = 'o Google não confirmou: toque em tentar de novo (o que já entrou não entra duas vezes)';     /* H10-896 (B-02) · erro passageiro: nem «recusado», nem «esperando a origem». H10-922 (m1): NÃO afirma onde o lançamento está — o Google pode ter falhado DEPOIS de gravar */
+  } else if (i.transitorio === true) { st = 'o Google não confirmou: toque em tentar de novo (o que já entrou não entra duas vezes)';
+    if (i.tipo === 'receber' && talvezNaPlanilha_(i, cad)) st = st.replace('o Google não confirmou:', 'o Google não confirmou e pode já estar na planilha (não soma de novo no estoque):'); }   /* H10-1117 · o retrato já é posterior à tentativa */     /* H10-896 (B-02) · erro passageiro: nem «recusado», nem «esperando a origem». H10-922 (m1): NÃO afirma onde o lançamento está — o Google pode ter falhado DEPOIS de gravar */
   else if (i.aviso) st = 'esperando: ' + i.aviso;
   else st = 'guardado no aparelho · ainda não está na planilha';
   var depRecusado = i.estado === 'guardado' && refsDe(i).some(function(r){ var o = fila.find(function(x){ return x.token === r; }); return o && o.estado === 'recusado'; });
@@ -2761,7 +2768,7 @@ function kgNoPonto_(db, org, cad, idPonto){ var g = estoquePorPonto_(db, org, ca
 /* H10-1085 · o aviso do Receber: o ponto passa da capacidade com esta entrega. SÓ AVISA: o «Guardar no aparelho» não olha para ele */
 function avisoCapacidadeHtml_(db, org, cad, f){
   var c = pontoDe_(cad, f.comunidade), cap = capDe_(c); if (!cap) return '';
-  var fica = arred2(kgNoPonto_(db, org, cad, c[0]) + (f.itens || []).reduce(function(a, i){ return a + numDe(i.kg); }, 0));
+  var fica = Math.round(kgNoPonto_(db, org, cad, c[0]) + (f.itens || []).reduce(function(a, i){ return a + numDe(i.kg); }, 0));   /* H10-1116 · o MESMO kg arredondado que o Estoque por ponto vai mostrar */
   if (!(fica > cap)) return '';
   return '<div class="aviso-saida" id="aviso-capacidade" role="status" style="margin:12px 0 0"><b>' + esc(c[1]) + '</b> passa da capacidade: ficará com ' + kgTxt(fica) + ' kg de ' + kgTxt(cap) + ' kg. Combine a retirada.</div>';
 }

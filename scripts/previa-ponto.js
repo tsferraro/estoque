@@ -1,7 +1,7 @@
 /* PRÉVIA PARA PRINT · PONTO DE COLETA (H10-1091/1093/1083/1085 · C20, 11/12/2026): as 4 telas do pedido + 2 da r1 (organização SEM pontos: Receber e Início), a 390 px, com cadastros SINTÉTICOS que já trazem os campos novos.
  *
  *   node scripts/previa-ponto.js <pasta-de-saída> [outro-index.html]
- *   for e in receber-ponto inicio-ponto estoque-ponto aviso-capacidade receber-sem-pontos inicio-sem-pontos; do python3 ~/.claude/skills/webapp-mandu/scripts/prints.py <pasta>/$e.html <saida> <pasta>/ROTEIROS/$e.json; done   (fora do sandbox)
+ *   for e in receber-ponto inicio-ponto estoque-ponto estoque-ponto-1000-6 aviso-capacidade receber-sem-pontos inicio-sem-pontos; do python3 ~/.claude/skills/webapp-mandu/scripts/prints.py <pasta>/$e.html <saida> <pasta>/ROTEIROS/$e.json; done   (fora do sandbox)
  * O desenho é o da `previa-r5.js`: a página de verdade + um <script> ANTES (semeia o aparelho) e um DEPOIS (leva ao estado e trava as idas à rede). */
 const fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '..');
@@ -38,6 +38,8 @@ const ESTADOS = {
   'receber-ponto':    { loja: loja(), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'P1', produto:'Fruto Exemplo', obs:'' } }; render();", espera: 'mora em' },
   'inicio-ponto':     { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'Receber em Ponto Rio Azul' },
   'estoque-ponto':    { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "sess('lu_estoque_aba', 'ponto'); TELA = { nome:'estoque' }; render();", espera: 'Passou da capacidade' },
+  /* H10-1116 · 1.000,6 kg no Ponto Rio Azul (capacidade 1.000): «1.001 de 1.000 kg», o % e o «passou em 1 kg» do MESMO número */
+  'estoque-ponto-1000-6': { loja: loja({ fila: [], pontoDoAparelho: { [ORG]: 'P1' }, cadastros: { [ORG]: Object.assign({}, CAD, { lotes: [L('REC-20261205-001', 'Fruto Exemplo', 620, 'REC', 6, 'P1'), L('REC-20261208-002', 'Fruto Exemplo', 380.6, 'REC', 3, 'P1'), L('REC-20261207-003', 'Semente Exemplo', 1480, 'REC', 4, 'P2')] }) } }), depois: SEM_AUTO + "sess('lu_estoque_aba', 'ponto'); TELA = { nome:'estoque' }; render();", espera: 'Passou da capacidade' },
   'receber-sem-pontos': { loja: lojaSem(), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'', obs:'' } }; render();", espera: 'De qual comunidade?' },
   'inicio-sem-pontos':  { loja: lojaSem(), depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'O que fazer agora' },
   'aviso-capacidade': { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[{ familia:'F5', nome:'Edson Exemplo', kg:'180' }, { familia:'F3', nome:'Carlos Exemplo', kg:'95', casa:'Ponto Igarapé Grande' }], busca:'', comunidade:'P1', produto:'Fruto Exemplo', obs:'' } }; render(); atualizarGuardar(); var a = document.getElementById('aviso-capacidade'); if (a) a.scrollIntoView({ block:'center' });", espera: 'passa da capacidade', rola: true }

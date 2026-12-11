@@ -236,6 +236,58 @@ async function roda(indexTxt) {
     eq('8 · ponto lembrado só na organização A: Início da A com «Receber em Ponto Rio Azul», o da B sem', [OA.run('orgAtual().id'), /id="btn-receber-ponto"/.test(OA.inicio()), OB.run('orgAtual().id'), /id="btn-receber-ponto"|Receber em/.test(OB.inicio())],
       [ORG, true, 'org-teste-b', false]);
   });
+
+  /* 9 · os 3 menores da crítica do ponto (H10-1116 · H10-1117 · H10-1115, 11/12) */
+  await secao('9', async () => {
+    /* H10-1116 · UM só valor arredondado (o kg que a tela mostra) alimenta o «X de C kg», o % e o «passou em N kg» — no Estoque por ponto, no Início e no aviso do Receber */
+    const estP1 = async (kg, cap) => { const E = await abre({ loja: LOJA([], CAD({ comunidades: [['P1', 'Ponto Rio Azul', cap || 1000, 500]], lotes: [L('REC-20261201-001', kg, 'REC', 'P1')] }), { pontoDoAparelho: { [ORG]: 'P1' } }) });
+      const h = E.estoque('ponto'), v = vis(h);
+      return { de: (h.match(/data-ponto="P1"[^>]*><h3><b>[^<]*<\/b><span>([^<]*)<\/span>/) || [])[1], pct: (h.match(/data-barra="1">[^]*?<span class="kg">([^<]*)<\/span>/) || [])[1],
+        passou: (v.match(/Passou da capacidade em ([^ ]+) kg/) || [])[1] || null, barra: /<i class="passou"/.test(h), inicio: (vis(E.inicio()).match(/Estoque em Ponto Rio Azul: [^›]*›/) || [''])[0] }; };
+    eq('9 · 1116 · 1.000,6 de 1.000 no Estoque por ponto: «1.001 de 1.000 kg», «100 %» e «passou em 1 kg» (o 1.001 que a tela mostra, nunca 0,6) · barra em alerta · Início igual',
+      await estP1(1000.6), { de: '1.001 de 1.000 kg', pct: '100 %', passou: '1', barra: true, inicio: 'Estoque em Ponto Rio Azul: 1.001 kg de 1.000 kg · passou da capacidade ›' });
+    eq('9 · 1116 · 999,6 de 1.000: «1.000 de 1.000 kg», «100 %», sem «passou»', await estP1(999.6),
+      { de: '1.000 de 1.000 kg', pct: '100 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 1.000 kg de 1.000 kg ›' });
+    eq('9 · 1116 · 1.000,4 de 1.000: «1.000 de 1.000 kg», «100 %», sem «passou»', await estP1(1000.4),
+      { de: '1.000 de 1.000 kg', pct: '100 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 1.000 kg de 1.000 kg ›' });
+    eq('9 · 1116 · o % vem do MESMO kg: 10,4 de 10 mostra «10 de 10 kg» e «100 %» (nunca 104 % ao lado de «10 de 10»)', await estP1(10.4, 10),
+      { de: '10 de 10 kg', pct: '100 %', passou: null, barra: false, inicio: 'Estoque em Ponto Rio Azul: 10 kg de 10 kg ›' });
+    const P = await abre();
+    const avisoRec = kg => { P.receber({ comunidade: 'P1', produto: 'Fruto Exemplo', itens: [{ familia: 'F1', nome: 'Ana Exemplo', kg }] }); P.el('sel-op').value = 'OP-1'; P.run('atualizarGuardar()'); return vis(P.el('slot-capacidade').innerHTML); };
+    eq('9 · 1116 · Receber: 850 + 150,6 = 1.000,6 → «ficará com 1.001 kg de 1.000 kg» (o número que o Estoque por ponto vai mostrar)', avisoRec('150,6'), 'Ponto Rio Azul passa da capacidade: ficará com 1.001 kg de 1.000 kg. Combine a retirada.');
+    eq('9 · 1116 · Receber: 850 + 150,4 = 1.000,4 → sem aviso (o Estoque por ponto vai dizer «1.000 de 1.000», sem «passou»)', avisoRec('150,4'), '');
+
+    /* H10-1117 · o item `transitorio` (o envio caiu depois de o servidor talvez gravar) NÃO soma de novo quando o retrato é POSTERIOR à tentativa. O lote do retrato NÃO carrega o
+       token do envio (`cadastrosOffline_`, Offline.gs: [código, produto, cadeia, saldo, etapa, sub, dias, ponto]) → o caminho é o do TEMPO: `it.tentadoEm` × `cadastros.geradoEm`. */
+    const T0 = '2026-12-11T10:00:00.000Z', T1 = '2026-12-11T10:00:05.000Z';
+    const trans = tentadoEm => Object.assign(rec('tk-t', 'guardado', 250, { comunidade: 'P1', comunidadeNome: 'Ponto Rio Azul', pontoEntrega: 'P1' }), { transitorio: true, aviso: 'o Google demorou' }, tentadoEm ? { tentadoEm } : {});
+    const COM_LOTE = geradoEm => CAD({ geradoEm, lotes: CAD().lotes.concat([L('REC-20261211-009', 250, 'REC', 'P1')]) });
+    const estados = async (fila, cad) => { const E = await abre({ loja: LOJA(fila, cad) }); const he = E.estoque('etapa'); const p1 = (grupos(E.estoque('ponto')).find(g => g[0] === 'P1') || [])[1];
+      const hi = E.inicio(); return { p1, rec: +((he.match(/data-grupo="REC" data-kg="([^"]*)"/) || [])[1]), podeJa: /pode já estar na planilha/.test(vis(hi)), denovo: /data-denovo="tk-t"/.test(hi) }; };
+    eq('9 · 1117 · retrato POSTERIOR à tentativa (já com o lote do envio): P1 = 600 + 250 do retrato = 850 (não 1.100) · por etapa REC = 1.200 (não 1.450) · o item diz «pode já estar na planilha» e segue com «tentar de novo»',
+      await estados([trans(T0)], COM_LOTE(T1)), { p1: 850, rec: 1200, podeJa: true, denovo: true });
+    eq('9 · 1117 · retrato ANTERIOR à tentativa: o item soma (o retrato não pode tê-lo) · sem «pode já estar»', await estados([trans(T1)], CAD({ geradoEm: T0 })), { p1: 850, rec: 1200, podeJa: false, denovo: true });
+    eq('9 · 1117 · item transitório de antes do conserto (sem `tentadoEm`): soma como antes (nunca esconde sem prova)', await estados([trans()], CAD({ geradoEm: T1 })), { p1: 850, rec: 1200, podeJa: false, denovo: true });
+    /* o caminho de verdade: a volta do envio marca o item transitório E traz os cadastros montados DEPOIS dos itens (Offline.gs: `cadastrosOfflineVolta` roda depois de gravar) */
+    const vT = { org: ORG, quando: new Date(Date.now() + 2000).toISOString(), resultados: [{ token: 'tk-1', ok: false, transitorio: true, pendente: true, mensagem: 'o Google demorou' }], cadastros: COM_LOTE(agora()) };
+    const V = await abre({ hash: '#r=' + b64url(JSON.stringify(vT)) });
+    const iV = (V.db().fila || []).find(i => i.token === 'tk-1') || {};
+    eq('9 · 1117 · a volta transitória COM cadastros: o item guarda `tentadoEm` = o `geradoEm` desses cadastros, e o P1 não soma 2× (P1 = 600 + 250 do retrato = 850, não 1.100)',
+      [iV.estado, iV.transitorio, iV.tentadoEm === vT.cadastros.geradoEm, (grupos(V.estoque('ponto')).find(g => g[0] === 'P1') || [])[1]], ['guardado', true, true, 850]);
+    const vS = { org: ORG, quando: '2026-12-11T10:00:00.000Z', resultados: [{ token: 'tk-1', ok: false, transitorio: true, pendente: true, mensagem: 'o Google demorou' }] };
+    const S = await abre({ hash: '#r=' + b64url(JSON.stringify(vS)), loja: LOJA(FILA(), CAD({ geradoEm: '2026-12-11T09:00:00.000Z' })) });
+    const iS = (S.db().fila || []).find(i => i.token === 'tk-1') || {};
+    eq('9 · 1117 · a volta transitória SEM cadastros: `tentadoEm` = o `quando` da volta; o retrato velho não tem o lote → o item segue somando (P1 = 850)',
+      [iS.tentadoEm, (grupos(S.estoque('ponto')).find(g => g[0] === 'P1') || [])[1]], ['2026-12-11T10:00:00.000Z', 850]);
+    const vOk = { org: ORG, quando: agora(), resultados: [{ token: 'tk-1', ok: true, codigo: 'REC-20261211-001' }] };
+    const K = await abre({ hash: '#r=' + b64url(JSON.stringify(vOk)), loja: Object.assign({}, S.loja) });
+    const iK = (K.db().fila || []).find(i => i.token === 'tk-1') || {};
+    eq('9 · 1117 · a volta seguinte que confirma: o item sai de transitório e perde o `tentadoEm`', [iK.estado, 'transitorio' in iK, 'tentadoEm' in iK], ['enviado', false, false]);
+
+    /* H10-1115 · «outras» compara o id COM caixa, como o servidor (`familiaEntregaEm_`, Escrita.gs: `String(x).trim() === String(idCom)`): «p1» ≠ «P1» → fora; «P1» → dentro */
+    const C = await abre({ loja: LOJA([], CAD({ familias: [['F1', 'Ana Exemplo', 'P1', ''], ['F6', 'Gil Exemplo', 'P2', 'p1'], ['F7', 'Hugo Exemplo', 'P2', 'P1'], ['F8', 'Iara Exemplo', 'P3', 'P3; p1 ']] })) });
+    eq('9 · 1115 · «outras» com o id em minúscula («p1») fica FORA do Ponto Rio Azul (P1), como no servidor; «P1» entra', familias(C.receber({ comunidade: 'P1', produto: 'Fruto Exemplo' })).map(x => x[0]), ['F1', 'F7']);
+  });
   return { falhas, log };
 }
 
@@ -267,7 +319,17 @@ const MUT = [
   ['o tile «Receber» segue laranja com ponto lembrado', "'<button class=\"ac\" id=\"btn-receber\"><span class=\"n\">&nbsp;</span><span class=\"v\">Receber</span><span class=\"s\">outro ponto", "'<button class=\"ac prim\" id=\"btn-receber\"><span class=\"n\">&nbsp;</span><span class=\"v\">Receber</span><span class=\"s\">outro ponto"],
   ['o aviso de capacidade volta a dizer «O ponto»', "role=\"status\" style=\"margin:12px 0 0\"><b>' + esc(c[1])", "role=\"status\" style=\"margin:12px 0 0\">O ponto <b>' + esc(c[1])"],
   ['o aviso flutuante volta a dizer «do ponto»', "'Este aparelho agora é de ' + p[1]", "'Este aparelho agora é do ponto ' + p[1]"],
-  ['o Início com ponto lembrado esconde o Abrir', "'<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" id=\"btn-abrir\">", "(pontoDoAparelho_(db, org, cad) ? '<i ' : '<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" ') + 'id=\"btn-abrir\">"]
+  ['o Início com ponto lembrado esconde o Abrir', "'<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" id=\"btn-abrir\">", "(pontoDoAparelho_(db, org, cad) ? '<i ' : '<button class=\"ac' + (nAbrir ? ' prim' : '') + '\" ') + 'id=\"btn-abrir\">"],
+  ['1116 · o «passou em» volta ao kg cru (1.001 de 1.000 «passou em 0,6»)', "kgTxt(arred2(kg - cap))", "kgTxt(arred2(g.kg - cap))"],
+  ['1116 · o % volta ao kg cru (10,4 de 10: «10 de 10 kg» e «104 %»)', "pct = cap ? kg / cap * 100 : 0", "pct = cap ? g.kg / cap * 100 : 0"],
+  ['1116 · o aviso do Receber compara o kg cru (1.000,4 «passa»)', "var fica = Math.round(kgNoPonto_(", "var fica = arred2(kgNoPonto_("],
+  ['1117 · a projeção volta a somar o Receber transitório que o retrato já cobre', "      if (talvezNaPlanilha_(it, cad)) return;\n", ""],
+  ['1117 · a volta transitória não guarda a hora da tentativa', "it.tentadoEm = (r.cadastros && r.cadastros.geradoEm) || r.quando || new Date().toISOString(); ", ""],
+  ['1117 · a hora da tentativa ignora os cadastros da volta (só o `quando`)', "it.tentadoEm = (r.cadastros && r.cadastros.geradoEm) || r.quando ||", "it.tentadoEm = r.quando ||"],
+  ['1117 · o retrato ANTERIOR à tentativa também esconde o item', "isFinite(t) && isFinite(g) && g >= t; }", "isFinite(t) && isFinite(g); }"],
+  ['1117 · o item confirmado fica com o `tentadoEm` velho', "      if (it.transitorio !== true) delete it.tentadoEm;\n", ""],
+  ['1117 · o item escondido do estoque não diz «pode já estar na planilha»', "if (i.tipo === 'receber' && talvezNaPlanilha_(i, cad)) st = st.replace(", "if (false) st = st.replace("],
+  ['1115 · «outras» compara o id sem caixa («p1» = «P1»)', "return String(x).trim() === String(com[0]).trim(); });", "return String(x).trim().toLowerCase() === String(com[0]).trim().toLowerCase(); });"]
 ];
 
 (async () => {
