@@ -28,7 +28,8 @@ function pagina(js, opc) {
   opc = opc || {};
   const els = {};
   const mk = id => ({ id, innerHTML: '', textContent: '', style: {}, dataset: {}, hidden: false, className: '', value: '', checked: false, disabled: false,
-    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, removeEventListener() {}, setAttribute() {}, getAttribute: () => null,
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener(t, f) { (this._ls = this._ls || {})[t] = (this._ls[t] || []).concat(f); }, removeEventListener() {}, selectionStart: 0, setSelectionRange() {},
+    dispara(t, ev) { (((this._ls || {})[t]) || []).slice().forEach(f => f.call(this, Object.assign({ type: t }, ev || {}))); },   /* H10-1151 · ouvintes de `addEventListener` guardados; `dispara('compositionend')` os chama */ setAttribute() {}, getAttribute: () => null,
     removeAttribute() {}, appendChild() {}, focus() {}, blur() {}, click() {}, querySelector: () => null, querySelectorAll: () => [], closest: () => null, scrollIntoView() {} });
   const el = id => els[id] || (els[id] = mk(id));
   const loja = Object.assign({}, opc.loja || {}), sessao = Object.assign({}, opc.sessao || {}), nav = [], hist = [], confirmas = [], loc = { search: opc.search || '', hash: opc.hash || '' };   /* `opc.loja` = o que o aparelho já tinha guardado antes de abrir a página; `opc.sessao` = o que esta aba já tinha */

@@ -3037,7 +3037,10 @@ function ligarReceber(){
   var tp = document.getElementById('troca-prod'); if (tp) tp.onclick = function(){ f.produto = ''; render(); };
   var busca = document.getElementById('busca');
   if (busca) {
-    busca.oninput = function(){ f.busca = busca.value; var pos = busca.selectionStart; render(); var b2 = document.getElementById('busca'); b2.focus(); b2.setSelectionRange(pos, pos); };
+    /* H10-1151 · tecla morta (^ + o = ô) é composição: render() recria o <input> e a composição morre («Antˆonia»). Durante a composição só guarda o texto; ao fim (compositionend) filtra */
+    var filtraBusca = function(){ f.busca = busca.value; var pos = busca.selectionStart; render(); var b2 = document.getElementById('busca'); b2.focus(); b2.setSelectionRange(pos, pos); };
+    busca.oninput = function(ev){ f.busca = busca.value; if (ev && ev.isComposing) return; filtraBusca(); };
+    busca.addEventListener('compositionend', filtraBusca);
     if (f._focoBusca) { busca.focus(); f._focoBusca = false; }
   }
   var cad = ler().cadastros[org.id];
