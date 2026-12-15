@@ -1,4 +1,4 @@
-/* PORTÃO DA LANÇADORA · H10-1076/1077 · A EQUIPE QUE O PORTAL JÁ CONHECE (10/12/2026, depois da demo CAMPPAX).
+/* PORTÃO DA LANÇADORA · H10-1076/1077 · A EQUIPE QUE O PORTAL JÁ CONHECE (10/12/2026, depois de uma demonstração).
  *
  *   node scripts/teste-equipe-pelo-portal.js                    (sai 0 se verde)
  *   node scripts/teste-equipe-pelo-portal.js <outro-index.html> (o «antes», para ver vermelho)
@@ -33,8 +33,8 @@ async function roda(indexTxt) {
     ok(P.nav.length === 0, '3 · já foi há pouco: não vai de novo sozinho · ' + JSON.stringify(P.nav)); }
   { const P = await abre({ loja: { lu_lista_porteiro_v1: LISTA_EQ, hub_quem_v1: PORTAL_EQ } });
     ok(P.nav.length === 0, '4 · lista já «equipe»: não vai · ' + JSON.stringify(P.nav)); }
-  { const P = await abre({ search: '?org=camppax', loja: loja({ hubmav_quem_v2: PORTAL_EQ, lu_renovou_v1: JSON.stringify({ org: '*equipe*', em: new Date().toISOString() }) }) });
-    ok(P.nav.length === 1 && LONGA(P.nav[0]) && !CURTA(P.nav[0]), '5 · `?org=camppax` fora da lista com o Portal «equipe»: a ida sai pela forma LONGA · ' + JSON.stringify(P.nav)); }
+  { const P = await abre({ search: '?org=rede-exemplo', loja: loja({ hubmav_quem_v2: PORTAL_EQ, lu_renovou_v1: JSON.stringify({ org: '*equipe*', em: new Date().toISOString() }) }) });
+    ok(P.nav.length === 1 && LONGA(P.nav[0]) && !CURTA(P.nav[0]), '5 · `?org=rede-exemplo` fora da lista com o Portal «equipe»: a ida sai pela forma LONGA · ' + JSON.stringify(P.nav)); }
   { const P = await abre({ loja: loja({ hub_quem_v1: JSON.stringify({ tipo: 'equipe', fonte: 'aparelho' }) }) });
     ok(P.nav.length === 0, '6 · Portal com `fonte` que não é o Porteiro: não vale · ' + JSON.stringify(P.nav)); }
   return { falhas, log };

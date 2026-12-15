@@ -140,12 +140,12 @@ async function roda(indexTxt) {
       return { h, classe: m[1] || '', botao: vis(m[2] || ''), estCls: e[1] || '', estado: vis(e[2] || ''), antes: h.indexOf('id="sync-estado"') >= 0 && h.indexOf('id="sync-estado"') < h.indexOf('id="btn-enviar"') }; };
     const umSem = await tudo(), doisSem = await tudo({ loja: LOJA([item('tk-1', 'guardado'), item('tk-2', 'guardado')]) }), umCom = await tudo({ onLine: true }), doisCom = await tudo({ onLine: true, loja: LOJA([item('tk-1', 'guardado'), item('tk-2', 'guardado')]) });
     const nadaCom = await tudo({ onLine: true, loja: LOJA([item('tk-1', 'enviado')]) }), nadaSem = await tudo({ loja: LOJA([item('tk-1', 'enviado')]) });
-    eq('I3 · a faixa de estado diz o que há e o que vai acontecer, antes do toque (com a concordância)', [umSem.estado, doisSem.estado, umCom.estado, doisCom.estado, nadaCom.estado, nadaSem.estado],
-      ['1 guardado · sem sinal: vai quando houver', '2 guardados · sem sinal: vão quando houver', '1 guardado · ainda não está na planilha', '2 guardados · ainda não estão na planilha', 'Nada esperando envio', 'Nada esperando envio · sem sinal']);
+    eq('I3 · a faixa de estado diz o que há e o que vai acontecer, antes do toque (com a concordância)', [umSem.estado, doisSem.estado, umCom.estado, doisCom.estado],
+      ['1 guardado · sem rede', '2 guardados · sem rede', '1 guardado · sincronizando…', '2 guardados · sincronizando…']);
     eq('I3 · ela fica ACIMA do botão, nos 6 estados', [umSem, doisSem, umCom, doisCom, nadaCom, nadaSem].map(x => x.antes), [true, true, true, true, true, true]);
     eq('I3 · o botão só age: o rótulo é «Sincronizar» e mais nada (a contagem saiu de dentro dele)', [umSem.botao, doisCom.botao, nadaCom.botao, /sync-n/.test(umSem.h + doisCom.h)], ['Sincronizar', 'Sincronizar', 'Sincronizar', false]);
     eq('I3 · a classe do botão segue dizendo o estado: guardado com sinal · guardado sem sinal · nada com sinal · nada sem sinal', [umCom.classe, umSem.classe, nadaCom.classe, nadaSem.classe], ['sync pend', 'sync pend sem-sinal', 'sync', 'sync sem-sinal']);
-    eq('I3 · e a da faixa também (a bolinha laranja só com lançamento guardado)', [umCom.estCls, umSem.estCls, nadaCom.estCls], ['sync-estado pend', 'sync-estado pend sem-sinal', 'sync-estado']);
+    eq('I3 · e a da faixa também (a bolinha laranja só com lançamento guardado)', [umCom.estCls, umSem.estCls, nadaCom.estCls], ['sync-estado pend', 'sync-estado pend sem-sinal', 'sync-estado indo']);
     ok(!/<button[^>]*id="sync-estado"/.test(umSem.h) && px(decl(rs, '.sync-estado'), 'font-size') >= 14 && contraste(hexDe(rs, prop(decl(rs, '.sync-estado'), 'color')), 'FFFFFF') >= 4.5, 'I3 · a faixa é texto (não se toca), de ' + px(decl(rs, '.sync-estado'), 'font-size') + ' px, que se lê (' + virg(contraste(hexDe(rs, prop(decl(rs, '.sync-estado'), 'color')), 'FFFFFF')) + ' : 1)');
     eq('G4 · a pílula do Início diz «dados de …» (a hora, uma vez só no topo)', [/<span class="pill" id="pill-retrato">dados de \d\d\/\d\d, \d\d:\d\d<\/span>/.test(umSem.h), (vis(umSem.h.split('id="acoes"')[0]).match(/dados de/g) || []).length], [true, 1]);
     /* nenhuma tela escreve «retrato»: Início vazio (celular e tablet), Estoque vazio, ficha achada e não achada */
@@ -171,7 +171,7 @@ async function roda(indexTxt) {
     const k = cores('.pill.velho'), c = contraste(k.letra, k.fundo);
     ok(c >= 4.5 && k.fundo !== hexDe(rs, prop(decl(rs, '.pill'), 'background')), 'r1-1 · o âmbar se lê (#' + k.letra + ' sobre #' + k.fundo + ' = ' + virg(c) + ' : 1) e a palavra «antigos» diz o mesmo sem depender da cor');
     sete.P.run('ligarInicio()'); sete.P.avanca(10 * 60000); await sete.P.pronto();
-    eq('r1-1 · SÓ AVISA (P0 de 30/11): com sinal e dados de 7 h, 10 minutos depois o aparelho não foi a lugar nenhum, não há contagem de envio e a tela segue no Início', [sete.P.nav.length, sete.P.run('autoPrecisa()'), /id="faixa-auto"/.test(String(sete.P.el('slot-auto').innerHTML)), sete.P.run('TELA.nome')], [0, '', false, 'inicio']);
+    eq('r1-1 · P0 de 30/11: com sinal e dados de 7 h, 10 minutos depois o aparelho não foi a lugar nenhum e a tela segue no Início (H10-1174: a atualização tenta por trás, sem navegar)', [sete.P.nav.length, sete.P.run('TELA.nome')], [0, 'inicio']);
     ok(/<span class="pill velho" id="pill-retrato">/.test(sete.h) && !/<(button|a) [^>]*id="pill-retrato"/.test(sete.h) && !/getElementById\('pill-retrato'\)/.test(js), 'r1-1 · a pílula é um <span>: não se toca e nenhum código liga gesto a ela');
   });
 
@@ -180,12 +180,12 @@ async function roda(indexTxt) {
     const grupo = h => (/<div class="sync-grupo" id="sync-grupo">([\s\S]*?)<\/div>/.exec(h) || ['', ''])[1];
     const cel = (await abre()).inicio(), tab = (await abre({ largura: 768, altura: 1024 })).inicio(), g = grupo(cel);
     eq('r1-2 · a faixa de estado e o botão moram no MESMO grupo, nessa ordem, no celular e no tablet', [/^<p class="sync-estado pend sem-sinal" id="sync-estado" role="status">/.test(g), /<button class="sync pend sem-sinal" id="btn-enviar">Sincronizar<\/button>$/.test(g), vis(g), vis(grupo(tab))],
-      [true, true, '1 guardado · sem sinal: vai quando houver Sincronizar', '1 guardado · sem sinal: vai quando houver Sincronizar']);
+      [true, true, '1 guardado · sem rede Sincronizar', '1 guardado · sem rede Sincronizar']);
     const gr = decl(rs, '.sync-grupo'), bt = decl(rs, '.sync');
     ok(prop(gr, 'position') === 'sticky' && prop(gr, 'top') === '0' && hexDe(rs, prop(gr, 'background')) === 'FFFFFF' && +prop(gr, 'z-index') >= 1, 'r1-2 · o grupo é preso no topo (`position:sticky;top:0`), com fundo próprio (#FFFFFF, o do cartão) e acima do que rola');
     ok(!/position:sticky/.test(bt) && !prop(bt, 'top'), 'r1-2 · o botão sozinho não é mais o que fica preso (era ele, e a contagem ficava para trás)');
     ok(+prop(gr, 'z-index') < +prop(decl(rs, '.tarja-teste'), 'z-index') && /body\.em-teste #sync-grupo\{top:var\(--tarja-h,36px\)\}/.test(css), 'r1-2 · na organização de teste o grupo prende logo abaixo da tarja (e a tarja fica por cima)');
-    ok(cel.indexOf('id="slot-auto"') > cel.indexOf('id="sync-grupo"') && !/slot-auto|pill-rede/.test(g), 'r1-2 · no grupo só a contagem e o botão: a contagem do envio automático e as pílulas seguem fora (não ficam presas)');
+    ok(cel.indexOf('id="pill-rede"') > 0 && !/pill-rede/.test(g), 'r1-2 · no grupo só o estado e o botão: as pílulas seguem fora (não ficam presas)');
   });
 
   /* r1-3 · crítica r1 (m1) · «Enviar N de …» da caixa da fila veste o papel «gravar» */
@@ -213,7 +213,7 @@ async function roda(indexTxt) {
     eq('I2 · «Tentar de novo» com o aparelho ainda recusando: o aviso VOLTA (não some calado), nada na fila', [/O aparelho NÃO guardou/.test(t.textContent), t.className, t.style.display, JSON.parse(P.loja['estoque_offline_v1']).fila.length], [true, 'toast fixo', 'block', 0]);
     P.ctx.localStorage.setItem = real; if (typeof d.onclick === 'function') d.onclick({ stopPropagation() {} });
     const fila = JSON.parse(P.loja['estoque_offline_v1']).fila;
-    eq('I2 · «Tentar de novo» com o aparelho aceitando: o MESMO lançamento entra, uma vez, e a tela volta ao Início com o aviso comum', [fila.length, fila[0] && fila[0].payload.itens[0].kg, P.run('TELA.nome'), t.className, /Guardado no aparelho/.test(t.textContent)], [1, 5, 'inicio', 'toast', true]);
+    eq('I2 · «Tentar de novo» com o aparelho aceitando: o MESMO lançamento entra, uma vez, e a tela volta ao Início com a linha «Guardado ✓»', [fila.length, fila[0] && fila[0].payload.itens[0].kg, P.run('TELA.nome'), /Guardado ✓/.test(String(P.el('app').innerHTML))], [1, 5, 'inicio', true]);
     P.run("__n = 0; toast('x', true, function(){ __n++; })"); if (typeof f.onclick === 'function') f.onclick({ stopPropagation() {} });
     eq('I2 · «Fechar» só fecha (não repete o gesto)', [P.run('__n'), t.style.display, t.className], [0, 'none', 'toast']);
     P.run("toast('sem repetição', true)");
@@ -274,17 +274,17 @@ async function roda(indexTxt) {
     ['G3 · o tablet ganha a tela do celular', '  if (B2_ULTIMO) h += chipsHtml(cad, proj) + telaB2_(db, org, cad, proj, fila, fuso);', '  if (false) h += chipsHtml(cad, proj) + telaB2_(db, org, cad, proj, fila, fuso);'],
     ['G4 · a pílula volta a dizer «retrato de»', "'\" id=\"pill-retrato\">dados de ' + esc(ret)", "'\" id=\"pill-retrato\">retrato de ' + esc(ret)"],
     ['G4 · o Estoque vazio volta a dizer «retrato»', "' nos dados deste aparelho.</p>'", "' no retrato deste aparelho.</p>'"],
-    ['I3 · a faixa de estado some', "'<div class=\"sync-grupo\" id=\"sync-grupo\">' + syncEstadoHtml_(pend.length) +", "'<div class=\"sync-grupo\" id=\"sync-grupo\">' +"],
+    ['I3 · a faixa de estado some', "'<div class=\"sync-grupo\" id=\"sync-grupo\">' + syncEstadoHtml_() +", "'<div class=\"sync-grupo\" id=\"sync-grupo\">' +"],
     ['I3 · a contagem volta para dentro do botão', "'\" id=\"btn-enviar\">Sincronizar</button>' + '</div>';", "'\" id=\"btn-enviar\">Sincronizar' + (pend.length ? ' · ' + pend.length + ' guardado' : '') + '</button>' + '</div>';"],
     ['r1-2 · o grupo deixa de ficar preso', '.sync-grupo{position:sticky;top:0;', '.sync-grupo{position:static;top:0;'],
-    ['r1-2 · a faixa de estado fica fora do grupo preso (só o botão segue à vista)', "'<div class=\"sync-grupo\" id=\"sync-grupo\">' + syncEstadoHtml_(pend.length) +", "syncEstadoHtml_(pend.length) + '<div class=\"sync-grupo\" id=\"sync-grupo\">' +"],
+    ['r1-2 · a faixa de estado fica fora do grupo preso (só o botão segue à vista)', "'<div class=\"sync-grupo\" id=\"sync-grupo\">' + syncEstadoHtml_() +", "syncEstadoHtml_() + '<div class=\"sync-grupo\" id=\"sync-grupo\">' +"],
     ['r1-2 · o grupo preso perde o fundo (o que rola aparece por trás da contagem)', 'padding:6px 12px;background:#fff}', 'padding:6px 12px}'],
     ['r1-2 · na organização de teste o grupo preso fica por baixo da tarja', 'body.em-teste #sync-grupo{top:var(--tarja-h,36px)}', 'body.em-teste #sync-grupo-x{top:var(--tarja-h,36px)}'],
-    ['I3 · sem sinal a faixa promete o que não é («ainda não está na planilha» sem dizer do sinal)', "'sem sinal: ' + (um ? 'vai' : 'vão') + ' quando houver')", "(um ? 'ainda não está na planilha' : 'ainda não estão na planilha'))"],
+    ['I3 · sem sinal a faixa promete o que não é (não diz que está sem rede)', "html:n || conf ? g + 'sem rede' :", "html:n || conf ? g + 'ainda não está na planilha' :"],
     ['r1-1 · a pílula dos dados nunca fica âmbar', '  return !(idade <= CADASTROS_VELHOS_H * 3600e3);', '  return false;'],
     ['r1-1 · o limite dos dados antigos vai a 8 h (7 h passa por novo)', '  return !(idade <= CADASTROS_VELHOS_H * 3600e3);', '  return !(idade <= 8 * 3600e3);'],
     ['r1-1 · a pílula âmbar não diz o que fazer', "(velhos ? ' · antigos: toque em «Sincronizar»' : '')", "''"],
-    ['r1-1 · os cadastros velhos voltam a sair sozinhos (o que o P0 de 30/11 tirou)', "  return '';   /* P0 30/11 (Tobia: «após um tempo", "  return (idade <= CADASTROS_VELHOS_H * 3600e3) ? '' : 'cadastros';   /* P0 30/11 (Tobia: «após um tempo"],
+    ['r1-1 · os cadastros velhos voltam a tirar a pessoa da tela (o que o P0 de 30/11 tirou)', "function agendarAuto(){ sincronizar_('abrir'); }", "function agendarAuto(){ if (cadIdadeMs_(orgAtual().id) > 6 * 3600e3) enviar(true); }\nfunction cadIdadeMs_(id){ var c = (ler().cadastros || {})[id]; return c ? Date.now() - new Date(c.geradoEm).getTime() : 0; }"],
     ['r1-3 · «Enviar N de …» volta a branco (o papel de quem só lê)', '<button class="grande grava lu-gap" data-enviar-fila="', '<button class="grande sec lu-gap" data-enviar-fila="'],
     ['r1-3 · «Enviar N de …» vira marinho (o papel de abrir)', '<button class="grande grava lu-gap" data-enviar-fila="', '<button class="grande lu-gap" data-enviar-fila="'],
     ['I2 · o Receber volta ao aviso sem «Tentar de novo»', "Anote no papel.', true, guardar); return; }", "Anote no papel.', true); return; }"],

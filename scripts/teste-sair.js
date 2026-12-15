@@ -14,18 +14,18 @@ const { pagina, jsDe, REPO } = require('./lib-pagina.js');
 const UNICO = 'AKfycbyw9syhEIyuaMaYT-ej95koauzv4hXlLJEyAXY6OMwL4Ba6socaChpIapRx9ekWcVve';
 const exec = dep => 'https://script.google.com/a/macros/mandusocial.org/s/' + dep + '/exec';
 const agora = () => new Date().toISOString();
-const ORGS_PORTEIRO = [{ id: 'camtaua-oficial', nome: 'Org Oficial', grupo: 'producao' }, { id: 'demo', nome: 'Demo A', grupo: 'demonstracao' }];
+const ORGS_PORTEIRO = [{ id: 'coop-exemplo', nome: 'Org Oficial', grupo: 'producao' }, { id: 'demo', nome: 'Demo A', grupo: 'demonstracao' }];
 const it = (org, estado, tok, extra) => Object.assign({ token: tok, tipo: 'receber', org, estado, quando: agora(), payload: { operador: 'Fulano', kg: 1 } }, extra || {});
 const FILA = [
-  it('camtaua-demo', 'guardado', 'a'), it('camtaua-demo', 'guardado', 'b'),
-  it('camtaua-demo', 'enviado', 'c', { codigo: 'LOTE-C', enviadoEm: agora() }),                       /* enviado e solto: pode sair */
-  it('camtaua-demo', 'enviado', 'd', { codigo: 'LOTE-D', enviadoEm: agora() }),                       /* enviado, mas o pendente `f` ainda aponta para ele */
-  it('camtaua-demo', 'recusado', 'e', { erro: 'x' }),
-  it('camtaua-demo', 'guardado', 'f', { tipo: 'abrir', payload: { operador: 'Fulano', lotes: [{ ref: 'd', kg: 2 }] } })];
-const dbCheio = () => JSON.stringify({ fila: FILA, cadastros: { 'camtaua-demo': { fuso: 'America/Sao_Paulo', familias: ['Nome de Família'] } }, operador: { 'camtaua-demo': 'Fulano' },
-  recebidas: ['camtaua-demo'], ultimaEm: agora(), cadVelho: {} });
+  it('demo-antiga-exemplo', 'guardado', 'a'), it('demo-antiga-exemplo', 'guardado', 'b'),
+  it('demo-antiga-exemplo', 'enviado', 'c', { codigo: 'LOTE-C', enviadoEm: agora() }),                       /* enviado e solto: pode sair */
+  it('demo-antiga-exemplo', 'enviado', 'd', { codigo: 'LOTE-D', enviadoEm: agora() }),                       /* enviado, mas o pendente `f` ainda aponta para ele */
+  it('demo-antiga-exemplo', 'recusado', 'e', { erro: 'x' }),
+  it('demo-antiga-exemplo', 'guardado', 'f', { tipo: 'abrir', payload: { operador: 'Fulano', lotes: [{ ref: 'd', kg: 2 }] } })];
+const dbCheio = () => JSON.stringify({ fila: FILA, cadastros: { 'demo-antiga-exemplo': { fuso: 'America/Sao_Paulo', familias: ['Nome de Família'] } }, operador: { 'demo-antiga-exemplo': 'Fulano' },
+  recebidas: ['demo-antiga-exemplo'], ultimaEm: agora(), cadVelho: {} });
 const aparelho = (extra) => Object.assign({ lu_lista_porteiro_v1: JSON.stringify({ orgs: ORGS_PORTEIRO, em: agora(), quem: 'org' }), estoque_offline_v1: dbCheio(),
-  estoque_org: 'camtaua-demo', estoque_auto_off: '1' }, extra || {});
+  estoque_org: 'demo-antiga-exemplo', estoque_auto_off: '1' }, extra || {});
 const dbDe = P => { try { return JSON.parse(P.loja['estoque_offline_v1']); } catch (e) { return null; } };
 const toks = db => ((db && db.fila) || []).map(i => i.token);
 
@@ -36,7 +36,7 @@ async function roda(indexTxt) {
   const js = jsDe(indexTxt);
   /* o modo administrador e o Galpão/Campo são marcados DEPOIS de abrir (aberta já assim, a página desenha o Painel/Início completo, que o DOM de mentira não sustenta) */
   const abre = async opc => { const P = pagina(js, Object.assign({ semLista: true }, opc)); await P.pronto(); P.loja['lu_admin_aparelho'] = '1';
-    try { const d = JSON.parse(P.loja['estoque_offline_v1']); d.modoOffline = true; d.orgOffline = 'camtaua-demo'; P.loja['estoque_offline_v1'] = JSON.stringify(d); } catch (e) {}   /* também marcado depois: o Início do Galpão/Campo precisa de DOM de verdade */
+    try { const d = JSON.parse(P.loja['estoque_offline_v1']); d.modoOffline = true; d.orgOffline = 'demo-antiga-exemplo'; P.loja['estoque_offline_v1'] = JSON.stringify(d); } catch (e) {}   /* também marcado depois: o Início do Galpão/Campo precisa de DOM de verdade */
     return P; };
   const sai = async P => { const r = P.run('sairDoAparelho()'); return (r && typeof r.then === 'function') ? await r : r; };
 
@@ -63,12 +63,12 @@ async function roda(indexTxt) {
     ok(db && Object.keys(db.cadastros).length === 0 && Object.keys(db.operador).length === 0 && !db.modoOffline && !db.orgOffline, 'b · cadastros (nomes de família), operador e modo Galpão/Campo saem');
     ok(!P.loja['lu_lista_porteiro_v1'] && !P.loja['estoque_org'] && !P.loja['lu_admin_aparelho'] && !P.loja['estoque_auto_off'], 'b · lista, última organização e modo administrador saem');
     eq('b · fica o mínimo para enviar: `{id do Registro, nome, grupo}` da organização com lançamento', JSON.parse(P.loja['lu_fila_orgs_v1'] || 'null'), [{ id: 'demo', nome: 'Demo A', grupo: 'demonstracao' }]);
-    eq('b · depois de sair a organização da fila continua à vista (sem lista nova)', [P.run('LISTA_ORIGEM'), P.run("ORGS.filter(function(o){ return o.grupo !== 'beta'; }).map(function(o){ return o.id; })")], ['fila', ['camtaua-demo']]);
+    eq('b · depois de sair a organização da fila continua à vista (sem lista nova)', [P.run('LISTA_ORIGEM'), P.run("ORGS.filter(function(o){ return o.grupo !== 'beta'; }).map(function(o){ return o.id; })")], ['fila', ['demo-antiga-exemplo']]);
     const h = String(P.run('telaGeral(ler(), "")'));
-    ok(/3 lançamentos esperando envio/.test(h) && /data-enviar-fila="camtaua-demo"/.test(h) && /continuam aqui/.test(h), 'b · a tela mostra «3 lançamentos esperando envio», o botão de enviar e o aviso de que continuam aqui');
-    P.ctx.navigator.onLine = true; P.run("enviarFila_('camtaua-demo')");
+    ok(/3 lançamentos esperando envio/.test(h) && /data-enviar-fila="demo-antiga-exemplo"/.test(h) && /continuam aqui/.test(h), 'b · a tela mostra «3 lançamentos esperando envio», o botão de enviar e o aviso de que continuam aqui');
+    P.ctx.navigator.onLine = true; P.run("enviarFila_('demo-antiga-exemplo')");
     const m = /^(.*)#f=(.*)$/.exec(P.nav[0] || ''); let pac = null; try { pac = JSON.parse(Buffer.from(m[2], 'base64url').toString('utf8')); } catch (e) {}
-    eq('b · e dá para ENVIAR depois do «Sair»: a fila vai ao `…/exec/demo` com o `org` antigo', m && [m[1], pac && pac.org, pac && pac.fila.map(f => f.token)], [exec(UNICO) + '/demo?modo=sincronizar', 'camtaua-demo', ['a', 'b', 'f']]); }
+    eq('b · e dá para ENVIAR depois do «Sair»: a fila vai ao `…/exec/demo` com o `org` antigo', m && [m[1], pac && pac.org, pac && pac.fila.map(f => f.token)], [exec(UNICO) + '/demo?modo=sincronizar', 'demo-antiga-exemplo', ['a', 'b', 'f']]); }
 
   /* c) com lançamento esperando, sem rede, CANCELA: nada muda */
   { const P = await abre({ onLine: false, loja: aparelho(), confirm: () => false });
@@ -81,7 +81,8 @@ async function roda(indexTxt) {
     ok(r === false && /Enviar agora/.test(P.confirmas[0] || '') && P.confirmas.length === 1, 'd · com sinal: a 1ª pergunta é «Enviar agora, antes de sair?»');
     const m = /^(.*)#f=(.*)$/.exec(P.nav[0] || '');
     ok(!!m && m[1] === exec(UNICO) + '/demo?modo=sincronizar', 'd · aceitou: a fila vai ao /exec da organização');
-    ok(JSON.stringify(P.loja) === antes, 'd · e NADA foi apagado (o retorno `#r=` é que marca como enviado)'); }
+    const semConta = t => t.replace(/,\\?"(envios|tentadoEm)\\?":\d+/g, '');            /* 15/12 · a ida fica anotada no lançamento (teste-conserto-r1.js · G3); o resto tem de estar igual */
+    ok(semConta(JSON.stringify(P.loja)) === semConta(antes), 'd · e NADA foi apagado (o retorno `#r=` é que marca como enviado)'); }
   { const P = await abre({ onLine: true, loja: aparelho(), confirm: (m, n) => n === 2 });   /* recusa enviar, aceita sair e manter */
     const r = await sai(P);
     ok(r === true && P.confirmas.length === 2 && /Sair e manter 3/.test(P.confirmas[1]), 'd · com sinal, recusou enviar: cai no aviso da contagem («Sair e manter 3…»)');

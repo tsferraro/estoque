@@ -234,8 +234,8 @@ function roda(indexTxt) {
     'telaB2_|rotuloOp(':               'C3 · B2: o detalhe de uma operação aberta lista o código da OPERAÇÃO (em processamento), o mesmo do Fechar: subproduto só nasce no fechamento',
     'telaFechar|rotuloOp(':            'o código é o da OPERAÇÃO aberta (em processamento): subproduto só nasce no fechamento',
     'telaFechar|(op.codigo || \'':      'o código é o da OPERAÇÃO aberta (em processamento): subproduto só nasce no fechamento',
-    'lerRetorno|it.codigos':           'guarda no item da fila o que o servidor devolveu (dado, não tela); quem o desenha é `linhaFila` (com chip)',
-    'lerRetorno|res.codigos':          'guarda no item da fila o que o servidor devolveu (dado, não tela); quem o desenha é `linhaFila` (com chip)',
+    'aplicarRetorno_|it.codigos':           'guarda no item da fila o que o servidor devolveu (dado, não tela); quem o desenha é `linhaFila` (com chip)',
+    'aplicarRetorno_|res.codigos':          'guarda no item da fila o que o servidor devolveu (dado, não tela); quem o desenha é `linhaFila` (com chip)',
     'trocarRefs|i.codigos':            'procura o código gravado para trocar a referência de um lançamento que depende de outro (dado, não tela)',
     'telaFicha|esc(codigoExibicao(':   'o código fica na linha do topo da ficha; o chip e a borda roxa estão no cabeçalho do PRODUTO da mesma ficha (afirmado acima, ficha › chip ao lado do nome)'
   };

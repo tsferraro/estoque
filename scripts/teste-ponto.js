@@ -1,4 +1,4 @@
-/* PORTÃO DA LANÇADORA · PONTO DE COLETA (H10-1093 · H10-1083 · H10-1091 · H10-1085 · C20, 11/12/2026 — demo com a Sol, CAMPPAX, 14/12).
+/* PORTÃO DA LANÇADORA · PONTO DE COLETA (H10-1093 · H10-1083 · H10-1091 · H10-1085 · C20, 11/12/2026 — demonstração de 14/12).
  *
  *   node scripts/teste-ponto.js                       (de dentro do repositório da lançadora; sai 0 se verde)
  *   node scripts/teste-ponto.js <outro-index.html>    roda sobre outro arquivo (o «antes», para ver vermelho)
@@ -181,7 +181,7 @@ async function roda(indexTxt) {
 
   /* 8 · r1 (crítica de 11/12): a régua de ligar, «outras» só por id, casa sem acento, arredondamento, filtro de cadeia, avisos velhos e ponto por organização */
   await secao('8', async () => {
-    /* G1 · a Camtauá: a comunidade é a ORIGEM; lote com `[7]` preenchido, comunidades SEM capacidade nem mínimo → o recurso não liga */
+    /* G1 · organização sem pontos: a comunidade é a ORIGEM; lote com `[7]` preenchido, comunidades SEM capacidade nem mínimo → o recurso não liga */
     const ORIGEM = () => CAD({ comunidades: [['P1', 'Água Branca'], ['P2', 'Ponto Igarapé', 0, '']], lotes: [L('REC-20261201-001', 900, 'REC', 'P1')] });
     const G = await abre({ loja: LOJA(FILA(), ORIGEM(), { pontoDoAparelho: { [ORG]: 'P1' } }) });
     let h = G.inicio();
@@ -332,8 +332,8 @@ async function roda(indexTxt) {
     const K = await abre({ loja: LOJA([], ATIVO(), { pontoDoAparelho: { [ORG]: 'P9' } }) });
     K.run("TELA = { nome:'ponto' }; render();");
     eq('10 · 1126 · o ponto JÁ escolhido no aparelho segue na grade «Ponto deste aparelho» mesmo inativo (como o app faz com o chip da família), aceso', [grade(K.html()), /class="opc on" data-ponto-aparelho="P9"/.test(K.html())], [['P9', 'P1', 'P3'], true]);
-    const V = await abre({ loja: LOJA([], CAD({ comunidades: [['P9', 'Ponto Velho', 2000, null]] })) });
-    ok(/id="link-ponto-aparelho"/.test(V.inicio()) && grade(V.receber({ comunidade: '' })).join() === 'P9', '10 · 1126 · pacote de antes (4 posições, sem `ativa`): o ponto com limite liga como hoje e aparece na grade');
+    const V = await abre({ loja: LOJA([], CAD({ comunidades: [['P9', 'Ponto Velho', 2000, null], ['P8', 'Ponto Novo', null, null]] })) });
+    ok(/id="link-ponto-aparelho"/.test(V.inicio()) && grade(V.receber({ comunidade: '' })).join() === 'P9,P8', '10 · 1126 · pacote de antes (4 posições, sem `ativa`): o ponto com limite liga como hoje e aparece na grade');
   });
   return { falhas, log };
 }

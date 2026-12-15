@@ -12,8 +12,8 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const REPO = path.resolve(__dirname, '..');
 const UNICO = 'AKfycbyw9syhEIyuaMaYT-ej95koauzv4hXlLJEyAXY6OMwL4Ba6socaChpIapRx9ekWcVve';
-const REGISTRO = ['camtaua', 'demo', 'felipe', 'rodrigo', 'camtaua-oficial'];      /* REGISTRO_ORGS_ do contrato do projeto único (COMUM-c9) */
-const ESPERADO = { 'camtaua-oficial': 'camtaua-oficial', 'camtaua-demo': 'demo', 'teste-felipe': 'felipe', 'demo-rodrigo': 'rodrigo', 'camtaua': 'camtaua' };
+const REGISTRO = ['base-antiga-exemplo', 'demo', 'felipe', 'rodrigo', 'coop-exemplo'];      /* REGISTRO_ORGS_ do contrato do projeto único (COMUM-c9) */
+const ESPERADO = { 'coop-exemplo': 'coop-exemplo', 'demo-antiga-exemplo': 'demo', 'teste-felipe': 'felipe', 'demo-rodrigo': 'rodrigo', 'base-antiga-exemplo': 'base-antiga-exemplo' };
 
 function corpo(src, nome) {
   const i = src.indexOf('function ' + nome + '('); if (i < 0) return '';
@@ -28,7 +28,7 @@ function roda(indexTxt, jsonTxt, jsonAntigoTxt) {
   const J = JSON.parse(jsonTxt), ANT = JSON.parse(jsonAntigoTxt);
   const exec = dep => 'https://script.google.com/a/macros/mandusocial.org/s/' + dep + '/exec';
 
-  const FONTE = [corpo(indexTxt, 'execDe'), corpo(indexTxt, 'juntaParam'), corpo(indexTxt, 'montarLista'), corpo(indexTxt, 'b64url'), corpo(indexTxt, 'enviar')].join('\n');
+  const FONTE = [corpo(indexTxt, 'execDe'), corpo(indexTxt, 'juntaParam'), corpo(indexTxt, 'montarLista'), corpo(indexTxt, 'b64url'), corpo(indexTxt, 'enviar'), /function pacoteDoEnvio_\(/.test(indexTxt) ? corpo(indexTxt, 'pacoteDoEnvio_') : ''].join('\n');
   function monta(json) {
     const ctx = { ORGS: [], CFG: { enderecoBase: '', execModelo: 'https://script.google.com/a/macros/mandusocial.org/s/{deployment}/exec', administradores: [] }, console };
     vm.createContext(ctx); vm.runInContext(FONTE, ctx);
@@ -53,7 +53,7 @@ function roda(indexTxt, jsonTxt, jsonAntigoTxt) {
   eq('as 5 versões usam 5 organizações DIFERENTES do registro', [...new Set(PROD.map(o => o.orgApp))].length, 5);
 
   /* o envio offline: a mesma função do arquivo, com o mundo de mentira */
-  PROD.filter(o => o.id === 'camtaua-demo' || o.id === 'camtaua-oficial').forEach(o => {
+  PROD.filter(o => o.id === 'demo-antiga-exemplo' || o.id === 'coop-exemplo').forEach(o => {
     const org = N.ORGS.find(x => x.id === o.id);
     const nav = { href: '' };
     const ctx = { orgAtual: () => org, ler: () => ({ fila: [], cadastros: {} }), navigator: { onLine: true }, location: { origin: 'https://x', pathname: '/gestao-operacional/', get href() { return nav.href; }, set href(v) { nav.href = v; } },
@@ -65,11 +65,11 @@ function roda(indexTxt, jsonTxt, jsonAntigoTxt) {
     let pac = null; try { pac = JSON.parse(Buffer.from(m[2], 'base64url').toString('utf8')); } catch (e) {}
     eq(o.id + ': o pacote leva `org` (id da lançadora) e `orgApp` (id do registro)', pac && [pac.org, pac.orgApp], [o.id, ESPERADO[o.id]]);
   });
-  const antes = A.ORGS.find(x => x.id === 'camtaua-demo');
+  const antes = A.ORGS.find(x => x.id === 'demo-antiga-exemplo');
   { const nav = { href: '' }, ctx = { orgAtual: () => antes, ler: () => ({ fila: [], cadastros: {} }), navigator: { onLine: true }, location: { origin: 'https://x', pathname: '/g/', set href(v) { nav.href = v; }, get href() { return nav.href; } },
       voltaDaFicha: () => '', FUSO_PADRAO: 'x', toast: () => {}, btoa: s => Buffer.from(s, 'binary').toString('base64'), unescape, encodeURIComponent, JSON, console };
     vm.createContext(ctx); vm.runInContext(FONTE, ctx); vm.runInContext('enviar(false)', ctx);
-    eq('arquivo ANTIGO: o envio continua `…/exec?modo=sincronizar` (como antes)', nav.href.split('#')[0], exec(ANT.organizacoes.find(x => x.id === 'camtaua-demo').deployment) + '?modo=sincronizar'); }
+    eq('arquivo ANTIGO: o envio continua `…/exec?modo=sincronizar` (como antes)', nav.href.split('#')[0], exec(ANT.organizacoes.find(x => x.id === 'demo-antiga-exemplo').deployment) + '?modo=sincronizar'); }
   return { falhas, log };
 }
 

@@ -40,6 +40,7 @@ function roda(indexTxt) {
       const depois = JSON.parse(P.run('JSON.stringify(ler().fila)'));
       ok(JSON.stringify(depois.filter(i => i.org === B)) === JSON.stringify(fila.filter(i => i.org === B)), 'K4.2 · a fila de B fica intacta (estado, marca, conteúdo)');
       /* o inverso: «tentar de novo» do item de B leva só a organização B */
+      const lB1 = linha(P, 'k4-B1');                                  /* 15/12 · antes de B ir à planilha: depois de ir e ficar sem resposta, a linha diz «a planilha ainda não confirmou» (teste-conserto-r1.js · G3) */
       const n1 = P.nav.length; P.run("tentarDeNovo_('k4-B2')");
       const u2 = P.nav[P.nav.length - 1] || '', m2 = /#f=(.*)$/.exec(u2); let pac2 = null; try { pac2 = JSON.parse(Buffer.from(m2[1], 'base64url').toString('utf8')); } catch (e) {}
       ok(P.nav.length === n1 + 1 && !!pac2 && pac2.org === B && pac2.fila.map(f => f.token).sort().join(',') === 'k4-B1,k4-B2', 'K4.2b · «tentar de novo» de B leva só a fila de B (B1 e B2) · ' + JSON.stringify(pac2 && { org: pac2.org, tokens: pac2.fila.map(f => f.token) }));
@@ -55,7 +56,6 @@ function roda(indexTxt) {
       const lA1 = linha(P, 'k4-A1');
       ok(/o Google não confirmou: toque em tentar de novo \(o que já entrou não entra duas vezes\)/.test(lA1), 'm1.1 · item com a marca: a linha diz «o Google não confirmou… tentar de novo (o que já entrou não entra duas vezes)» · «' + lA1.slice(-120) + '»');
       ok(!/ainda não está na planilha/.test(lA1) && !/não vai para a planilha/.test(lA1), 'm1.2 · item com a marca: a linha NÃO afirma «ainda não está na planilha»');
-      const lB1 = linha(P, 'k4-B1');
       ok(/guardado no aparelho · ainda não está na planilha/.test(lB1), 'm1.3 · item SEM a marca segue «guardado no aparelho · ainda não está na planilha» · «' + lB1.slice(-60) + '»');
       const lA2 = linha(P, 'k4-A2');
       ok(/recusado pela planilha: sem permissão/.test(lA2), 'm1.4 · o recusado de verdade segue «recusado pela planilha: …»');
@@ -64,7 +64,7 @@ function roda(indexTxt) {
       const aviso = (tok, aviso) => {
         const R = pagina(js, { onLine: true });
         R.ctx.__fila = [{ token: 'd-t', tipo: 'receber', org: A, estado: 'guardado', transitorio: true, aviso: 'x', quando: ontem, payload: pay(1) },
-                        { token: 'd-g', tipo: 'receber', org: A, estado: 'guardado', aviso: 'esperando a origem', quando: ontem, payload: pay(2) },
+                        { token: 'd-g', tipo: 'receber', org: A, estado: 'guardado', envios: 0, aviso: 'esperando a origem', quando: ontem, payload: pay(2) },
                         { token: 'd-r', tipo: 'receber', org: A, estado: 'recusado', erro: 'sem permissão', quando: ontem, payload: pay(3) }];
         R.run("mudar(function(d){ d.cadastros[" + JSON.stringify(A) + "] = { fuso: 'America/Sao_Paulo' }; d.fila = JSON.parse(JSON.stringify(__fila)); })");
         const btn = { dataset: { descartar: tok }, onclick: null };
@@ -91,7 +91,7 @@ function roda(indexTxt) {
     ['`tentarDeNovo_` ignora a organização do item (reenvia a organização ativa, não a do item) — m2', "  enviarFila_(it.org);\n  return true;", "  enviarFila_(orgAtual().id);\n  return true;"],
     ['`tentarDeNovo_` reenvia a fila de todas as organizações (sem filtro de organização) — m2', "  enviarFila_(it.org);\n  return true;", "  (ler().fila || []).forEach(function(x){ if (x.estado === 'guardado') enviarFila_(x.org); });\n  return true;"],
     ['a linha da fila volta a afirmar «ainda não está na planilha» no item com a marca — m1', "st = 'o Google não confirmou: toque em tentar de novo (o que já entrou não entra duas vezes)';", "st = 'ainda não está na planilha: ' + i.aviso;"],
-    ['o aviso do «descartar» volta a afirmar «não vai para a planilha» no item com a marca — m1', "itD && itD.transitorio === true ?", "false ?"],
+    ['o aviso do «descartar» volta a afirmar «não vai para a planilha» no item com a marca — m1', "filter(semCerteza_)[0];", "filter(function(){ return false; })[0];"],
     ['o botão «tentar de novo» aparece também no recusado de verdade', "((i.estado === 'guardado' && i.transitorio === true && !depRecusado) ? '<button class=\"link\" data-denovo=", "((true) ? '<button class=\"link\" data-denovo="]
   ];
   let ruim = 0;

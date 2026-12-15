@@ -28,7 +28,7 @@ const agora = () => new Date().toISOString();
 const ORG = 'org-exemplo-a', OUTRA = 'org-exemplo-b', TREINO = 'org-exemplo-treino';
 const UMA = [{ id: ORG, nome: 'Cooperativa Exemplo', grupo: 'producao' }];
 const DUAS = UMA.concat([{ id: OUTRA, nome: 'Associação Exemplo', grupo: 'producao' }]);
-const HIST = [{ id: 'camtaua', nome: 'Base antiga Exemplo', grupo: 'producao' }];   /* `HISTORICO_IDS`: a base antiga nunca é a organização do aparelho */
+const HIST = [{ id: 'base-antiga-exemplo', nome: 'Base antiga Exemplo', grupo: 'producao' }];   /* `ehHistorica_`: a base antiga nunca é a organização do aparelho */
 const SO_TREINO = [{ id: TREINO, nome: 'Cooperativa Exemplo · Teste', grupo: 'producao' }];
 const CAD = () => ({ etapas: [{ id: 'QUE', nome: 'Quebra', tipo: 'Beneficiamento', cad: [] }], ord: { REC: 1, QUE: 3 }, operadores: [['OP-1', 'Pessoa Exemplo']], lotes: [], fichas: {}, geradoEm: agora(),
   comunidades: [['C1', 'Comunidade Exemplo']], familias: [['F1', 'Família Exemplo', 'C1']], materias: [['Produto Exemplo', 'Cadeia Exemplo']] });
@@ -80,8 +80,8 @@ async function roda(indexTxt) {
     const imgs = cssPorta.match(/url\(([^)]*)\)/g) || [];
     eq('A · a cena é UMA imagem embutida (nenhum pedido novo à rede): as regras da porta só citam `data:`; a tela não traz endereço de imagem de fora', [imgs.length, imgs.every(u => /^url\("data:image\/webp;base64,[A-Za-z0-9+\/=]+"\)$/.test(u)), /\.pe-cena,\.pe-recorte\{[^}]*background-image:url\("data:image\/webp;base64,/.test(cssPorta), /<img[^>]+src="(?!data:)/.test(h), /url\(/.test(h)], [1, true, true, false, false]);
     eq('A · a barra diz o app e a organização; a pergunta é a do desenho', [/<p class="pe-quem"><strong>Operação<\/strong><span id="esc-nome">Cooperativa Exemplo<\/span><\/p>/.test(h), /<h1 id="esc-pergunta">Por onde você entra hoje\?<\/h1>/.test(h), /id="esc-sub">Operação é o estoque e a produção da Cooperativa Exemplo\. Tem duas portas\.</.test(h)], [true, true, true]);
-    eq('A · r1 · a preposição concorda com o nome («da Cooperativa…», «do Instituto…»; nome próprio fica com «de»)', ['Cooperativa Exemplo', 'Associação Exemplo', 'Rede Exemplo', 'Instituto Exemplo', 'Camtauá', 'COOPEXEMPLO'].map(n => P.run('deOrg_(' + JSON.stringify(n) + ')')),
-      ['da Cooperativa Exemplo', 'da Associação Exemplo', 'da Rede Exemplo', 'do Instituto Exemplo', 'de Camtauá', 'de COOPEXEMPLO']);
+    eq('A · r1 · a preposição concorda com o nome («da Cooperativa…», «do Instituto…»; nome próprio fica com «de»)', ['Cooperativa Exemplo', 'Associação Exemplo', 'Rede Exemplo', 'Instituto Exemplo', 'Aninga', 'COOPEXEMPLO'].map(n => P.run('deOrg_(' + JSON.stringify(n) + ')')),
+      ['da Cooperativa Exemplo', 'da Associação Exemplo', 'da Rede Exemplo', 'do Instituto Exemplo', 'de Aninga', 'de COOPEXEMPLO']);
     const hub = /<a class="pe-barra-bt" id="link-hub" href="([^"]*)">[\s\S]*?<span>Portal Mandū<\/span><\/a>/.exec(h) || [];
     eq('A · «Portal Mandū» na barra, UM link só, para o `/portal/` (com a barra final) da organização; a palavra «Hub» não aparece na tela', [(h.match(/id="link-hub"/g) || []).length, /^https:\/\/mandu-apps\.lp\.agentesamanda\.com\/portal\/\?org=org-exemplo-a&amp;hub=1$/.test(hub[1] || ''), hub[1] === String(P.run('esc(linkHub(achaOrg(TELA.org)))')), /\bHub\b/i.test(vis(h)), h.indexOf('id="link-hub"') < h.indexOf('id="esc-pergunta"')], [1, true, true, false, true]);
     /* fundos trocados, medidos no CSS declarado */

@@ -60,7 +60,7 @@ async function roda(indexTxt) {
     /* Mesa r5 (I3 + G4, 30/11/2026): a contagem saiu de dentro do botão (era a etiqueta `.sync-n`) e foi para a faixa de estado, acima dele; «retrato de» virou «dados de» */
     eq('1 · o rótulo é só o verbo, sem a contagem e sem a hora (Mesa r5): 1 guardado · 2 guardados · nada guardado', [comSinal.texto, dois.texto, limpo.texto], ['Sincronizar', 'Sincronizar', 'Sincronizar']);
     const faixa = h => vis((/<p class="[^"]*" id="sync-estado" role="status">([\s\S]*?)<\/p>/.exec(h) || ['', ''])[1]);
-    eq('1 · a contagem está na faixa de estado, fora do botão (Mesa r5; não há mais `.sync-n`)', [faixa((await abre({ onLine: true })).inicio()), /sync-n/.test(comSinal.dentro), /sync-n/.test(css)], ['1 guardado · ainda não está na planilha', false, false]);
+    eq('1 · a contagem está na faixa de estado, fora do botão (Mesa r5; não há mais `.sync-n`)', [faixa((await abre({ onLine: true })).inicio()), /sync-n/.test(comSinal.dentro), /sync-n/.test(css)], ['1 guardado · sincronizando…', false, false]);
     eq('1 · a hora dos dados aparece UMA vez no topo do Início (na pílula «dados de», Mesa r5), não no botão', [/dados de|retrato de|\d\d:\d\d/.test(comSinal.texto), (vis(h0.split('id="chips-cadeia"')[0]).match(/dados de/g) || []).length, /retrato de/.test(vis(h0))], [false, 1, false]);
     eq('1 · a classe diz o estado: guardado com sinal · guardado sem sinal · nada com sinal · nada sem sinal', [comSinal.classe, semSinal.classe, limpo.classe, limpoSem.classe], ['sync pend', 'sync pend sem-sinal', 'sync', 'sync sem-sinal']);
     const base = regra(css, '.sync'), pend = regra(css, '.sync.pend'), sem = regra(css, '.sync.sem-sinal'), ico = regra(css, '.sync::before'), etq = regra(css, '.sync-n');
@@ -97,7 +97,7 @@ async function roda(indexTxt) {
 
   /* 3 · piso de toque de 44 px no celular (o CSS que vale fora do `@media` do tablet) */
   await secao('3', async () => {
-    const base = semMedia(css), ALVOS = [['.chip', 'filtros de cadeia'], ['.bt', '«Estoque por etapa»'], ['.faixa-auto button', '«Cancelar» do envio automático'], ['.link', '«‹ voltar», «descartar»'], ['.lu-linkpeq', 'links do rodapé']];
+    const base = semMedia(css), ALVOS = [['.chip', 'filtros de cadeia'], ['.bt', '«Estoque por etapa»'], ['.feito button', '«Lançar outro»'], ['.link', '«‹ voltar», «descartar»'], ['.lu-linkpeq', 'links do rodapé']];
     const med = ALVOS.map(a => [a[1], piso(base, a[0])]);
     ok(med.every(m => m[1] >= 44), '3 · alvo de toque ≥ 44 px no celular: ' + med.map(m => m[0] + ' ' + m[1] + ' px').join(' · '));
     const h = (await abre({ onLine: true })).inicio();
@@ -142,7 +142,7 @@ async function roda(indexTxt) {
     ['sem sinal o botão segue cheio', "(navigator.onLine ? '' : ' sem-sinal') + '\" id=\"btn-enviar\">Sincronizar</button>'", "'' + '\" id=\"btn-enviar\">Sincronizar</button>'"],
     ['a hora volta para dentro do botão', "'\" id=\"btn-enviar\">Sincronizar</button>'", "'\" id=\"btn-enviar\">Sincronizar · dados de ' + esc(ret) + '</button>'"],
     ['a contagem volta para dentro do rótulo (Mesa r5: ela mora na faixa de estado)', "'\" id=\"btn-enviar\">Sincronizar</button>'", "'\" id=\"btn-enviar\">Sincronizar' + (pend.length ? ' · ' + pend.length + (pend.length === 1 ? ' guardado' : ' guardados') : '') + '</button>'"],
-    ['a contagem some da faixa de estado', "'<b>' + n + (um ? ' guardado' : ' guardados') + '</b> · '", "''"],
+    ['a contagem some da faixa de estado', "'<b>' + n + (n === 1 ? ' guardado' : ' guardados') + '</b> · '", "''"],
     ['o rótulo volta a quebrar em 2 linhas', 'line-height:1.25;text-align:center;white-space:nowrap}', 'line-height:1.25;text-align:center}'],
     ['o ícone some', '.sync::before{content:"";', '.sync-x::before{content:"";'],
     ['a volta do envio manda tocar em «Atualizar cadastros»', "' · cadastros NÃO atualizados — toque em «Sincronizar»'", "' · cadastros NÃO atualizados — toque em «Atualizar cadastros»'"],
@@ -150,7 +150,7 @@ async function roda(indexTxt) {
     ['o «Fechar» sem operação manda tocar em «Atualizar cadastros»', 'volte e toque em «Sincronizar», com sinal, para ela aparecer aqui.', 'toque em «Atualizar cadastros», com sinal, para ela aparecer aqui.'],
     ['«1 lançamento… continua aqui e vão»', "(guardados === 1 ? 'continua aqui e vai' : 'continuam aqui e vão')", "(guardados === 1 ? 'continua aqui e vão' : 'continuam aqui e vão')"],
     ['o filtro volta a 25 px no celular', 'padding:0 16px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;background:#fff;color:var(--navy);flex:none}', 'padding:5px 11px;white-space:nowrap;background:#fff;color:var(--navy);flex:none}'],
-    ['os botões pequenos voltam para dentro do tablet', '  .bt,.tudo,.faixa-auto button{min-height:44px}', '  @media (min-width:768px){ .bt,.tudo,.faixa-auto button{min-height:44px} }'],
+    ['os botões pequenos voltam para dentro do tablet', '  .bt,.tudo{min-height:44px}', '  @media (min-width:768px){ .bt,.tudo{min-height:44px} }'],
     ['o «‹ voltar» volta a 25 px', 'padding:4px 0;font-size:13px;min-height:44px;display:inline-flex;align-items:center}', 'padding:4px 0;font-size:13px}'],
     ['os links do rodapé voltam a 37 px', 'font-size:14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}', 'font-size:14px;cursor:pointer}'],
     ['os links do rodapé voltam a encostar', '.lu-centro + .lu-centro{margin-top:12px}', '.lu-centro + .lu-centro{margin-top:5px}'],

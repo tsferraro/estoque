@@ -118,7 +118,7 @@ const M = [
   ['girar o aparelho deixa de re-desenhar', ['function b2Resize_(){', 'function b2Resize_(){ return;']],
   ['o selo da etapa Lançamentos ignora o recusado', ["(rec.length ? '<span class=\"b2-badge rec\">'", "(false ? '<span class=\"b2-badge rec\">'"]],
   ['o selo do recusado perde a cor de erro', ['class="b2-badge rec"', 'class="b2-badge"']],
-  ['com recusado o tablet volta a abrir na 1ª etapa', ["B2.sel = rec.length ? 'fila' : chaves[0];", "B2.sel = chaves[0];"]],
+  ['com recusado o tablet volta a abrir na 1ª etapa', ["B2.sel = rec.length || conf ? 'fila' : chaves[0];", "B2.sel = chaves[0];"]],
   ['a abertura em Lançamentos vale sempre (prende o operador)', ["if (chaves.indexOf(B2.sel) < 0) {", "if (rec.length || chaves.indexOf(B2.sel) < 0) {"]],
   ['o Sincronizar some do tablet', ['" id="btn-enviar">Sincronizar', '" id="btn-x">Sincronizar']],
   ['o «descartar» some da linha da fila', ['<button class="link" data-descartar="', '<button class="link" data-xx="']]

@@ -3,8 +3,8 @@
  *   node scripts/teste-renovar-lista.js                       (de dentro do repositório da lançadora; sai 0 se verde)
  *   node scripts/teste-renovar-lista.js <outro-index.html>    roda sobre outro arquivo (o «antes», para ver vermelho)
  *
- * Desde o B1 (18/11) a lista que o Porteiro entrega vale até «Sair». Quem a recebeu ANTES de uma organização nascer (a Camtauá Oficial, `camtaua-coop`, 25/11)
- * abria o link `?org=camtaua-coop` e via «Organização não encontrada» — o Tobia e as 9 pessoas da `camtaua-oficial`. Regra nova:
+ * Desde o B1 (18/11) a lista que o Porteiro entrega vale até «Sair». Quem a recebeu ANTES de uma organização nascer (`coop-nova`, 25/11)
+ * abria o link `?org=coop-nova` e via «Organização não encontrada» — o Tobia e as 9 pessoas da `coop-exemplo`. Regra nova:
  *   1 · `?org=` que a lista guardada não tem, COM sinal → a aba vai ao Porteiro UMA vez para renovar a lista, guardando a intenção (`org` e `lote`);
  *   2 · a volta com a lista nova que TEM a organização → abre a organização, sem ir de novo ao Porteiro;
  *   3 · a volta com a lista nova que NÃO tem → «Organização não encontrada», e não vai de novo (sem laço);
@@ -90,8 +90,8 @@ async function roda(indexTxt) {
   { const v = volta(VELHA, { org: 'org-teste-nova', lote: '' }, false);
     const P = await abre(Object.assign({ onLine: true }, v));
     ok(/sub-aviso-porteiro/.test(tela(P)) && /Não consegui confirmar a sua conta/.test(tela(P)), 'r1 (L3) · a volta que não confirmou a conta diz o porquê na tela do link'); }
-  { const P = await abre({ onLine: true, search: '?org=camtaua&lote=REC-20250101-001', loja: guardada() });
-    eq('r1 (L6) · QR da base antiga (`camtaua`): não vai ao Google', P.nav.filter(aoPorteiro).length, 0); }
+  { const P = await abre({ onLine: true, search: '?org=base-antiga-exemplo&lote=REC-20250101-001', loja: guardada() });
+    eq('r1 (L6) · QR da base antiga (`base-antiga-exemplo`): não vai ao Google', P.nav.filter(aoPorteiro).length, 0); }
   { const P = await abre({ onLine: true, search: '', loja: guardada() });
     P.run("history.pushState(null, '', '/gestao-operacional/?org=org-teste-nova'); iniciarTela(); render();");
     eq('r1 (L7) · rota refeita depois da carga (o «Voltar» interno): não vai ao Google sem gesto', P.nav.filter(aoPorteiro).length, 0); }
@@ -111,7 +111,7 @@ async function roda(indexTxt) {
     ['renova também sem sinal', "if (!navigator.onLine) return false;   /* H10-1021 */", ''],
     ['o «Voltar» do cache fica preso no «Conferindo…»', 'if (TELA.renovando) { delete TELA.renovando; render(); return; }', ''],
     ['a ficha do QR cobre a renovação', 'if (!renovando) abrirDoEndereco(); }', 'abrirDoEndereco(); }'],
-    ['a base antiga também vai ao Google', "if (HISTORICO_IDS.indexOf(String(org).trim().toLowerCase()) >= 0) return false;", ''],
+    ['a base antiga também vai ao Google', "if (ehHistorica_(org)) return false;", ''],
     ['renova também no «Voltar» interno', "LISTA_ORIGEM !== 'aparelho' || !PRIMEIRA_ROTA) return false;", "LISTA_ORIGEM !== 'aparelho') return false;"],
     ['o erro duro volta para toda lista guardada', "var naoAchou = LISTA_ORIGEM === 'aparelho' && VOLTOU_DO_PORTEIRO && !AVISO_PORTEIRO;", "var naoAchou = LISTA_ORIGEM === 'aparelho';"]
   ];

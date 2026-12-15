@@ -31,7 +31,7 @@ function roda(indexTxt) {
   const loja = {};
   const stor = { getItem: k => (k in loja ? loja[k] : null), setItem: (k, v) => { loja[k] = String(v); }, removeItem: k => { delete loja[k]; } };
   const doc = { getElementById: el, querySelector: () => mk('q'), querySelectorAll: () => [], createElement: () => mk('c'), addEventListener() {}, body: mk('body'), documentElement: mk('html'), head: mk('head'), referrer: '', title: '' };
-  const ctx = { console: { log() {}, error() {}, warn() {} }, document: doc, localStorage: stor, sessionStorage: stor,
+  const ctx = { console: { log() {}, error() {}, warn() {} }, document: doc, localStorage: stor, sessionStorage: stor, crypto: { randomUUID: () => 'aba-teste' },
     navigator: { onLine: true, userAgent: 'node', serviceWorker: undefined }, location: { href: 'https://x/gestao-operacional/', search: '', pathname: '/gestao-operacional/', hash: '', origin: 'https://x' },
     history: { replaceState() {}, pushState() {} }, matchMedia: () => ({ matches: false, addEventListener() {} }), fetch: () => Promise.reject(new Error('sem rede no teste')),
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 0,
@@ -51,7 +51,7 @@ function roda(indexTxt) {
   ok(/data-lote="1SUB-20261019-001"/.test(h) && /value="1SUB-20261019-001"/.test(h) && /href="\?lote=1SUB-20261019-001"/.test(h), '...e deixa a chave em `data-lote`, `value` e `href` (o que a máquina lê)');
 
   /* 2 · a ficha do lote (a tela que o Tobia viu) */
-  run("TELA = { nome: 'ficha', org: 'camtaua-demo', lote: '1SUB-20261019-001', via: 'link' }; render();");
+  run("TELA = { nome: 'ficha', org: 'demo-antiga-exemplo', lote: '1SUB-20261019-001', via: 'link' }; render();");
   const app = els.app ? els.app.innerHTML : '';
   ok(app.length > 0, 'a ficha foi desenhada em #app (' + app.length + ' caracteres)');
   const visivel = app.replace(/<[^>]*>/g, ' ');
@@ -63,12 +63,11 @@ function roda(indexTxt) {
   /* 3 · toast e faixas */
   run("toast('gravado · 1SUB-20261019-001')");
   eq('o `toast` passa pela troca', els.toast.textContent, 'gravado · SUB-20261019-001');
-  run("AUTO.motivo = 'x'; AUTO.msg = 'o lote 1SUB-20261019-001 entrou'; 0");
-  ok(/function faixaAutoHtml/.test(indexTxt) && /slot\.innerHTML = textoVisivel_\(faixaAutoHtml\(\)\)/.test(indexTxt), 'a faixa do envio automático passa pela troca (varredura do texto)');
+  ok(/p\.innerHTML = textoVisivel_\(/.test(indexTxt) && /m\.innerHTML = textoVisivel_\(e\.html\)/.test(indexTxt), 'a linha do estado do envio passa pela troca (varredura do texto)');
   ok(/sl\.innerHTML = linhas\.length \? textoVisivel_\(balancoAbrirHtml/.test(indexTxt) && /sl\.innerHTML = \(saiu > 0[^;]*textoVisivel_\(balancoFecharHtml/.test(indexTxt), 'e as duas faixas de balanço (Abrir e Fechar) também');
 
   /* 4 · nada escapa */
-  const rt = indexTxt.slice(indexTxt.indexOf('function render(){'));
+  const rt = indexTxt.slice(indexTxt.indexOf('function pintarTela_(){'));
   const corpo = rt.slice(0, rt.indexOf('\n}\n'));
   const sitios = corpo.match(/app\.innerHTML = [^;]+;/g) || [];
   ok(sitios.length >= 12, 'o `render` tem ' + sitios.length + ' pontos de saída em #app');

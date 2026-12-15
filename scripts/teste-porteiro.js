@@ -22,7 +22,7 @@ const hex = c => c.repeat(32);
 const agora = () => new Date().toISOString();
 const faz = ms => new Date(Date.now() - ms).toISOString();
 const ORGS_PORTEIRO = [
-  { id: 'camtaua-oficial', nome: 'Org Oficial', grupo: 'producao' }, { id: 'demo', nome: 'Demo A', grupo: 'demonstracao' },
+  { id: 'coop-exemplo', nome: 'Org Oficial', grupo: 'producao' }, { id: 'demo', nome: 'Demo A', grupo: 'demonstracao' },
   { id: 'felipe', nome: 'Demo B', grupo: 'demonstracao' }, { id: 'rodrigo', nome: 'Demo C', grupo: 'demonstracao' }];
 const hashDe = (orgs, v) => '#hub=' + encodeURIComponent(JSON.stringify({ v: v === undefined ? 1 : v, orgs }));
 const dbCom = fila => JSON.stringify({ fila, cadastros: {}, operador: {} });
@@ -68,14 +68,14 @@ async function roda(indexTxt) {
 
   /* 2 · a volta */
   { const P = await abre(voltaDe(hex('a'), 'org', null, { loja: { lu_state_v1: JSON.stringify({ s: hex('a'), em: agora() }), lu_intencao_v1: JSON.stringify({ org: 'felipe', lote: 'ABC-1' }) } }));
-    eq('2 · volta certa: a lista monta (ids da lançadora; os 3 demos com o id antigo) + a Beta fixa', ids(P), ['camtaua-oficial', 'camtaua-demo', 'teste-felipe', 'demo-rodrigo', 'beta']);
+    eq('2 · volta certa: a lista monta (ids da lançadora; a 1ª demo, sem nada guardado dela, com o id do Registro) + a Beta fixa', ids(P), ['coop-exemplo', 'demo', 'teste-felipe', 'demo-rodrigo', 'beta']);
     const L = lista(P);
     ok(L && L.orgs.length === 4 && Math.abs(Date.now() - Date.parse(L.em)) < 5000, '2 · a lista fica guardada com a hora (só id, nome e grupo do Porteiro)');
     ok(!P.loja['lu_state_v1'] && !P.loja['lu_intencao_v1'], '2 · o `state` e a intenção são de uso único (apagados)');
     const ult = P.hist[P.hist.length - 1] || '';
     eq('2 · o endereço é limpo (sem `via`, `quem`, `state`, `#hub`) e a intenção do QR volta', ult, '/gestao-operacional/?org=felipe&lote=ABC-1');
     eq('2 · origem da lista', P.run('LISTA_ORIGEM'), 'aparelho');
-    eq('2 · o endereço do app: projeto único em `/<id do Registro>`', P.run("achaOrg('camtaua-demo').url"), exec(UNICO) + '/demo'); }
+    eq('2 · o endereço do app: projeto único em `/<id do Registro>`', P.run("achaOrg('demo-antiga-exemplo').url"), exec(UNICO) + '/demo'); }
   { const P = await abre(voltaDe(hex('b'), 'org'));
     ok(!lista(P) && naoBeta(P).length === 0 && !P.loja['lu_state_v1'], '2 · `state` forjado (diferente do guardado): nada é gravado e o `state` é descartado');
     ok(/confirmar a sua conta/.test(String(P.run('AVISO_PORTEIRO'))), '2 · e a tela diz por quê'); }
@@ -101,8 +101,8 @@ async function roda(indexTxt) {
     eq('3 · 25 h, SEM rede: a lista continua valendo (B1: não vence mais)', [P.run('LISTA_ORIGEM'), naoBeta(P).length], ['aparelho', 4]);
     const h = String(P.run('telaGeral(ler(), "")'));
     ok(!/venceu|vencida/i.test(h) && /sel-geral/.test(h), '3 · e a tela não fala em lista vencida: mostra o seletor'); }
-  { const P = await abre({ onLine: false, loja: { lu_fila_orgs_v1: JSON.stringify([{ id: 'demo', nome: 'Demo A', grupo: 'demonstracao' }, { id: 'felipe', nome: 'Demo B', grupo: 'demonstracao' }]), estoque_offline_v1: dbCom([item('camtaua-demo', 'guardado')]) } });
-    eq('3 · SEM lista (depois do «Sair») COM lançamento esperando envio: só a organização desse lançamento continua à vista', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['fila', ['camtaua-demo']]); }
+  { const P = await abre({ onLine: false, loja: { lu_fila_orgs_v1: JSON.stringify([{ id: 'demo', nome: 'Demo A', grupo: 'demonstracao' }, { id: 'felipe', nome: 'Demo B', grupo: 'demonstracao' }]), estoque_offline_v1: dbCom([item('demo-antiga-exemplo', 'guardado')]) } });
+    eq('3 · SEM lista (depois do «Sair») COM lançamento esperando envio: só a organização desse lançamento continua à vista', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['fila', ['demo-antiga-exemplo']]); }
   { const P = await abre({ onLine: false });
     const h = String(P.run('telaGeral(ler(), "")'));
     eq('3 · sem lista nenhuma: origem «nenhuma», zero organizações, mensagem clara com o gesto «Entrar»', [P.run('LISTA_ORIGEM'), naoBeta(P).length, /Entre com a sua conta Google/.test(h) && !/sel-geral/.test(h)], ['nenhuma', 0, true]);
@@ -112,13 +112,13 @@ async function roda(indexTxt) {
     ok(!P.pedidos.some(u => /organiza/i.test(u)), '3 · a página não pede lista a nenhum arquivo'); }
 
   /* 4 · alias dos 3 demos: a fila antiga não some */
-  { const fila = [item('camtaua-demo', 'guardado', 'tok-demo'), item('teste-felipe', 'guardado', 'tok-fel')];
+  { const fila = [item('demo-antiga-exemplo', 'guardado', 'tok-demo'), item('teste-felipe', 'guardado', 'tok-fel')];
     const P = await abre({ onLine: true, loja: guardada(ORGS_PORTEIRO, 1 * H, { estoque_offline_v1: dbCom(fila) }) });
-    eq('4 · `demo` (Registro) e o id antigo `camtaua-demo` são a mesma organização', P.run("[achaOrg('demo').id, achaOrg('camtaua-demo').orgApp, achaOrg('demo-tobia').id]"), ['camtaua-demo', 'demo', 'camtaua-demo']);
-    P.run("mudar(function(d){ d.orgOffline = 'camtaua-demo'; })");
+    eq('4 · `demo` (Registro) e o id antigo `demo-antiga-exemplo` são a mesma organização', P.run("[achaOrg('demo').id, achaOrg('demo-antiga-exemplo').orgApp, achaOrg('demo-tobia').id]"), ['demo-antiga-exemplo', 'demo', 'demo-antiga-exemplo']);
+    P.run("mudar(function(d){ d.orgOffline = 'demo-antiga-exemplo'; })");
     P.run('enviar(false)');
     const m = /^(.*)#f=(.*)$/.exec(P.nav[0] || ''); let pac = null; try { pac = JSON.parse(Buffer.from(m[2], 'base64url').toString('utf8')); } catch (e) {}
-    eq('4 · o envio leva a fila antiga da demo ao `…/exec/demo` com o `org` antigo', m && [m[1], pac && pac.org, pac && pac.orgApp, pac && pac.fila.map(f => f.token)], [exec(UNICO) + '/demo?modo=sincronizar', 'camtaua-demo', 'demo', ['tok-demo']]); }
+    eq('4 · o envio leva a fila antiga da demo ao `…/exec/demo` com o `org` antigo', m && [m[1], pac && pac.org, pac && pac.orgApp, pac && pac.fila.map(f => f.token)], [exec(UNICO) + '/demo?modo=sincronizar', 'demo-antiga-exemplo', 'demo', ['tok-demo']]); }
 
   /* 5 · recusa não apaga; cópia antiga vira provisória */
   { const P = await abre(voltaDe(hex('a'), 'recusa', [], { loja: Object.assign(guardada(ORGS_PORTEIRO, 2 * H), { lu_state_v1: JSON.stringify({ s: hex('a'), em: agora() }) }) }));
@@ -126,9 +126,9 @@ async function roda(indexTxt) {
     ok(/recus|não.*organiza|conta/i.test(String(P.run('AVISO_PORTEIRO'))), '5 · e a tela explica o aviso'); }
   { const P = await abre(voltaDe(hex('a'), 'vazio', [], { loja: Object.assign(guardada(ORGS_PORTEIRO, 2 * H), { lu_state_v1: JSON.stringify({ s: hex('a'), em: agora() }) }) }));
     eq('5 · `quem=vazio`: idem', lista(P) && lista(P).orgs.length, 4); }
-  { const velho = JSON.stringify({ organizacoes: [{ id: 'camtaua-demo', orgApp: 'demo', nome: 'x', grupo: 'testes', ambiente: 'demonstracao', deploymentUnico: UNICO, listada: true }, { id: 'camtaua-oficial', orgApp: 'camtaua-oficial', nome: 'y', grupo: 'organizacoes', ambiente: 'producao', deploymentUnico: UNICO, listada: true }] });
-    const P = await abre({ onLine: false, loja: { lu_organizacoes_v1: velho, estoque_offline_v1: dbCom([item('camtaua-demo', 'guardado')]) } });
-    eq('5 · cópia antiga do aparelho (sem lista nova): vira provisória SÓ da fila', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['fila', ['camtaua-demo']]);
+  { const velho = JSON.stringify({ organizacoes: [{ id: 'demo-antiga-exemplo', orgApp: 'demo', nome: 'x', grupo: 'testes', ambiente: 'demonstracao', deploymentUnico: UNICO, listada: true }, { id: 'coop-exemplo', orgApp: 'coop-exemplo', nome: 'y', grupo: 'organizacoes', ambiente: 'producao', deploymentUnico: UNICO, listada: true }] });
+    const P = await abre({ onLine: false, loja: { lu_organizacoes_v1: velho, estoque_offline_v1: dbCom([item('demo-antiga-exemplo', 'guardado')]) } });
+    eq('5 · cópia antiga do aparelho (sem lista nova): vira provisória SÓ da fila', [P.run('LISTA_ORIGEM'), naoBeta(P)], ['fila', ['demo-antiga-exemplo']]);
     const Q = await abre(voltaDe(hex('a'), 'org', null, { loja: { lu_organizacoes_v1: velho, lu_state_v1: JSON.stringify({ s: hex('a'), em: agora() }) } }));
     ok(!Q.loja['lu_organizacoes_v1'] && !!lista(Q), '5 · quando a lista do Porteiro chega, a cópia antiga é apagada'); }
 
@@ -152,7 +152,7 @@ async function roda(indexTxt) {
     ['a volta aceita qualquer `state` (sem conferir o guardado)', "paramDaUrl(location.search, 'state') === st.s", "true"],
     ['a lista volta a vencer em 24 h (a trava que parou a reunião de 13/11)', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length); }', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length) && idadeMs_(g.em) < 24 * 3600e3; }'],
     ['sem lista, o aparelho inventa as organizações da cópia antiga (mostra o que não tem lançamento esperando)', 'montarDoPorteiro_(base, idsComFila_());', 'montarDoPorteiro_(base);'],
-    ['os 3 demos perdem o alias (a fila antiga some)', 'var al = ALIAS_REGISTRO[p.id], id = al ? al.id : p.id;', 'var al = null, id = p.id;'],
+    ['os 3 demos perdem o alias (a fila antiga some)', 'var al = ALIAS_REGISTRO[p.id], hist', 'var al = null, hist'],
     ['o `#hub` deixa de cortar em 200', '.slice(0, 200)', ''],
     ['H10-1066 · o `?equipe=1` deixa de escolher a forma longa', "paramDaUrl(location.search, 'equipe') === '1' || ", ''],
     ['H10-1066 · a lista da equipe deixa de escolher a forma longa', " || !!(g && g.quem === 'equipe')", ''],

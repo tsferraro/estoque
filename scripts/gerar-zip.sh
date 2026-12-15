@@ -35,6 +35,9 @@ for i in $ICONES; do
   cp "$FONTE_ICONES/$i" "$PASTA/$i"
 done
 
+# H10-1190 · o pacote é público: com nome de organização real, ou sem a lista que confere (ela mora FORA deste repositório), não sai
+node "$AQUI/confere-nomes.js" "$PASTA" || { echo "🔴 pacote recusado"; exit 1; }
+
 # o sw.js não pode pedir arquivo que não está na pasta (o addAll é atômico: a instalação do offline falharia em silêncio)
 node -e '
   const fs = require("fs"), path = require("path"), dir = process.argv[1];

@@ -245,7 +245,7 @@ async function roda(indexTxt) {
     ['a volta à escolha some do topo do Início', "(querEscolha_(org0) ? '<p class=\"lu-aviso\" id=\"p-volta-escolha\"", "(false ? '<p class=\"lu-aviso\" id=\"p-volta-escolha\""],
     ['a Beta passa a ter a pergunta', "!o.pendente && o.ambiente !== 'beta'); }", "!o.pendente); }"],
     ['«Sair deste aparelho» não esquece o modo', " lsDel_(CH_MODO); sess(CH_MODO, null);\n", "\n"],
-    ['a tarja ignora o nome («Camtauá · Teste» em produção fica sem tarja)', "  return o.ambiente !== 'producao' || [o.nome, o.nomeCoop, o.nomeAdm]", "  return o.ambiente !== 'producao' && [o.nome, o.nomeCoop, o.nomeAdm]"],
+    ['a tarja ignora o nome («Exemplo · Teste» em produção fica sem tarja)', "  return o.ambiente !== 'producao' || [o.nome, o.nomeCoop, o.nomeAdm]", "  return o.ambiente !== 'producao' && [o.nome, o.nomeCoop, o.nomeAdm]"],
     ['a tarja só olha o nome (demonstração fica sem tarja)', "  return o.ambiente !== 'producao' || [o.nome, o.nomeCoop, o.nomeAdm]", "  return [o.nome, o.nomeCoop, o.nomeAdm]"],
     ['a tarja aparece na Beta', "  if (!o || o.ambiente === 'beta') return false;", "  if (!o) return false;"],
     ['a tarja some dos formulários', "  if (n === 'inicio' && paramDaUrl(location.search, 'lista')) return null;\n  return orgAtual();", "  if (n === 'inicio' && paramDaUrl(location.search, 'lista')) return null;\n  return n === 'inicio' ? orgAtual() : null;"],

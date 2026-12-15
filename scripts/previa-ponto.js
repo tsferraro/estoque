@@ -33,7 +33,7 @@ const loja = extra => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: [{ id: ORG
 const lojaSem = () => ({ lu_lista_porteiro_v1: JSON.stringify({ orgs: [{ id: ORG, nome: 'Cooperativa Exemplo', grupo: 'producao' }], em: hoje, quem: 'org' }),
   estoque_offline_v1: JSON.stringify({ fila: [], cadastros: { [ORG]: CAD_SEM }, operador: { [ORG]: 'OP-1' }, orgOffline: ORG, recebidas: [ORG], pontoDoAparelho: { [ORG]: 'C1' } }) });
 const TRAVA = "enviar = function(){}; irAoPorteiro = function(){}; abrirAppCompleto_ = function(){};";
-const SEM_AUTO = 'pararAuto(true); agendarAuto = function(){}; ';
+const SEM_AUTO = 'agendarAuto = function(){}; ';
 const ESTADOS = {
   'receber-ponto':    { loja: loja(), depois: SEM_AUTO + "TELA = { nome:'receber', form:{ itens:[], busca:'', comunidade:'P1', produto:'Fruto Exemplo', obs:'' } }; render();", espera: 'mora em' },
   'inicio-ponto':     { loja: loja({ pontoDoAparelho: { [ORG]: 'P1' } }), depois: SEM_AUTO + "TELA = { nome:'inicio', form:null }; render();", espera: 'Receber em Ponto Rio Azul' },

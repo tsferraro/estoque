@@ -5,7 +5,7 @@
  * Espelha o SGO (`hubDestino_`): a EQUIPE Mandū (o critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre o Hub na visão da equipe, `…/portal/?equipe=1&hub=1`;
  * o cooperado comum abre a visão da organização dele, `…/portal/?org=<orgApp>&hub=1` (sem `orgApp`, `?hub=1`: nunca a organização errada). O Hub é fixo, com a barra final.
  *   1 · o Início do Galpão/Campo tem o link «Portal Mandū» (`#link-hub`), na mesma aba;
- *   2 · aparelho comum → `?org=camtaua-oficial&hub=1`, sem `equipe=1`;
+ *   2 · aparelho comum → `?org=coop-exemplo&hub=1`, sem `equipe=1`;
  *   3 · equipe (modo administrador) → `?equipe=1&hub=1`, sem `org=`;
  *   4 · organização sem id no app (Beta, sem `orgApp`) e comum → `?hub=1`;
  *   5 · o destino é sempre o Hub da Mandū com a barra final (nunca outro host). */
@@ -24,10 +24,10 @@ function roda(indexTxt) {
     return P.el('app').innerHTML;
   };
   const href = h => { const m = /<a [^>]*id="link-hub"[^>]*>/.exec(h); const n = m && /href="([^"]*)"/.exec(m[0]); return n ? n[1].replace(/&amp;/g, '&') : null; };
-  const com = inicio('camtaua-oficial', false), eqp = inicio('camtaua-oficial', true), bet = inicio('beta', false);
+  const com = inicio('coop-exemplo', false), eqp = inicio('coop-exemplo', true), bet = inicio('beta', false);
   ok(/<a [^>]*id="link-hub"[^>]*>[^<]*Portal Mandū/.test(com), '1 · o Início do Galpão/Campo tem o link «Portal Mandū» (`#link-hub`)');
   ok(!/target=/.test((/<a [^>]*id="link-hub"[^>]*>/.exec(com) || [''])[0]), '1 · o link abre na mesma aba (sem `target`)');
-  eq('2 · cooperado comum → Hub da organização dele', href(com), HUB + '?org=camtaua-oficial&hub=1');
+  eq('2 · cooperado comum → Hub da organização dele', href(com), HUB + '?org=coop-exemplo&hub=1');
   ok(!/equipe=1/.test(href(com) || ''), '2 · cooperado comum NÃO recebe `equipe=1`');
   eq('3 · equipe Mandū (modo administrador) → Hub da equipe', href(eqp), HUB + '?equipe=1&hub=1');
   ok(!/org=/.test(href(eqp) || ''), '3 · a equipe NÃO leva `org=`');
@@ -40,7 +40,7 @@ function roda(indexTxt) {
     if (adm) P.run('ehAdmin = function(){ return true; }');
     const l = id => P.run('linkHub(' + (id === null ? 'null' : JSON.stringify({ orgApp: id })) + ')');
     eq('6 · fictícia' + (adm ? ' (equipe)' : ''), l('coco-babacu'), DEMO);
-    ['camtaua-oficial', 'coco-babacu-2', '', null].forEach(id => ok(String(l(id)).indexOf(HUB + '?') === 0, '6 · ' + JSON.stringify(id) + (adm ? ' (equipe)' : '') + ' segue no Portal → ' + l(id)));
+    ['org-teste-a', 'coco-babacu-2', '', null].forEach(id => ok(String(l(id)).indexOf(HUB + '?') === 0, '6 · ' + JSON.stringify(id) + (adm ? ' (equipe)' : '') + ' segue no Portal → ' + l(id)));
   });
   return { falhas, log };
 }

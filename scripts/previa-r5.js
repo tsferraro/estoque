@@ -47,8 +47,8 @@ const MARCA = { lu_prep_v1: JSON.stringify({ org: ORG, fase: 'pediu', em: hoje }
 const VOLTA = '#r=' + b64url(JSON.stringify({ org: ORG, quando: hoje, resultados: [], cadastros: CAD }));
 const PARA_PREP = "prepPararConta_(); prepContar_ = function(){}; PREP_LENTO_MS = 1e9; clearTimeout(ligarPreparo_._t);";
 const TRAVA = "enviar = function(){}; irAoPorteiro = function(){}; abrirAppCompleto_ = function(){ toast('Prévia: aqui abriria o app completo.'); };";
-const SEM_AUTO = 'pararAuto(true); agendarAuto = function(){}; render();';
-const RECEBER = "pararAuto(true); TELA = { nome:'receber', form:{ itens:[{ familia:'F1', nome:'Família Exemplo 01', kg:'42' }], busca:'', comunidade:'C1', produto:'Fruto Exemplo', obs:'' } }; render(); document.getElementById('sel-op').value = 'OP-1'; atualizarGuardar();";
+const SEM_AUTO = 'agendarAuto = function(){}; render();';
+const RECEBER = "TELA = { nome:'receber', form:{ itens:[{ familia:'F1', nome:'Família Exemplo 01', kg:'42' }], busca:'', comunidade:'C1', produto:'Fruto Exemplo', obs:'' } }; render(); document.getElementById('sel-op').value = 'OP-1'; atualizarGuardar();";
 
 /* as medidas que o navegador devolve (vão para o `medidas.json` do prints.py). `ok` só reprova o que o estado promete; os números são a prova */
 const cor = sel => "(function(){ var e = document.querySelector('" + sel + "'); if (!e) return null; var s = getComputedStyle(e); return { fundo: s.backgroundColor, letra: s.color, alt: Math.round(e.getBoundingClientRect().height) }; })()";

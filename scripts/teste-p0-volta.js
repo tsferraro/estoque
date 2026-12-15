@@ -10,7 +10,7 @@
  *   5 · galpão vazio no tablet: «Lançamentos deste aparelho» aparece UMA vez. */
 const fs = require('fs'), path = require('path');
 const { pagina, jsDe, REPO } = require('./lib-pagina.js');
-const ORG = 'camtaua-oficial';
+const ORG = 'coop-exemplo';
 const CAD = "{ etapas:[{id:'QUE', nome:'Quebra', tipo:'Beneficiamento', cad:[]}], ord:{REC:1,QUE:3}, operadores:[['OP-1','Gilson']], lotes:[], geradoEm: new Date(Date.now() - 7*3600e3).toISOString() }";
 const semear = (fila) => "mudar(function(d){ d.modoOffline = true; d.orgOffline = '" + ORG + "'; d.recebidas = ['" + ORG + "']; d.cadastros['" + ORG + "'] = " + CAD + ";" + (fila ? " d.fila = [{ token:'t1', org:'" + ORG + "', tipo:'receber', estado:'guardado', quando:new Date().toISOString(), payload:{} }];" : '') + " });";
 
@@ -23,7 +23,7 @@ function roda(indexTxt) {
     P.run(semear(false) + " enviar(true);");
     const u = P.nav[P.nav.length - 1] || '', m = /#f=(.*)$/.exec(u);
     let pac = null; try { pac = JSON.parse(Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); } catch (e) {}
-    ok(pac && /\?org=camtaua-oficial&modo=galpao$/.test(pac.volta), '1 · a volta do «Sincronizar» leva a organização → ' + (pac && pac.volta)); }
+    ok(pac && /\?org=coop-exemplo&modo=galpao$/.test(pac.volta), '1 · a volta do «Sincronizar» leva a organização → ' + (pac && pac.volta)); }
   /* 2 */
   { const r = Buffer.from(JSON.stringify({ org: ORG, resultados: [], quando: new Date().toISOString() }), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const P = pagina(js, { largura: 1280, altura: 800, search: '?modo=galpao', hash: '#r=' + r, loja: { lu_admin_aparelho: '1' } });
@@ -31,10 +31,10 @@ function roda(indexTxt) {
     ok(t !== 'painel', '2 · volta do envio sem `org` no aparelho do administrador → tela «' + t + '» (nunca «painel»)'); }
   /* 3 */
   { const P = pagina(js, { largura: 390, onLine: true });
-    const a = P.run(semear(false) + " TELA = { nome:'inicio' }; autoPrecisa()");
-    ok(a === '', '3 · cadastros de 7 h atrás e fila vazia → o automático NÃO sai da tela (' + JSON.stringify(a) + ')');
-    const b = P.run(semear(true) + " autoPrecisa()");
-    ok(b === 'fila', '3 · com lançamento guardado o automático continua enviando (' + JSON.stringify(b) + ')'); }
+    const a = P.run(semear(false) + " TELA = { nome:'inicio' }; render();"), n = P.nav.length; P.avanca(11 * 60000);
+    ok(n === 0 && P.nav.length === 0 && P.run('TELA.nome') === 'inicio', '3 · cadastros de 7 h atrás e fila vazia → o automático NÃO sai da tela, nem em 11 min (' + JSON.stringify(a) + ')');
+    const b = P.run(semear(true) + " SYNC.mudo = false; SYNC.espera = 0; sincronizar_('tempo')");
+    ok(b === true && P.quadros().length === 1 && P.nav.length === 0, '3 · com lançamento guardado o automático envia, por trás (' + JSON.stringify(b) + ')'); }
   /* 4 */
   { const P = pagina(js, { largura: 390 });
     const h = P.run("avisoIcone()");
@@ -59,7 +59,7 @@ console.log(base.log.join('\n'));
 const M = [
   ['a volta perde a organização (como antes do P0)', indexTxt.replace("juntaParam(voltaDaFicha() || ('?org=' + encodeURIComponent(org.id)), 'modo=galpao')", "juntaParam(voltaDaFicha(), 'modo=galpao')")],
   ['a volta do envio abre o Painel de novo', indexTxt.replace("if (!VOLTOU_DO_ENVIO && !paramDaUrl(q, 'lote')", "if (!paramDaUrl(q, 'lote')")],
-  ['cadastros velhos voltam a disparar o automático', indexTxt.replace("  return '';   /* P0 30/11 (Tobia: «após um tempo", "  return (idade <= CADASTROS_VELHOS_H * 3600e3) ? '' : 'cadastros';   /* P0 30/11 (Tobia: «após um tempo")],
+  ['o automático volta a sair da tela quando o quadro não responde', indexTxt.replace('SYNC.mudo = true; fimSync_(false);', 'SYNC.mudo = true; fimSync_(false); enviar(false);')],
   ['o aviso do ícone não lembra a instalação', indexTxt.replace("return localStorage.getItem(CH_ICONE_OK) === '1';", "return false;")],
   ['galpão vazio volta às 2 colunas', indexTxt.replace("  if (!rows.length) {   /* P0 30/11", "  if (false) {   /* P0 30/11")]
 ];

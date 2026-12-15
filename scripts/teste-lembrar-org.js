@@ -7,9 +7,8 @@
  * (foi o que travou a reunião de 13/11). Regra nova, só de LEITURA:
  *   1 · organização recebida continua conhecida depois de 24 h (40 dias) e SEM sinal: lista, sub-lançadora, ficha do lote;
  *   2 · some SÓ com «Sair»; e o «Sair» mantém a regra de não perder a fila (o detalhe é do `teste-sair.js`);
- *   3 · GRAVAR continua passando pela conta Google no servidor: lembrar a organização não muda quem pode gravar. O envio automático que já existia segue
- *       igual e À VISTA — com sinal e lançamento guardado, a contagem «Enviando em 5 s · Cancelar»; só depois dela a fila vai ao /exec (r1 · P2-1: a frase
- *       antiga, «não envia nada sozinho», era falsa: o dublê desligava o relógio; agora o relógio anda e o teste vê os 5 s). Nada vira «na planilha» sem o
+ *   3 · GRAVAR continua passando pela conta Google no servidor: lembrar a organização não muda quem pode gravar. O envio
+ *       automático roda por trás, com o estado à vista (H10-1174, `teste-quadro.js`), sempre no /exec da organização. Nada vira «na planilha» sem o
  *       retorno do servidor, e o que o servidor recusa (conta sem acesso) ou segura (conta de outra pessoa) fica recusado ou esperando;
  *   4 · nenhuma lista de organizações volta ao repositório, e a página não pede lista a arquivo nenhum.
  * Executa o JavaScript REAL de `unica/index.html` (vm + DOM de mentira, `lib-pagina.js`), com fixture SINTÉTICA. Os mutantes no fim provam o vermelho. */
@@ -75,23 +74,15 @@ async function roda(indexTxt) {
 
   /* 3 · gravar continua passando pela conta Google no servidor */
   { const P = await abre({ onLine: true, loja: guardada(40 * DIA, { estoque_offline_v1: dbCom([item('guardado', 'tk-1')]) }) });
-    const faixa = () => String(P.el('slot-auto').innerHTML);
-    eq('3 · abrir a página COM sinal e com lançamento guardado: nada sai na hora; a contagem «Enviando em 5 s · Cancelar» fica à vista',
-      [P.nav.length, estadoDe(P, 'tk-1'), /Enviando em <b id="auto-seg">5<\/b> s/.test(faixa()), /<button id="btn-auto-cancelar">Cancelar<\/button>/.test(faixa())], [0, 'guardado', true, true]);
-    P.avanca(4999);
-    eq('3 · aos 4,999 s ainda nada saiu (a contagem mostra 1)', [P.nav.length, P.el('auto-seg').textContent], [0, 1]);
-    P.avanca(1);
-    const m = /^(.*)#f=(.*)$/.exec(P.nav[0] || ''); let pac = null; try { pac = JSON.parse(Buffer.from(m[2], 'base64url').toString('utf8')); } catch (e) {}
-    eq('3 · aos 5 s a fila vai ao /exec da organização (quem assina é a conta Google aberta lá): o envio automático existe, e é à vista', m && [P.nav.length, m[1], pac && pac.fila.map(f => f.token)], [1, exec(UNICO) + '/' + ORG + '?modo=sincronizar', ['tk-1']]);
-    eq('3 · e, sem o retorno do servidor, o lançamento continua «guardado» (nada vira «na planilha» no aparelho)', estadoDe(P, 'tk-1'), 'guardado');
-    P.run("TELA = { nome:'inicio', form:null }; render();"); P.avanca(120000);
-    eq('3 · uma tentativa por volta da rede: a marca fica na SESSÃO da aba e nada sai de novo sozinho', [P.sessao['estoque_auto'], 'estoque_auto' in P.loja, P.nav.length], ['tentou', false, 1]); }
-  { const P = await abre({ onLine: true, loja: guardada(40 * DIA, { estoque_offline_v1: dbCom([item('guardado', 'tk-1')]) }) });
-    P.avanca(3000); P.el('btn-auto-cancelar').onclick(); P.avanca(120000);
-    eq('3 · «Cancelar» no 3º segundo: nada sai, o lançamento segue guardado e a faixa some', [P.nav.length, estadoDe(P, 'tk-1'), P.sessao['estoque_auto'], String(P.el('slot-auto').innerHTML)], [0, 'guardado', 'cancelou', '']); }
-  { const P = await abre({ onLine: true, loja: guardada(40 * DIA, { estoque_offline_v1: dbCom([]) }) });
+    const q = P.quadro();
+    eq('3 · abrir a página COM sinal e com lançamento guardado: o envio começa por trás, no /exec da organização (quem assina é a conta Google aberta lá), sem sair da página e com «sincronizando» à vista (H10-1174)',
+      [P.nav.length, estadoDe(P, 'tk-1'), q && q.src.split('&quadro=1')[0], /sincronizando/.test(P.run('estadoSync_().html'))], [0, 'guardado', exec(UNICO) + '/' + ORG + '?modo=sincronizar', true]);
+    q.diz({ tipo: 'pronto' }); eq('3 · a fila vai ao quadro que se identificou', q.ouviu.map(x => x.m.fila.map(f => f.token)), [['tk-1']]);
+    P.avanca(130000);
+    eq('3 · e, sem o retorno do servidor, o lançamento continua «guardado» (nada vira «na planilha» no aparelho)', estadoDe(P, 'tk-1'), 'guardado'); }
+  { const P = await abre({ onLine: true, loja: guardada(40 * DIA, { estoque_offline_v1: dbCom([]), lu_sync_ok: JSON.stringify({ [ORG]: Date.now() }) }) });
     P.avanca(120000);
-    eq('3 · sem lançamento guardado e com os cadastros do dia: lembrar a organização, só por lembrar, não manda nada (2 min com sinal)', [P.nav.length, String(P.el('slot-auto').innerHTML)], [0, '']); }
+    eq('3 · sem lançamento guardado e com os cadastros de agora: lembrar a organização, só por lembrar, não manda nada (2 min com sinal)', [P.nav.length, P.quadros().length, P.run('SYNC.mudo || SYNC.ultima > 0')], [0, 0, false]); }
   { const P = await abre({ onLine: true, loja: guardada(40 * DIA, { estoque_offline_v1: dbCom([item('guardado', 'tk-1')]) }) });
     P.run('enviar(false)');
     eq('3 · o «Sincronizar» (toque) é a mesma ida ao /exec, na hora', [P.nav.length, (P.nav[0] || '').split('#')[0]], [1, exec(UNICO) + '/' + ORG + '?modo=sincronizar']); }
@@ -120,12 +111,10 @@ async function roda(indexTxt) {
   const M = [
     ['a lista volta a vencer em 24 h', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length); }', 'function listaGuardada_(g){ return !!(g && Array.isArray(g.orgs) && g.orgs.length) && idadeMs_(g.em) < 24 * 3600e3; }'],
     ['a lista lembrada só vale com sinal', 'if (listaGuardada_(g)) {', 'if (navigator.onLine && listaGuardada_(g)) {'],
-    ['«Sair» deixa a lista no aparelho', "[CH_LISTA, CHAVE_LEGADA, CH_STATE, CH_INTENCAO, 'estoque_org'", "[CHAVE_LEGADA, CH_STATE, CH_INTENCAO, 'estoque_org'"],
+    ['«Sair» deixa a lista no aparelho', "[CH_RETORNO, CH_SYNC_OK, CH_ABRIU, CH_LISTA, CHAVE_LEGADA, CH_STATE, CH_INTENCAO, 'estoque_org'", "[CHAVE_LEGADA, CH_STATE, CH_INTENCAO, 'estoque_org'"],
     ['o retorno marca «na planilha» mesmo quando o servidor recusou', "else if (res.ok) { delete it.transitorio; it.estado = 'enviado';", "else if (true) { delete it.transitorio; it.estado = 'enviado';"],
-    ['o envio automático sai sem dar tempo de ler (1 s)', "  if (!AUTO.timer) { AUTO.falta = AUTO_SEG; AUTO.motivo = motivo;", "  if (!AUTO.timer) { AUTO.falta = 1; AUTO.motivo = motivo;"],
-    ['«Cancelar» da contagem não cancela', "  document.getElementById('btn-auto-cancelar').onclick = function(){ sess('estoque_auto', 'cancelou'); pararAuto(true); };", "  document.getElementById('btn-auto-cancelar').onclick = function(){};"],
-    ['o envio automático não marca a tentativa (sairia de novo a cada volta à tela)', "      pararAuto(true); sess('estoque_auto', 'tentou');           /* a marca vai ANTES", "      pararAuto(true);           /* a marca vai ANTES"],
-    ['lembrar a organização passa a enviar mesmo sem nada guardado', "  return '';   /* P0 30/11 (Tobia", "  return 'cadastros';   /* P0 30/11 (Tobia"],
+    ['o envio por trás marca «na planilha» sem a resposta do servidor', "    else { pend.forEach(function(i){", "    else { mudar(function(d){ d.fila.forEach(function(i){ i.estado = 'enviado'; }); }); pend.forEach(function(i){"],
+    ['lembrar a organização passa a chamar o servidor mesmo em dia e sem nada guardado', 'return Date.now() - Math.max(SYNC.ultima, syncOkEm_(org.id)) >= SYNC_CADA_MS;', 'return true;'],
     ['o lançamento que espera a conta certa vira «enviado»', "else if (res.pendente) { delete it.transitorio; it.estado = 'guardado';", "else if (res.pendente) { delete it.transitorio; it.estado = 'enviado';"]
   ];
   let ruim = 0;

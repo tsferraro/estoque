@@ -59,10 +59,10 @@ async function roda(indexTxt) {
   const PEDIU = () => ({ lu_prep_v1: marca('pediu') });
   const cab = P => (/<h1>([^<]*)<\/h1>/.exec(P.html()) || [])[1];
 
-  const ANTIGA = { id: 'camtaua', nome: 'Base antiga Teste', grupo: 'producao' };
+  const ANTIGA = { id: 'base-antiga-exemplo', nome: 'Base antiga Teste', grupo: 'producao' };
   const CADN = f => ({ etapas: [{ id: 'QUE', nome: 'Quebra', tipo: 'Beneficiamento', cad: [] }], ord: { REC: 1, QUE: 3 }, operadores: [['OP-1', 'Pessoa Teste']], lotes: [], fichas: {}, geradoEm: agora(),
     comunidades: [['C1', 'Comunidade ' + f]], familias: [['F1', 'Família ' + f, 'C1']], materias: [['Produto ' + f, 'Cadeia Teste']] });
-  const doisCad = () => ({ [ORG]: CADN('NOVA'), camtaua: CADN('ANTIGA') });
+  const doisCad = () => ({ [ORG]: CADN('NOVA'), 'base-antiga-exemplo': CADN('ANTIGA') });
   const itemDe = (org, tok) => ({ token: tok, tipo: 'receber', org, estado: 'guardado', quando: agora(), payload: { produto: 'Produto Teste', comunidadeNome: 'Comunidade Teste', itens: [{ familia: 'F1', kg: 5 }] } });
   /* cada seção roda sozinha: se uma estourar (página antiga, função que não existe), as outras ainda dizem o que viram */
   const secao = async (n, f) => { try { await f(); } catch (e) { ok(false, n + ' · a seção estourou: ' + e.message); } };
@@ -240,7 +240,7 @@ async function roda(indexTxt) {
   await secao('8', async () => {
   ok((indexTxt.match(/function orgAtual\(/g) || []).length === 1 && !/function orgDoInicio_/.test(indexTxt), '8 · o arquivo tem UMA função para «a organização deste aparelho» (`orgAtual`); a 2ª regra (`orgDoInicio_`) não existe mais');
   for (const sinal of [false, true]) {
-    const P = await abre({ onLine: sinal, loja: guardada([ANTIGA, UMA[0]], { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: doisCad(), operador: {}, orgOffline: 'camtaua', recebidas: ['camtaua', ORG] }) }) });
+    const P = await abre({ onLine: sinal, loja: guardada([ANTIGA, UMA[0]], { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: doisCad(), operador: {}, orgOffline: 'base-antiga-exemplo', recebidas: ['base-antiga-exemplo', ORG] }) }) });
     const rot = '8 · aparelho com a BASE ANTIGA gravada (' + (sinal ? 'com' : 'sem') + ' sinal): ';
     eq(rot + 'o cabeçalho e a organização dos formulários e do envio são a MESMA', [cab(P), P.run('orgAtual() && orgAtual().id'), /id="btn-receber"/.test(P.html())], ['Organização Teste A', ORG, true]);
     P.run("TELA = { nome:'receber', form:{ itens:[], busca:'' } }; render();");
@@ -252,33 +252,34 @@ async function roda(indexTxt) {
     if (!sinal) {
       ok((P.pinta().match(/<li class="[^"]*guardado/g) || []).length === 1, rot + 'e o lançamento aparece em «Lançamentos deste aparelho» (não some)');
       P.ctx.navigator.onLine = true; P.pinta();
-      eq(rot + 'o envio automático olha a mesma organização (há fila dela para enviar)', P.run('autoPrecisa()'), 'fila');
+      eq(rot + 'o envio por trás olha a mesma organização (há fila dela para enviar)', P.run('pendentesDe_(ler(), orgAtual().id).length'), 1);
       P.run('enviar(false)');
     }
-    const [url, pac] = pacote(P.nav[0]);
+    let [url, pac] = pacote(P.nav[0]);
+    if (sinal) { const q = P.quadro(); url = q && q.src.replace(/&quadro=1&n=[^&]+$/, ''); if (q) { q.diz({ tipo: 'pronto' }); pac = (q.ouviu[0] || {}).m; } }   /* H10-1174 · com sinal o gesto sobe por trás, no quadro */
     eq(rot + (sinal ? 'o gesto já sobe' : 'o «Sincronizar» vai') + ' para o /exec da organização do cabeçalho, com o lançamento', [url, pac && pac.org, pac && pac.fila.map(f => f.token)], [exec(UNICO) + '/' + ORG + '?modo=sincronizar', ORG, [tok]]);
   }
-  { const P = await abre({ onLine: true, loja: guardada([ANTIGA, UMA[0]], { estoque_offline_v1: JSON.stringify({ fila: [itemDe('camtaua', 'tk-ant'), itemDe(ORG, 'tk-a')], cadastros: doisCad(), operador: {}, orgOffline: ORG, recebidas: ['camtaua', ORG] }) }) });
-    P.run("enviarFila_('camtaua')");
+  { const P = await abre({ onLine: true, loja: guardada([ANTIGA, UMA[0]], { estoque_offline_v1: JSON.stringify({ fila: [itemDe('base-antiga-exemplo', 'tk-ant'), itemDe(ORG, 'tk-a')], cadastros: doisCad(), operador: {}, orgOffline: ORG, recebidas: ['base-antiga-exemplo', ORG] }) }) });
+    P.run("enviarFila_('base-antiga-exemplo')");
     const [url, pac] = pacote(P.nav[0]);
-    eq('8 · «Enviar 1 de Base antiga» (na lista): vai ao /exec DELA, só com a fila DELA', [url, pac && pac.org, pac && pac.fila.map(f => f.token)], [exec(UNICO) + '/camtaua?modo=sincronizar', 'camtaua', ['tk-ant']]);
+    eq('8 · «Enviar 1 de Base antiga» (na lista): vai ao /exec DELA, só com a fila DELA', [url, pac && pac.org, pac && pac.fila.map(f => f.token)], [exec(UNICO) + '/base-antiga-exemplo?modo=sincronizar', 'base-antiga-exemplo', ['tk-ant']]);
     eq('8 · e NÃO troca a organização gravada do aparelho', [dbDe(P).orgOffline, P.run('orgAtual().id')], [ORG, ORG]); }
-  { const volta = '#r=' + b64url(JSON.stringify({ org: 'camtaua', quando: agora(), resultados: [{ token: 'tk-ant', ok: true, codigos: ['REC-20261001-009'], codigo: 'REC-20261001-009' }], cadastros: CADN('ANTIGA') }));
-    const P = await abre({ onLine: false, hash: volta, loja: guardada([ANTIGA, UMA[0]], { estoque_offline_v1: JSON.stringify({ fila: [itemDe('camtaua', 'tk-ant')], cadastros: doisCad(), operador: {}, orgOffline: ORG, recebidas: ['camtaua', ORG] }) }) });
+  { const volta = '#r=' + b64url(JSON.stringify({ org: 'base-antiga-exemplo', quando: agora(), resultados: [{ token: 'tk-ant', ok: true, codigos: ['REC-20261001-009'], codigo: 'REC-20261001-009' }], cadastros: CADN('ANTIGA') }));
+    const P = await abre({ onLine: false, hash: volta, loja: guardada([ANTIGA, UMA[0]], { estoque_offline_v1: JSON.stringify({ fila: [itemDe('base-antiga-exemplo', 'tk-ant')], cadastros: doisCad(), operador: {}, orgOffline: ORG, recebidas: ['base-antiga-exemplo', ORG] }) }) });
     const d = dbDe(P);
     eq('8 · a VOLTA do envio da base antiga marca o lançamento dela e NÃO troca a organização do aparelho', [d.fila[0].estado, d.orgOffline, cab(P), /1 na planilha/.test(P.el('toast').textContent)], ['enviado', ORG, 'Organização Teste A', true]); }
-  { const P = await abre({ onLine: true, loja: guardada([ANTIGA].concat(TRES), { estoque_offline_v1: JSON.stringify({ fila: [itemDe(ORG, 'tk-a')], cadastros: doisCad(), operador: {}, recebidas: ['camtaua', ORG] }) }) });
+  { const P = await abre({ onLine: true, loja: guardada([ANTIGA].concat(TRES), { estoque_offline_v1: JSON.stringify({ fila: [itemDe(ORG, 'tk-a')], cadastros: doisCad(), operador: {}, recebidas: ['base-antiga-exemplo', ORG] }) }) });
     P.run('enviar(false)'); P.avanca(60000);
     eq('8 · várias organizações e nenhuma escolhida: não há «organização do aparelho»; `enviar` sem dono não vai a lugar nenhum', [P.run('orgAtual()'), P.nav.length, /id="sel-geral"/.test(P.html())], [null, 0, true]); }
-  { const P = await abre({ onLine: false, loja: guardada([ANTIGA].concat(TRES), { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: doisCad(), operador: {}, orgOffline: ORG, recebidas: ['camtaua', ORG] }) }) });
+  { const P = await abre({ onLine: false, loja: guardada([ANTIGA].concat(TRES), { estoque_offline_v1: JSON.stringify({ fila: [], cadastros: doisCad(), operador: {}, orgOffline: ORG, recebidas: ['base-antiga-exemplo', ORG] }) }) });
     const sel = (/<select class="txt" id="sel-org"[\s\S]*?<\/select>/.exec(P.html()) || [''])[0];
-    ok(/value="org-teste-a"/.test(sel) && /value="org-teste-b"/.test(sel) && !/value="camtaua"/.test(sel), '8 · o seletor de organização do Início não oferece a base antiga'); }
+    ok(/value="org-teste-a"/.test(sel) && /value="org-teste-b"/.test(sel) && !/value="base-antiga-exemplo"/.test(sel), '8 · o seletor de organização do Início não oferece a base antiga'); }
   });
   /* 9 · a lista diz o que abre · a tela «Entrar» sem repetição (P3-2, P3-3) */
   await secao('9', async () => {
   { const P = await abre({ onLine: true, loja: guardada([ANTIGA].concat(TRES)) });
     ok(/<button class="grande lu-gap" id="btn-abrir-geral">Continuar<\/button>/.test(P.html()) && /id="p-app-geral" hidden>/.test(P.html()), '9 · na lista, um botão só: «Continuar» (as duas portas ficam na escolha; o link «Abrir o app completo ›» não se repete aqui)');
-    P.run('ligarGeral()'); P.el('sel-geral').value = 'camtaua'; P.el('sel-geral').onchange();
+    P.run('ligarGeral()'); P.el('sel-geral').value = 'base-antiga-exemplo'; P.el('sel-geral').onchange();
     eq('9 · escolhida a base antiga (que só tem o app): o botão passa a dizer «Abrir o app completo» e o link repetido some', [P.el('btn-abrir-geral').textContent, P.el('p-app-geral').hidden], ['Abrir o app completo', true]);
     P.el('sel-geral').value = 'org-teste-b'; P.el('sel-geral').onchange();
     eq('9 · de volta a uma organização com as duas portas: o rótulo volta a «Continuar»', [P.el('btn-abrir-geral').textContent, P.el('p-app-geral').hidden], ['Continuar', true]); }
@@ -319,7 +320,7 @@ function abreRapido(js) { return pagina(js, { semLista: true }); }
     ['G1 · o cabeçalho volta a ter regra própria (a 1ª da lista)', "var org0 = paramDaUrl(location.search, 'lista') ? null : orgAtual(), cad0", "var org0 = paramDaUrl(location.search, 'lista') ? null : (orgsOffline()[0] || null), cad0"],
     ['G1 · o Receber grava na organização gravada, não na do cabeçalho', "  var f = TELA.form, org = orgAtual(), db = ler(), cad = db.cadastros[org.id];\n  var op = document.getElementById('sel-op').value;", "  var f = TELA.form, org = achaOrg(ler().orgOffline) || orgAtual(), db = ler(), cad = db.cadastros[org.id];\n  var op = document.getElementById('sel-op').value;"],
     ['G1 · o envio vai para a organização gravada, não para a do cabeçalho', "  var org = orgEnvio || orgAtual(), db = ler();", "  var org = orgEnvio || achaOrg(ler().orgOffline) || orgAtual(), db = ler();"],
-    ['G1 · a volta do envio da base antiga troca a organização do aparelho', "    if (!ehHistorica_(r.org)) db.orgOffline = r.org;", "    db.orgOffline = r.org;"],
+    ['G1 · a volta do envio da base antiga troca a organização do aparelho', "    if (!porTras && !ehHistorica_(r.org)) db.orgOffline = r.org;", "    db.orgOffline = r.org;"],
     ['G1 · enviar a fila da base antiga troca a organização do aparelho', "  if (!o.historico && o.offline) mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o, depois);", "  mudar(function(d){ d.orgOffline = o.id; });\n  enviar(false, o, depois);"],
     ['G1 · «Enviar N de <outra>» manda a fila da organização do aparelho', "  enviar(false, o, depois);\n}", "  enviar(false, undefined, depois);\n}"],
     ['o botão da lista volta a dizer só «Abrir»', "h += '<button class=\"grande lu-gap\" id=\"btn-abrir-geral\">' + rotuloAbrirGeral_(sel) + '</button>';", "h += '<button class=\"grande lu-gap\" id=\"btn-abrir-geral\">Abrir</button>';"],

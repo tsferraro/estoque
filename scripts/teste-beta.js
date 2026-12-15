@@ -52,7 +52,7 @@ function roda(indexTxt, jsonTxt) {
   ok(/\/a\/macros\/mandusocial\.org\/s\//.test(L.url), '2 · forma longa `/a/macros/mandusocial.org/s/…`');
 
   /* 7 · as 5 que já existiam não mudaram */
-  const esperado = { 'camtaua-oficial': 'camtaua-oficial', 'camtaua-demo': 'demo', 'teste-felipe': 'felipe', 'demo-rodrigo': 'rodrigo', 'camtaua': 'camtaua' };
+  const esperado = { 'coop-exemplo': 'coop-exemplo', 'demo-antiga-exemplo': 'demo', 'teste-felipe': 'felipe', 'demo-rodrigo': 'rodrigo', 'base-antiga-exemplo': 'base-antiga-exemplo' };
   Object.keys(esperado).forEach(id => eq('7 · ' + id + ' segue no projeto único', P0.run("achaOrg('" + id + "').url"), exec(UNICO) + '/' + esperado[id]));
 
   /* 3 · achaOrg e a sub-lançadora */
@@ -61,8 +61,8 @@ function roda(indexTxt, jsonTxt) {
   const sub = P1.el('app').innerHTML;
   ok(!/sub-desconhecida/.test(sub) && !/Organização não encontrada/.test(sub), '3 · `?org=beta` NÃO cai em «Organização não encontrada»');
   ok(/id="pill-beta"/.test(sub) && /Beta/.test(visivel(sub)), '3 · a sub-lançadora da Beta mostra o selo «Beta» (`pill-beta`)');
-  const P1b = novo({}, "TELA = { nome:'sub', org:'camtaua-oficial' }; render();");
-  ok(!/pill-beta/.test(P1b.el('app').innerHTML), '3 · a sub-lançadora da Camtauá NÃO leva o selo «Beta»');
+  const P1b = novo({}, "TELA = { nome:'sub', org:'coop-exemplo' }; render();");
+  ok(!/pill-beta/.test(P1b.el('app').innerHTML), '3 · a sub-lançadora de uma organização em produção NÃO leva o selo «Beta»');
 
   /* 4 · quem vê a Beta */
   const ids = P => P.run("disponiveis().map(function(o){ return o.id; })");
@@ -82,9 +82,9 @@ function roda(indexTxt, jsonTxt) {
 
   /* 5 · o Início do Galpão/Campo */
   const inicio = org => { const P = novo({ largura: 390 }, `mudar(function(d){ d.modoOffline = true; d.orgOffline = '${org}'; d.recebidas = ['${org}']; d.cadastros['${org}'] = { etapas:[{id:'QUE', nome:'Quebra', tipo:'Beneficiamento', cad:[]}], ord:{REC:1,QUE:3}, operadores:[['OP-1','Gilson']], lotes:[] }; }); TELA = { nome:'inicio' }; render();`); return P.el('app').innerHTML; };
-  const iB = inicio('beta'), iP = inicio('camtaua-oficial');
+  const iB = inicio('beta'), iP = inicio('coop-exemplo');
   ok(/id="pill-beta"/.test(iB) && /Beta/.test(visivel(iB)), '5 · o Início da Beta leva o selo «Beta»');
-  ok(!/pill-beta/.test(iP), '5 · o Início da Camtauá (produção) não leva o selo «Beta»');
+  ok(!/pill-beta/.test(iP), '5 · o Início de uma organização em produção não leva o selo «Beta»');
 
   /* 6 · o envio offline */
   const nav = { href: '' };
@@ -104,12 +104,12 @@ const arg = process.argv[2];
 const indexTxt = fs.readFileSync(arg ? path.resolve(arg) : path.join(REPO, 'unica/index.html'), 'utf8'), jsonTxt = fs.readFileSync(path.join(REPO, 'scripts/fixtures/orgs-teste.json'), 'utf8');
 const base = roda(indexTxt, jsonTxt);
 console.log(base.log.join('\n'));
-const jb = JSON.parse(jsonTxt), prod0 = jb.organizacoes.find(o => o.id === 'camtaua-oficial');
+const jb = JSON.parse(jsonTxt), prod0 = jb.organizacoes.find(o => o.id === 'coop-exemplo');
 const trocaJson = fn => { const j = JSON.parse(jsonTxt); const o = j.organizacoes.find(x => x.id === 'beta'); if (o) fn(j, o); return JSON.stringify(j); };
 const M = [
   ['a Beta aponta para o /exec da produção (id de produção no `deployment`)', indexTxt, jsonTxt.replace(BETA_ID, prod0.deployment)],
   ['a Beta vira listada para todo aparelho', indexTxt, trocaJson((j, o) => { o.listada = true; })],
-  ['a Beta ganha `deploymentUnico` (caiu no projeto único)', indexTxt, trocaJson((j, o) => { o.deploymentUnico = UNICO; o.orgApp = 'camtaua'; })],
+  ['a Beta ganha `deploymentUnico` (caiu no projeto único)', indexTxt, trocaJson((j, o) => { o.deploymentUnico = UNICO; o.orgApp = 'base-antiga-exemplo'; })],
   ['o ambiente da Beta volta a «teste» (sem o rótulo «Beta»)', indexTxt, trocaJson((j, o) => { o.ambiente = 'teste'; })],
   ['o aparelho comum passa a ver a Beta (sem a guarda do grupo)', indexTxt.replace("o.listada || (adm && o.grupo === 'beta')", "o.listada || o.grupo === 'beta'"), jsonTxt],
   ['a sub-lançadora e o Início perdem o selo «Beta»', indexTxt.replace(/function seloBeta\(o\)\{[^\n]*\n/, "function seloBeta(o){ return ''; }\n"), jsonTxt],
