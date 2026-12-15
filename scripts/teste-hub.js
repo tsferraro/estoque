@@ -33,6 +33,15 @@ function roda(indexTxt) {
   ok(!/org=/.test(href(eqp) || ''), '3 · a equipe NÃO leva `org=`');
   eq('4 · organização sem id no app (Beta) e aparelho comum → `?hub=1`', href(bet), HUB + '?hub=1');
   [com, eqp, bet].forEach((h, i) => ok(String(href(h)).indexOf(HUB) === 0, '5 · destino #' + (i + 1) + ' é o Hub da Mandū com a barra final'));
+  /* 6 · 15/12: só a organização fictícia da demonstração volta à demo, comum ou equipe; nome parecido e vazio seguem no Portal */
+  const DEMO = 'https://mandu-apps.lp.agentesamanda.com/demo/#/p/babacu';
+  [false, true].forEach(adm => {
+    const P = pagina(js, { largura: 390 });
+    if (adm) P.run('ehAdmin = function(){ return true; }');
+    const l = id => P.run('linkHub(' + (id === null ? 'null' : JSON.stringify({ orgApp: id })) + ')');
+    eq('6 · fictícia' + (adm ? ' (equipe)' : ''), l('coco-babacu'), DEMO);
+    ['camtaua-oficial', 'coco-babacu-2', '', null].forEach(id => ok(String(l(id)).indexOf(HUB + '?') === 0, '6 · ' + JSON.stringify(id) + (adm ? ' (equipe)' : '') + ' segue no Portal → ' + l(id)));
+  });
   return { falhas, log };
 }
 
@@ -44,6 +53,8 @@ const M = [
   ['a equipe deixa de ser reconhecida (cai na visão da organização)', indexTxt.replace("if (ehAdmin()) return HUB_MANDU", "if (false) return HUB_MANDU")],
   ['o cooperado passa a receber a visão da equipe', indexTxt.replace("var id = org && org.orgApp ? String(org.orgApp) : '';", "return HUB_MANDU + '?equipe=1&hub=1';")],
   ['o Hub perde a barra final', indexTxt.replace("var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/portal/'", "var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/portal'")],
+  ['a fictícia volta a cair no Portal', indexTxt.replace("=== 'coco-babacu') return DEMO_MANDU", "=== 'nunca') return DEMO_MANDU")],
+  ['organização real passa a cair na demo', indexTxt.replace("if (org && String(org.orgApp || '') === 'coco-babacu')", "if (org && org.orgApp)")],
   ['o link some do Início', indexTxt.replace("h += hubHtml(org);", "")]
 ];
 let ruim = 0;

@@ -864,7 +864,9 @@ function ligarEscolha_(){
 /* H10-612 (Tobia 22/10: «botão pra voltar ao Hub em todas as páginas») · «Hub Mandū» no Galpão/Campo. Espelha o SGO (`hubDestino_`): a EQUIPE (o mesmo critério do «Sou da equipe Mandū» e da Beta = `ehAdmin()`) abre a visão da equipe,
    `<hub>?equipe=1&hub=1`; quem é da organização abre a dela, `<hub>?org=<orgApp>&hub=1` (sem o id do app, `?hub=1`: nunca a Camtauá de quem não é dela). `<hub>` é fixo, com a barra final. */
 var HUB_MANDU = 'https://mandu-apps.lp.agentesamanda.com/portal/';   /* H10-1069 (05/12) · o `/hub/` vai ser apagado: a volta vai direto ao Portal, que lê os mesmos `?equipe=1` / `?org=` / `?hub=1` */
+var DEMO_MANDU = 'https://mandu-apps.lp.agentesamanda.com/demo/';   /* 15/12 (Tobia: «a Coco Babaçu está abrindo dentro do Programa DeveloPPP») · a organização FICTÍCIA da demonstração volta à demo; toda organização real segue no Portal */
 function linkHub(org){
+  if (org && String(org.orgApp || '') === 'coco-babacu') return DEMO_MANDU + '#/p/babacu';
   if (ehAdmin()) return HUB_MANDU + '?equipe=1&hub=1';
   var id = org && org.orgApp ? String(org.orgApp) : '';
   return HUB_MANDU + (id ? '?org=' + encodeURIComponent(id) + '&hub=1' : '?hub=1');
