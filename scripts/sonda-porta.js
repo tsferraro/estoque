@@ -6,7 +6,7 @@
  * O furo que ela fecha: a sonda da 1ª rodada pulava a caixa da fila (`if (e.closest('.lu-caixa') …) return;`) e por isso o `medidas.json` listava 13–20 px e NÃO via os 15 px do
  * título e os 17 px do botão «Enviar» (que o mesmo arquivo media em `enviarFila.fonte`). Agora ela lê TODO elemento da porta que tem texto à vista; só o desenho (`svg`) fica de fora.
  * «À vista» = tem caixa na tela (`getClientRects`): o que o CSS esconde naquela largura não conta. */
-const ESCALA = [13, 14, 16, 18, 20, 30, 44];
+const ESCALA = [16, 18, 20, 21.5, 31, 44];   /* régua da letra (Tobia, 26/12/2026) sobre a escala do DESIGN da porta 13 · 14 · 16 · 18 · 20 · 30 · 44 */
 const SONDA_FONTES =
   "var __escala = " + JSON.stringify(ESCALA) + ", fontes = {}, fontesFora = [];" +
   " [].forEach.call(document.querySelectorAll('#porta-sgo *'), function(e){ if (e.closest('svg')) return;" +

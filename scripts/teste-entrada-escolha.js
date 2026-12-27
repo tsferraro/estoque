@@ -253,7 +253,7 @@ async function roda(indexTxt) {
     ['a tarja fica na lista', "  if (n === 'inicio' && paramDaUrl(location.search, 'lista')) return null;\n", ""],
     ['a tarja não diz que não vale (Mesa r5: o texto de uma linha)', "var TARJA_TXT = 'treino, não vale para a oficial';", "var TARJA_TXT = 'Ambiente de homologação.';"],
     ['a tarja não é repintada a cada tela', "  pintarTarja_();                                                  /* H10-1030", "  /* H10-1030"],
-    ['a tarja perde o contraste (texto claro no âmbar)', "background:#E8A33D;color:#1A1A1A;font-size:14px", "background:#E8A33D;color:#FFFFFF;font-size:14px"],
+    ['a tarja perde o contraste (texto claro no âmbar)', "background:#E8A33D;color:#1A1A1A;font-size:16px", "background:#E8A33D;color:#FFFFFF;font-size:16px"],
     ['a prévia volta a dizer «abra o Estoque»', '<meta property="og:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: abra o SGO da sua organização', '<meta property="og:description" content="Sistema de Gestão Operacional da Mandū Inovação Social: escolha a sua organização e abra o Estoque']
   ];
   let ruim = 0;

@@ -39,7 +39,7 @@ const lum = h => { const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) 
 const contraste = (a, b) => { if (!a || !b) return 0; const x = lum(a), y = lum(b); return Math.round((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) * 100) / 100; };
 const virg = n => String(n).replace('.', ',');
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const ESCALA = [13, 14, 16, 18, 20, 30, 44];
+const ESCALA = [16, 18, 20, 21.5, 31, 44];   /* régua da letra (Tobia, 26/12/2026: corpo ≥ 18, o resto ≥ 16) sobre a escala do DESIGN da porta 13 · 14 · 16 · 18 · 20 · 30 · 44 */
 
 async function roda(indexTxt) {
   let falhas = 0; const log = [];
@@ -94,7 +94,7 @@ async function roda(indexTxt) {
     ok(!/FF6E00|var\(--orange\)/i.test(cssPorta.replace(/\/\*[\s\S]*?\*\//g, '')) && !/class="[^"]*\bgrava\b/.test(g + c), 'A · nenhuma porta veste o laranja: ele segue só em quem grava (Mesa r5, G5)');
     eq('A · MEDIDA: botão da porta 56 px; alvos de 48 px no celular («Lembrar», links, barra); caixa de marcar 24 px', [px(B, 'min-height'), px(regra('.pe-lembrar'), 'min-height'), px(regra('.pe-link'), 'min-height'), px(regra('.pe-barra-bt'), 'min-height'), px(regra('.pe-lembrar input'), 'width')], [56, 48, 48, 48, 24]);
     const fontes = (cssPorta.replace(/\/\*[\s\S]*?\*\//g, '').match(/font-size:[^;}]+/g) || []).map(f => f.slice(10));
-    eq('A · ESCALA DE FONTE do DESIGN (13 · 14 · 16 · 18 · 20 · 30 · 44): todo `font-size` da porta está nela', [fontes.length > 15, fontes.filter(f => !/^\d+px$/.test(f) || ESCALA.indexOf(parseInt(f, 10)) < 0)], [true, []]);
+    eq('A · ESCALA DE FONTE do DESIGN (16 · 18 · 20 · 21,5 · 31 · 44, régua da letra de 26/12): todo `font-size` da porta está nela', [fontes.length > 15, fontes.filter(f => !/^\d+(\.\d+)?px$/.test(f) || ESCALA.indexOf(parseFloat(f)) < 0)], [true, []]);
     ok(/@media \(min-width:768px\)\{/.test(cssPorta) && /@media \(min-width:1080px\)\{[\s\S]*grid-template-columns:minmax\(0,424px\) minmax\(150px,192px\) minmax\(0,424px\)/.test(cssPorta) && /@media \(prefers-reduced-motion:reduce\)/.test(cssPorta), 'A · celular primeiro (coluna); no computador as duas margens (porta · meio · porta); movimento reduzido respeitado');
   });
 
@@ -184,8 +184,8 @@ async function roda(indexTxt) {
       const O = await abre({ search: '?org=' + ORG, loja: guardada(DUAS, db(ORG, { fila: FILA().map(i => Object.assign(i, { org: OUTRA })), cadastros: { [ORG]: CAD(), [OUTRA]: CAD() }, recebidas: [ORG, OUTRA] })) });
       eq('D · r1 · fila de OUTRA organização na porta desta: o botão da caixa diz de quem é, com a preposição certa, e a porta do App completo segue com um botão só', [tela(O), /data-enviar-fila="org-exemplo-b">Enviar 1 da Associação Exemplo<\/button>/.test(O.html()), botao(O.html(), 'completo'), /id="porta-completo-sem-enviar"/.test(O.html())], ['escolha', true, 'Abrir o App completo', false]);
       const CX = regra('.pe .lu-caixa'), CT = regra('.pe .lu-caixa b.t'), CB = regra('.pe .lu-caixa .grande');
-      eq('D · r1 · a caixa da fila, dentro da porta, veste a escala e o raio da porta (texto 14 · título 16 · botão 18 px e 56 px de altura · raio 10) e segue na cor de quem grava (a porta não troca a cor dela)',
-        [px(CX, 'font-size'), px(CX, 'border-radius'), px(CT, 'font-size'), px(CB, 'font-size'), px(CB, 'min-height'), px(CB, 'border-radius'), /background|color/.test(CB), /\.grande\.grava\{background:var\(--orange\);color:var\(--navy\)\}/.test(css)], [14, 10, 16, 18, 56, 10, false, true]);
+      eq('D · r1 · a caixa da fila, dentro da porta, veste a escala e o raio da porta (texto 16 · título 18 · botão 20 px e 56 px de altura · raio 10) e segue na cor de quem grava (a porta não troca a cor dela)',
+        [px(CX, 'font-size'), px(CX, 'border-radius'), px(CT, 'font-size'), px(CB, 'font-size'), px(CB, 'min-height'), px(CB, 'border-radius'), /background|color/.test(CB), /\.grande\.grava\{background:var\(--orange\);color:var\(--navy\)\}/.test(css)], [16, 10, 18, 20, 56, 10, false, true]);
       P.run("enviarFila_('" + ORG + "')");
       eq('D · e a fila SAI daqui: o «Enviar» leva ao /exec?modo=sincronizar', [P.nav.length, /modo=sincronizar/.test(P.nav[0] || '')], [1, true]); }
     { const P = await abre({ loja: guardada(SO_TREINO, db(TREINO)) });
@@ -281,7 +281,7 @@ async function roda(indexTxt) {
     ['o botão do App completo perde o contraste (verde claro sobre o verde)', '.pe-completo .pe-bt{margin-top:10px;background:var(--prog);color:#fff}', '.pe-completo .pe-bt{margin-top:10px;background:var(--prog);color:#4F8F86}'],
     ['a porta veste o laranja de quem grava', '.pe-galpao .pe-bt{background:var(--creme);color:var(--tinta)}', '.pe-galpao .pe-bt{background:var(--orange);color:var(--tinta)}'],
     ['o botão da porta cai para 44 px', 'gap:10px;width:100%;min-height:56px;', 'gap:10px;width:100%;min-height:44px;'],
-    ['uma fonte fora da escala (12 px no selo)', 'box-shadow:0 2px 0 var(--tinta);color:var(--tinta);font-size:13px;', 'box-shadow:0 2px 0 var(--tinta);color:var(--tinta);font-size:12px;'],
+    ['uma fonte fora da escala (12 px no selo)', 'box-shadow:0 2px 0 var(--tinta);color:var(--tinta);font-size:16px;', 'box-shadow:0 2px 0 var(--tinta);color:var(--tinta);font-size:12px;'],
     ['a cena passa a vir da rede', '.pe-cena,.pe-recorte{background-repeat:no-repeat;background-image:url("data:image/webp;base64,', '.pe-cena,.pe-recorte{background-repeat:no-repeat;background-image:url("https://exemplo.invalid/cena.webp#'],
     ['a cena some da tela', "'<div class=\"pe-palco\"><div class=\"pe-cena\" id=\"esc-cena\" role=\"img\"", "'<div class=\"pe-palco\"><div class=\"pe-sem-cena\" id=\"esc-cena\" role=\"img\""],
     ['o «Portal Mandū» some da barra', "'<header class=\"pe-barra\" id=\"esc-barra\"><div class=\"pe-barra-in\">' + hubBarra_(o) +", "'<header class=\"pe-barra\" id=\"esc-barra\"><div class=\"pe-barra-in\">' +"],
@@ -300,8 +300,8 @@ async function roda(indexTxt) {
     ['r1 · um lançamento volta a ser tratado no plural', "(r.n === 1 ? 'Está guardado neste aparelho e vai para a planilha quando você enviar (com sinal).' : ", "("],
     ['r1 · «Enviar 1 de <organização>» volta ao botão da fila da porta', "o && ids.length === 1 && naPorta === o.id ? ", "false ? "],
     ['r1 · a fila de outra organização perde o nome no botão', "o && ids.length === 1 && naPorta === o.id ? ", "o && ids.length === 1 ? "],
-    ['r1 · a caixa da fila volta ao botão de 17 px', ".pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:18px;", ".pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:17px;"],
-    ['r1 · a caixa da fila volta ao raio antigo (12)', ".pe .lu-caixa{border-radius:10px;font-size:14px;line-height:20px}", ".pe .lu-caixa{border-radius:12px;font-size:14px;line-height:20px}"],
+    ['r1 · a caixa da fila volta ao botão de 17 px', ".pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:20px;", ".pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:17px;"],
+    ['r1 · a caixa da fila volta ao raio antigo (12)', ".pe .lu-caixa{border-radius:10px;font-size:16px;line-height:22.9px}", ".pe .lu-caixa{border-radius:12px;font-size:16px;line-height:22.9px}"],
     ['r1 · a cena não encolhe com aviso ou tarja', "((!on || fh || teste) ? ' pe-av' : '')", "''"],
     ['r1 · a cena não encolhe mais com fila', "(fh ? ' pe-av-fila' : '')", "''"],
     ['r1 · a tarja deixa de contar para o estado da porta', "((!on || fh || teste) ? ' pe-av' : '')", "((!on || fh) ? ' pe-av' : '')"],

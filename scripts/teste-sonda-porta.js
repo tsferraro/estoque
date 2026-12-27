@@ -64,9 +64,9 @@ async function roda(indexTxt, sonda) {
       const mexe = c.naoEntendi.filter(x => x.mexeEm.length);
       ok(!mexe.length, '2 · nenhuma regra que a cascata de bolso não entende mexe em letra ou em `display` (' + c.naoEntendi.length + ' seletor(es) não entendido(s)' + (mexe.length ? ': ' + mexe.map(x => x.seletor).join(' | ') : '') + ')'); }
     /* 3 · controle vermelho: a sonda acusa o que está fora da escala DENTRO da caixa da fila */
-    { const DE = '.pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:18px;', n = css.split(DE).length - 1;
+    { const DE = '.pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:20px;', n = css.split(DE).length - 1;
       if (n !== 1) log.push('  ·  3 · (este arquivo não tem a regra da caixa da fila na porta: o controle vermelho só roda sobre a `unica/index.html` atual)');
-      else { const r = await mede(ESTADOS.fila, TELAS[1], css.replace(DE, () => DE.replace('font-size:18px;', 'font-size:17px;')));
+      else { const r = await mede(ESTADOS.fila, TELAS[1], css.replace(DE, () => DE.replace('font-size:20px;', 'font-size:17px;')));
         ok(r.fora.length === 1 && r.fora[0].fonte === '17px' && r.fora[0].em === 'fila-esperando' && /^button\.grande/.test(r.fora[0].quem), '3 · controle vermelho: com o botão «Enviar» da fila de volta aos 17 px, a sonda ACUSA, e diz onde → ' + (dizFora(r.fora) || 'nada')); } }
   } catch (e) { ok(false, 'o teste estourou: ' + e.message); }
   return { falhas, log };
@@ -84,11 +84,11 @@ async function roda(indexTxt, sonda) {
     ['a sonda só olha a porta do Galpão/Campo', "document.querySelectorAll('#porta-sgo *')", "document.querySelectorAll('#sec-porta-galpao *')"]
   ];
   const M = [
-    ['o título da caixa da fila volta aos 15 px', '  .pe .lu-caixa b.t{font-size:16px;line-height:22px}\n', ''],
-    ['o botão «Enviar» da fila volta aos 17 px', '.pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:18px;', '.pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;'],
-    ['a linha «organização que este aparelho não reconhece» volta aos 12,5 px', '  .pe .lu-caixa .lu-mini{font-size:13px;line-height:18px}\n', ''],
-    ['a frase da caixa da fila sai da escala (15 px)', '.pe .lu-caixa{border-radius:10px;font-size:14px;line-height:20px}', '.pe .lu-caixa{border-radius:10px;font-size:15px;line-height:20px}'],
-    ['o «Abrir sem enviar» sai da escala (15 px no link da porta)', 'color:var(--azul);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;', 'color:var(--azul);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;']
+    ['o título da caixa da fila volta aos 15 px', '  .pe .lu-caixa b.t{font-size:18px;line-height:24.8px}\n', ''],
+    ['o botão «Enviar» da fila volta aos 17 px', '.pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;font-size:20px;', '.pe .lu-caixa .grande{min-height:56px;padding:8px 20px;border-radius:10px;'],
+    ['a linha «organização que este aparelho não reconhece» volta aos 12,5 px', '  .pe .lu-caixa .lu-mini{font-size:16px;line-height:22.2px}\n', '  .pe .lu-caixa .lu-mini{font-size:12.5px;line-height:22.2px}\n'],   /* régua da letra (26/12): sem a regra, o .lu-mini da página já sai a 16 px; o mutante põe o 12,5 de volta */
+    ['a frase da caixa da fila sai da escala (15 px)', '.pe .lu-caixa{border-radius:10px;font-size:16px;line-height:22.9px}', '.pe .lu-caixa{border-radius:10px;font-size:15px;line-height:22.9px}'],
+    ['o «Abrir sem enviar» sai da escala (15 px no link da porta)', 'color:var(--azul);font:inherit;font-size:16px;font-weight:700;text-decoration:underline;', 'color:var(--azul);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;']
   ];
   let ruim = 0;
   console.log('\n── mutantes ──');
